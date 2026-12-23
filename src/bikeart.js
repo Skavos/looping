@@ -29,6 +29,8 @@ const BODY = {
   frosch: { shell: 'M-.7 .1 Q-.62 .38 -.2 .3 Q.02 .34 .16 .43 Q.54 .62 .72 .34 Q.8 .14 .52 .05 Q.34 -.2 .1 -.2 L-.26 -.18 Q-.4 .02 -.7 .1 Z', seat: 'M-.56 .34 Q-.34 .4 -.06 .32 L-.1 .25 L-.52 .26 Z' },
   magnet: { shell: 'M-.42 -.3 L-.42 .06 Q-.42 .43 0 .43 Q.42 .43 .42 .06 L.42 -.3 L.17 -.3 L.17 .04 Q.17 .18 0 .18 Q-.17 .18 -.17 .04 L-.17 -.3 Z', seat: 'M-.74 .42 L-.2 .47 Q-.06 .48 0 .42 L-.34 .33 Z' },
   rakete: { shell: 'M-.74 .28 L-.3 .3 Q.3 .5 .72 .36 Q1.02 .26 1.2 .1 Q.96 -.06 .6 -.1 L-.6 -.12 Q-.68 .1 -.74 .28 Z', seat: 'M-.5 .35 Q-.3 .4 -.06 .37 L-.1 .3 L-.46 .28 Z' },
+  feder: { shell: 'M-.7 .12 Q-.74 .34 -.46 .33 L-.12 .26 Q.04 .44 .4 .42 Q.74 .38 .72 .12 Q.7 -.08 .44 -.06 L.2 -.14 L-.22 -.14 L-.44 -.05 Q-.68 -.08 -.7 .12 Z', seat: 'M-.6 .36 Q-.36 .43 -.06 .33 L-.1 .25 L-.56 .29 Z' },
+  mond: { shell: 'M-1.12 .12 L-1.02 .24 L-.3 .24 L-.2 .1 L.34 .1 L.5 .26 L.92 .24 L1.1 .1 L1.04 -.08 L-1.04 -.1 Z', seat: 'M-.52 .72 L-.4 .74 L-.3 .3 L.02 .28 L.02 .2 L-.44 .2 Z' },
   geist: { shell: 'M-.9 .1 Q-.76 .2 -.62 .06 Q-.5 .36 -.1 .28 Q.06 .5 .4 .42 Q.62 .34 .52 .08 Q.4 -.16 .22 -.16 L-.3 -.18 Q-.4 .02 -.58 -.08 Q-.72 .02 -.9 .1 Z', seat: 'M-.5 .33 Q-.3 .36 -.1 .29 L-.14 .22 L-.46 .26 Z' },
 };
 const cache = {};
@@ -38,20 +40,22 @@ const SEAT = { hip: [-0.24, 0.42], bar: [0.4, 0.58], foot: [0.1, -0.12], leg: [0
 const FIT = {
   super: FAST, ninja: FAST, blitz: FAST, rakete: { ...FAST, bar: [0.42, 0.52] }, retro: { ...SEAT, bar: [0.36, 0.62] }, frosch: { ...SEAT, bar: [0.24, 0.6] },
   roller: { hip: [-0.26, 0.42], bar: [0.34, 0.66], foot: [0.16, -0.12], leg: [0.35, 0.36] }, buggy: { hip: [-0.36, 0.08], bar: [0.2, 0.32] },
-  bmx: { hip: [-0.2, 0.46], bar: [0.3, 0.62], foot: [-0.02, -0.26], leg: [0.4, 0.4] }, chopper: { hip: [-0.46, 0.26], bar: [0.24, 0.72], foot: [0.46, -0.14], leg: [0.5, 0.5] },
+  bmx: { hip: [-0.2, 0.46], bar: [0.3, 0.62], foot: [-0.02, -0.26], leg: [0.4, 0.4] }, mond: { hip: [-0.24, 0.32], bar: [0.26, 0.48], foot: [0.36, 0.13], leg: [0.32, 0.32] }, chopper: { hip: [-0.46, 0.26], bar: [0.24, 0.72], foot: [0.46, -0.14], leg: [0.5, 0.5] },
 };
-const SPOKES = { retro: 8, akrobat: 6, super: 3, ninja: 3, blitz: 3, chopper: 14, bmx: 12, magnet: 3, roller: 4, frosch: 4 };
+const SPOKES = { retro: 8, akrobat: 6, super: 3, ninja: 3, blitz: 3, chopper: 14, bmx: 12, magnet: 3, roller: 4, frosch: 4, feder: 4, mond: 16 };
 
 function wheel(c, spec, x, y, a, rim, tyre = '#1f2126') {
-  const r = spec.r, fat = { brocken: 0.17, buggy: 0.15, super: 0.12, blitz: 0.12, rakete: 0.12, roller: 0.08, bmx: 0.05 }[spec.id] || 0.09;
+  const r = spec.r, fat = { brocken: 0.17, buggy: 0.15, mond: 0.1, super: 0.12, blitz: 0.12, rakete: 0.12, roller: 0.08, bmx: 0.05 }[spec.id] || 0.09;
   c.save(); c.translate(x, y); c.rotate(a);
   if (spec.id === 'brocken' || spec.id === 'buggy') { // knobbly tyre
     c.fillStyle = tyre; c.beginPath();
     for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; c.moveTo(0, 0); c.arc(0, 0, r + 0.02, t, t + 0.26); }
     c.fill();
   }
+  if (spec.id === 'mond') tyre = '#80868f'; // woven from wire, no rubber on the moon
   c.strokeStyle = tyre; c.lineWidth = fat; c.beginPath(); c.arc(0, 0, r - fat / 2, 0, TAU); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.02; c.beginPath(); c.arc(0, 0, r - fat * 0.45, 0, TAU); c.stroke();
+  if (spec.id === 'mond') { c.strokeStyle = '#3f444d'; c.lineWidth = 0.022; c.beginPath(); for (let i = 0; i < 18; i++) { const t = i / 18 * TAU; c.moveTo(Math.cos(t) * (r - fat), Math.sin(t) * (r - fat)); c.lineTo(Math.cos(t + 0.17) * r, Math.sin(t + 0.17) * r); } c.stroke(); }
   if (spec.id === 'rakete') { c.fillStyle = shade(rim, -0.35); c.beginPath(); c.arc(0, 0, r - fat, 0, TAU); c.fill(); }
   c.strokeStyle = rim; c.lineWidth = 0.05; c.beginPath(); c.arc(0, 0, r - fat - 0.01, 0, TAU); c.stroke();
   const n = SPOKES[spec.id] || 5;
@@ -73,6 +77,13 @@ function stamp(c, key, res, [x0, y0, x1, y1], paint) {
     k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = cv; if (kept.size > 40) kept.delete(kept.keys().next().value); kept.set(key, p);
   }
   c.save(); c.scale(1, -1); c.drawImage(p, x0, -y1, p.width / res, p.height / res); c.restore();
+}
+
+// a coil spring with the rod inside, from the frame to the axle
+function coil(c, x, y, u, w, col) {
+  const l = Math.hypot(u - x, w - y) || 0.01, dx = (u - x) / l, dy = (w - y) / l, n = 8;
+  limb(c, [x, y, u, w], 0.06, '#33363f'); c.lineJoin = c.lineCap = 'round';
+  for (const [k, a] of [[0.1, '#23262e'], [0.055, col]]) { c.strokeStyle = a; c.lineWidth = k; c.beginPath(); for (let i = 0; i <= n; i++) { const t = l * (0.08 + 0.8 * i / n), s = i % 2 ? 0.14 : -0.14; c.lineTo(x + dx * t - dy * s, y + dy * t + dx * s); } c.stroke(); }
 }
 
 function limb(c, pts, w, col) {
@@ -97,6 +108,13 @@ export function helmet(c, col, visor = col[0] === '#' && dark(col) ? '#9cc3d6' :
   c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-0.05, 0.11, 0.07, 0.035, 0.5, 0, TAU); c.fill();
 }
 
+function space(c, col) { // round glass with a golden shine
+  c.fillStyle = col; c.beginPath(); c.arc(0, 0, 0.24, 0, TAU); c.fill();
+  c.fillStyle = '#8a5a12'; c.beginPath(); c.ellipse(0.08, 0.01, 0.155, 0.16, 0, 0, TAU); c.fill();
+  c.fillStyle = '#f2b632'; c.beginPath(); c.ellipse(0.095, 0.015, 0.13, 0.135, 0, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(0.06, 0.075, 0.05, 0.025, 0.6, 0, TAU); c.fill();
+}
+
 // pose: { x, y, a, rear:{x,y,a}, front:{x,y,a} } in world metres; ctx already scaled to metres, y up
 // res: pixels per metre for the kept pictures; without it every shape is painted (menus, icons)
 export function drawBike(c, pose, { bike, design, rider = true, night = false, res = 0 }) {
@@ -118,29 +136,37 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   if (rider && !sits) limb(c, bend(...hip, foot[0] - 0.04, foot[1] - 0.02, leg[0], leg[1], 1), 0.13, shade(suit, -0.45)); // far leg
 
   // swing arm and fork
-  if (id === 'bmx') limb(c, [-0.17, 0.17, rear.x, rear.y, -0.02, -0.3], 0.05, col); else limb(c, [-0.1, -0.08, rear.x, rear.y], 0.08, dark);
+  if (id === 'mond') for (const [w, s] of [[rear, -1], [front, 1]]) limb(c, [s * 0.5, 0, w.x, w.y], 0.08, metal);
+  else if (id === 'bmx') limb(c, [-0.17, 0.17, rear.x, rear.y, -0.02, -0.3], 0.05, col); else if (id !== 'feder') limb(c, [-0.1, -0.08, rear.x, rear.y], 0.08, dark);
   if (is('krebs', 'magnet')) limb(c, [-0.36, 0.3, rear.x, rear.y], 0.07, metal);
-  if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
-  if (is('chopper', 'bmx')) limb(c, [id === 'bmx' ? 0.34 : 0.28, id === 'bmx' ? 0.26 : 0.46, bar[0] + 0.02, bar[1] - 0.02], 0.04, metal); else if (!sits) limb(c, [bar[0] - 0.06, bar[1] + 0.03, 0.44, 0.3], 0.05, dark);
+  if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else if (!is('feder', 'mond')) limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
+  if (is('chopper', 'bmx')) limb(c, [id === 'bmx' ? 0.34 : 0.28, id === 'bmx' ? 0.26 : 0.46, bar[0] + 0.02, bar[1] - 0.02], 0.04, metal); else if (!sits) limb(c, [bar[0] - 0.06, bar[1] + 0.03, id === 'mond' ? 0.36 : 0.44, id === 'mond' ? 0.16 : 0.3], 0.05, dark);
   const tyre = ghost ? shade(rim, -0.28) : undefined, R = spec.r + 0.04;
   for (const w of [rear, front]) {
     if (!res) { wheel(c, spec, w.x, w.y, w.a, rim, tyre); continue; }
     c.save(); c.translate(w.x, w.y); c.rotate(w.a); stamp(c, `wheel ${id} ${rim} ${res}`, res, [-R, -R, R, R], k => wheel(k, spec, 0, 0, 0, rim, tyre)); c.restore();
   }
 
+  if (id === 'feder') for (const [w, s] of [[rear, -0.52], [front, 0.52]]) coil(c, s, 0.04, w.x, w.y, '#eef1f5');
+
   // mudguards
   const guard = (w, from, to, wide = 0.06) => { c.strokeStyle = col; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.055, from, to); c.stroke(); };
-  if (id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else if (id === 'roller') guard(front, 0.3, 2.9, 0.1); else if (id === 'chopper') guard(rear, 0.7, 2.9, 0.08); else if (!is('akrobat', 'bmx', 'buggy', 'rakete')) guard(front, 0.9, 2.2);
+  if (id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else if (id === 'roller') guard(front, 0.3, 2.9, 0.1); else if (id === 'chopper') guard(rear, 0.7, 2.9, 0.08); else if (id === 'mond') for (const w of [rear, front]) { c.strokeStyle = rim; c.lineWidth = 0.07; c.lineCap = 'butt'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.07, 0.45, 2.7); c.stroke(); } else if (!is('akrobat', 'bmx', 'buggy', 'rakete', 'feder')) guard(front, 0.9, 2.2);
 
   const frame = c => {
     if (id !== 'bmx') { // engine and exhaust
-      if (!is('roller', 'buggy')) {
+      if (!is('roller', 'buggy', 'mond')) {
         c.fillStyle = dark; c.beginPath(); c.roundRect(-0.22, -0.26, 0.42, 0.28, 0.06); c.fill();
         c.fillStyle = metal; c.beginPath(); c.arc(0.02, -0.12, 0.095, 0, TAU); c.fill();
         c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.02; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-0.18, -0.02 + i * 0.045 - 0.06); c.lineTo(0.16, -0.02 + i * 0.045 - 0.06); c.stroke(); }
       }
       if (id === 'chopper') { for (const t of [0.45, -0.4]) { c.save(); c.translate(0, -0.06); c.rotate(t); c.fillStyle = metal; c.beginPath(); c.roundRect(-0.07, 0.02, 0.14, 0.24, 0.03); c.fill(); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.016; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-0.07, 0.07 + i * 0.045); c.lineTo(0.07, 0.07 + i * 0.045); c.stroke(); } c.restore(); } limb(c, [0.28, 0.4, 0.3, -0.24, -0.5, -0.27, -0.94, -0.3], 0.045, dark); limb(c, [0.06, -0.16, -0.3, -0.34, -1.24, -0.32], 0.06, metal); limb(c, [0.0, -0.1, -0.34, -0.25, -1.16, -0.21], 0.06, metal); limb(c, [-0.86, 0.12, -0.98, 0.62], 0.035, metal); }
       else if (id === 'buggy') { c.fillStyle = dark; c.beginPath(); c.roundRect(-0.98, 0.18, 0.4, 0.26, 0.05); c.fill(); for (let i = 0; i < 3; i++) limb(c, [-0.9 + i * 0.11, 0.42, -0.98 + i * 0.11, 0.62], 0.05, metal); }
+      else if (id === 'mond') { // dish, aerial and toolbox
+        limb(c, [0.78, 0.2, 0.78, 0.82], 0.035, metal); c.save(); c.translate(0.78, 0.86); c.rotate(-0.5); c.fillStyle = shade('#d9dde3', -0.18); c.beginPath(); c.ellipse(0, 0, 0.09, 0.25, 0, 0, TAU); c.fill(); c.fillStyle = '#eef1f4'; c.beginPath(); c.ellipse(0.035, 0, 0.055, 0.22, 0, 0, TAU); c.fill(); limb(c, [0.03, 0, 0.17, 0], 0.025, dark); c.restore();
+        limb(c, [-1, 0.2, -1.08, 0.98], 0.025, metal); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(-1.08, 1, 0.035, 0, TAU); c.fill(); c.fillStyle = shade(col, -0.35); c.beginPath(); c.roundRect(-0.94, 0.2, 0.36, 0.24, 0.03); c.fill(); c.fillStyle = metal; c.fillRect(-0.94, 0.33, 0.36, 0.03);
+      }
+      else if (id === 'feder') limb(c, [-0.14, -0.14, -0.3, -0.24, -0.4, -0.16], 0.07, metal);
       else if (id === 'roller') limb(c, [-0.3, -0.24, -0.92, -0.2], 0.08, metal);
       else if (id === 'rakete') { c.fillStyle = metal; c.beginPath(); c.moveTo(-0.7, 0.22); c.lineTo(-0.96, 0.3); c.lineTo(-0.94, -0.12); c.lineTo(-0.66, -0.06); c.fill(); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-0.98, -0.12, 0.06, 0.42); for (const q of [[-0.24, 0.28, -0.94, 0.72, -0.7, 0.24], [-0.3, -0.1, -1, -0.4, -0.7, 0]]) { c.fillStyle = q[1] > 0 ? rim : shade(rim, -0.3); c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.fill(); } }
       else limb(c, low ? [-0.1, -0.2, -0.42, -0.1, -0.82, 0.18] : [-0.1, -0.22, -0.5, -0.2, -0.86, -0.12], 0.08, metal);
@@ -168,9 +194,9 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
     c.fillStyle = '#2a2c33'; c.fill(sh.seat);
     // lamps
     const lamp = (x, y, s) => { c.fillStyle = night ? '#fff3b8' : '#fff8dc'; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); c.strokeStyle = metal; c.lineWidth = 0.025; c.stroke(); };
-    if (id === 'retro') lamp(0.52, 0.34, 0.12); else if (id === 'chopper') lamp(0.44, 0.42, 0.09); else if (id === 'roller') lamp(0.46, 0.6, 0.085); else if (id === 'brocken') { lamp(0.6, 0.34, 0.07); lamp(0.5, 0.5, 0.06); } else if (sits) lamp(0.9, 0.14, 0.07); else if (!is('akrobat', 'bmx', 'frosch', 'rakete')) lamp(low ? 0.68 : 0.54, low ? 0.17 : 0.26, 0.06);
+    if (id === 'retro') lamp(0.52, 0.34, 0.12); else if (id === 'chopper') lamp(0.44, 0.42, 0.09); else if (id === 'roller') lamp(0.46, 0.6, 0.085); else if (id === 'brocken') { lamp(0.6, 0.34, 0.07); lamp(0.5, 0.5, 0.06); } else if (sits) lamp(0.9, 0.14, 0.07); else if (id === 'mond') lamp(1.02, 0.15, 0.06); else if (id === 'feder') lamp(0.64, 0.24, 0.07); else if (!is('akrobat', 'bmx', 'frosch', 'rakete')) lamp(low ? 0.68 : 0.54, low ? 0.17 : 0.26, 0.06);
     if (id === 'krebs') { lamp(-0.54, 0.26, 0.06); for (const [x, d] of [[-0.34, -1], [0.34, 1]]) { limb(c, [x, 0.36, x + d * 0.06, 0.58], 0.035, col); eye(x + d * 0.06, 0.62, 0.075); } } // two eyes on stalks
-    else if (!is('bmx', 'rakete')) { const [x, y] = { roller: [-0.9, 0.1], buggy: [-0.96, 0.14], chopper: [-1, 0.12], akrobat: [-0.47, 0.23], libelle: [-1.14, 0.06], magnet: [-0.74, 0.41], geist: [-0.5, 0.29] }[id] || (low ? [-0.76, 0.38] : [-0.6, 0.24]); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(x, y, 0.04, 0, TAU); c.fill(); }
+    else if (!is('bmx', 'rakete')) { const [x, y] = { roller: [-0.9, 0.1], buggy: [-0.96, 0.14], chopper: [-1, 0.12], akrobat: [-0.47, 0.23], libelle: [-1.14, 0.06], magnet: [-0.74, 0.41], feder: [-0.7, 0.2], mond: [-1.07, 0.1], geist: [-0.5, 0.29] }[id] || (low ? [-0.76, 0.38] : [-0.6, 0.24]); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(x, y, 0.04, 0, TAU); c.fill(); }
 
     if (rider) {
       const [hx, hy] = hip, [nx, ny] = neck;
@@ -184,10 +210,11 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
         c.beginPath(); c.ellipse(nx + 0.1, ny + 0.08, 0.035, 0.025, 0, 0, TAU); c.fill();
       } else {
         if (!sits) { limb(c, bend(hx, hy, ...foot, ...leg, 1), 0.14, shade(suit, -0.22)); c.fillStyle = '#23262e'; c.beginPath(); c.roundRect(foot[0] - 0.08, foot[1] - 0.08, 0.22, 0.1, 0.04); c.fill(); }
+        if (id === 'mond') { c.save(); c.translate(hx, hy); c.rotate(-0.12); c.fillStyle = shade(suit, -0.3); c.beginPath(); c.roundRect(-0.27, 0.05, 0.24, 0.42, 0.06); c.fill(); c.restore(); } // air to breathe
         limb(c, [hx, hy + 0.02, nx - 0.05, ny - 0.08], 0.25, suit); // torso
         limb(c, bend(nx - 0.03, ny - 0.09, ...bar, 0.24, 0.26, -1), 0.1, shade(suit, 0.18));
         c.fillStyle = '#23262e'; c.beginPath(); c.arc(...bar, 0.06, 0, TAU); c.fill();
-        c.save(); c.translate(nx + 0.02, ny + 0.15); helmet(c, look.helmet); c.restore();
+        c.save(); c.translate(nx + 0.02, ny + 0.15); id === 'mond' ? space(c, look.helmet) : helmet(c, look.helmet); c.restore();
       }
     }
     if (sits) { c.save(); c.clip(BELOW); c.fillStyle = fill; c.fill(sh.shell); c.clip(sh.shell); decorate(c, look.decal, 'rgba(0,0,0,.2)'); c.restore(); limb(c, [-0.62, 0.34, -0.46, 0.86, 0.2, 0.84, 0.5, 0.28], 0.06, shade(col, -0.35)); limb(c, [-0.46, 0.86, -0.1, 0.12], 0.04, shade(col, -0.35)); lamp(0.16, 0.93, 0.055); lamp(0.02, 0.93, 0.055); }

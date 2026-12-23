@@ -75,6 +75,16 @@ test('the magnet lets go at the end of the line and jumps as far as others', () 
   assert.ok(Math.abs(far[0] - far[1]) < 0.25, far.map(x => x.toFixed(1)).join(' '));
 });
 
+test('the moon car flies further than others and still comes down in space', () => {
+  const jump = (id, g) => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = g; const s = settled(t, id), lip = t.strips[0].at(-1).x; let far = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { const x = q.bike.getPosition().x; if (!far && x > lip + 3 && q.grounded) far = x - lip; }); assert.notEqual(s.state, 'crashed', id); return far; };
+  assert.ok(jump('mond', 10.6) > jump('flitzer', 10.6) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 40, space.map(x => x.toFixed(1)).join(' '));
+});
+
+test('the spring bike bounces lower each time with gas, and not at all without', () => {
+  const land = gas => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = 10.6; const r = settled(t, 'feder'), tops = [], lip = t.strips[0].at(-1).x; let down = false; for (let i = 0; i < 1000 && r.state === 'run'; i++) { const x = r.bike.getPosition().x; r.step({ gas: x > lip ? gas : 1, brake: 0, lean: 0 }); if (r.events.some(e => e.type === 'spring')) { tops.push(0); down = true; } if (down) tops[tops.length - 1] = Math.max(tops.at(-1), r.bike.getPosition().y - 8); } assert.notEqual(r.state, 'crashed'); return tops; };
+  const on = land(1); assert.ok(on.length >= 2 && on.length <= 5, on.length + ' bounces'); for (let i = 1; i < on.length; i++) assert.ok(on[i] < on[i - 1], on.map(x => x.toFixed(2)).join(' ')); assert.equal(land(0).length, 0);
+});
+
 test('the frog jumps once per press and only from the ground', () => {
   const s = settled(flat(), 'frosch'), y0 = s.bike.getPosition().y; let top = 0, jumps = 0; run(s, 3, { gas: 1, brake: 0, lean: 0, hop: true }, q => { top = Math.max(top, q.bike.getPosition().y - y0); jumps += q.events.filter(e => e.type === 'spring').length; });
   assert.equal(jumps, 1); assert.ok(top > 1.5 && top < 2.6, `${top.toFixed(2)} m`); assert.equal(s.state, 'run');
@@ -82,6 +92,6 @@ test('the frog jumps once per press and only from the ground', () => {
 });
 
 test('the trampoline throws every vehicle up, the rocket flies further than the first vehicle', () => {
-  const far = {}; for (const b of BIKES) { const t = new Track(6).straight(12).spring(9.5).straight(90).finish(); t.gravity = 10.6; const s = settled(t, b.id); let top = 0, x0 = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition(); if (!x0 && q.events.some(e => e.type === 'spring')) x0 = p.x; if (x0 && !far[b.id] && q.air > 0.2) q.fly = true; if (q.fly && q.grounded && !far[b.id]) far[b.id] = p.x - x0; top = Math.max(top, p.y - 6); }); assert.ok(top > 3.6 && top < 7.5, `${b.id} ${top.toFixed(1)} m`); }
+  const far = {}; for (const b of BIKES) { const t = new Track(6).straight(12).spring(9.5).straight(90).finish(); t.gravity = 10.6; const s = settled(t, b.id); let top = 0, x0 = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition(); if (!x0 && q.events.some(e => e.type === 'spring')) x0 = p.x; if (x0 && !far[b.id] && q.air > 0.2) q.fly = true; if (q.fly && q.grounded && !far[b.id]) far[b.id] = p.x - x0; top = Math.max(top, p.y - 6); }); assert.ok(top > 3.6 && top < (b.light ? 10.5 : 7.5), `${b.id} ${top.toFixed(1)} m`); }
   assert.ok(far.rakete > far.flitzer + 3, JSON.stringify(far));
 });

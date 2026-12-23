@@ -40,7 +40,7 @@ export const play = {
   put() { if (on()) { tone(300, 0.05, { vol: 0.14, to: 190 }); hiss(0.03, 2500, 0.15); } },
 };
 
-const VOICE = { flitzer: [58, 'sawtooth'], retro: [40, 'square'], akrobat: [84, 'sawtooth'], geist: [120, 'sine'], krebs: [52, 'square'], blitz: [66, 'sawtooth'], libelle: [104, 'triangle'], brocken: [32, 'sawtooth'], ninja: [74, 'sawtooth'], super: [70, 'sawtooth'], roller: [92, 'square'], buggy: [38, 'sawtooth'], bmx: [150, 'sine'], chopper: [30, 'square'], frosch: [62, 'square'], magnet: [88, 'triangle'], rakete: [80, 'sawtooth'] };
+const VOICE = { flitzer: [58, 'sawtooth'], retro: [40, 'square'], akrobat: [84, 'sawtooth'], geist: [120, 'sine'], krebs: [52, 'square'], blitz: [66, 'sawtooth'], libelle: [104, 'triangle'], brocken: [32, 'sawtooth'], ninja: [74, 'sawtooth'], super: [70, 'sawtooth'], roller: [92, 'square'], buggy: [38, 'sawtooth'], bmx: [150, 'sine'], chopper: [30, 'square'], frosch: [62, 'square'], magnet: [88, 'triangle'], rakete: [80, 'sawtooth'], feder: [70, 'square'], mond: [110, 'triangle'] };
 export function startEngine(id) {
   stopEngine(); if (!on()) return;
   const [f, type] = VOICE[id], a = ac.createOscillator(), b = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();

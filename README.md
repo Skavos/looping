@@ -21,7 +21,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 ## Was es gibt
 
 - 60 Strecken in zwölf Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
-- 17 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
+- 19 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
 - Editor für eigene Strecken, Teilen per Code
 - Spielstand nur auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
 

@@ -3,6 +3,7 @@
 // hz/damp springs, grip tyres, back reverse speed, stars needed to unlock, head where the rider's helmet is
 // ghost: only the wheels touch the track, bricks are air. glide: gas in the air slows the fall. cage: landing on the roof is no crash.
 // hop: gas and brake together jump. magnet: pulls the wheels onto the line. thrust: gas in the air pushes forward.
+// light: share of the gravity it feels. bounce: landing with gas throws it up again with this share of the speed.
 export const GRAVITY = 10.6;
 const base = { r: 0.34, ax: 0.68, ay: -0.32, top: 15, pull: 11.5, spin: 6.6, twist: 40, hz: 6, damp: 0.75, grip: 2.4, back: 4.5, head: [0.02, 0.93] };
 const QUICK = { spin: 9.8, twist: 66 }, FAST = { top: 18.5, pull: 14.5 };
@@ -14,11 +15,13 @@ export const BIKES = [
   { ...base, ...QUICK, id: 'akrobat', name: 'Akrobat', note: 'Dreht schneller', stars: 7, r: 0.3, ax: 0.6, ay: -0.34 },
   { ...base, id: 'buggy', name: 'Buggy', note: 'Mit Käfig: Auf dem Dach landen ist kein Sturz', stars: 10, r: 0.4, ax: 0.84, ay: -0.2, top: 15.4, pull: 13, spin: 6, twist: 36, hz: 4.2, damp: 0.7, grip: 3.2, head: [-0.12, 0.6], cage: true, hull: [[-0.75, -0.14], [0.7, -0.16], [0.95, 0.06], [0.34, 0.8], [-0.42, 0.84], [-0.9, 0.2]] },
   { ...base, id: 'geist', name: 'Geist', note: 'Nur die Räder berühren die Strecke', stars: 12, ghost: true },
+  { ...base, id: 'feder', name: 'Sprungfeder', note: 'Mit Gas landen: springt wieder hoch', stars: 15, r: 0.32, ax: 0.64, ay: -0.52, top: 14.8, hz: 4.8, damp: 0.55, grip: 3, spin: 7.4, twist: 46, bounce: 0.6 },
   { ...base, id: 'krebs', name: 'Krebs', note: 'Fährt rückwärts genauso schnell', stars: 18, grip: 2.8, back: 15 },
   { ...base, id: 'bmx', name: 'BMX', note: 'Federleicht, dreht am schnellsten', stars: 22, r: 0.3, ax: 0.54, ay: -0.36, top: 13.8, pull: 10.6, spin: 12.5, twist: 92, hz: 8 },
   { ...base, ...FAST, id: 'blitz', name: 'Blitz', note: 'Fährt schneller', stars: 25, ax: 0.74, ay: -0.3 },
   { ...base, id: 'chopper', name: 'Chopper', note: 'Lang und schnell, kippt kaum', stars: 29, r: 0.36, ax: 0.94, ay: -0.3, top: 17, pull: 13.5, spin: 5.8, twist: 34, hz: 4.6, grip: 3, head: [-0.2, 0.86] },
   { ...base, id: 'libelle', name: 'Libelle', note: 'Gas in der Luft lässt sie gleiten', stars: 33, glide: 0.5 },
+  { ...base, id: 'mond', name: 'Mondauto', note: 'Spürt weniger Schwerkraft, fliegt weit', stars: 37, r: 0.38, ax: 0.88, ay: -0.24, top: 14.4, pull: 9.5, spin: 5.8, twist: 34, hz: 3.4, damp: 0.6, grip: 3.4, head: [-0.16, 0.84], light: 0.6 },
   { ...base, id: 'brocken', name: 'Brocken', note: 'Riesige Räder, rollt über alles', stars: 42, r: 0.48, ax: 0.78, ay: -0.3, pull: 13.5, spin: 5.6, twist: 32, hz: 3.6, damp: 0.6, grip: 3.2 },
   { ...base, id: 'frosch', name: 'Frosch', note: 'Gas und Bremse zusammen: Sprung', stars: 47, hop: 6.6, spin: 7.4, twist: 46 },
   { ...base, ...QUICK, id: 'ninja', name: 'Ninja', note: 'Dreht schneller und ist ein Geist', stars: 52, ghost: true },

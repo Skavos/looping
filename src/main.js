@@ -99,7 +99,7 @@ function restart(snap = true) {
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
-const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage) && !store.seen.includes(s.id);
+const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage || s.light || s.bounce) && !store.seen.includes(s.id);
 const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
 const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front), blocks: s.blocks.map(b => body(b.body)), saws: s.seesaws.map(b => body(b.body)), debris: (s.debris || []).map(d => body(d.body)) });
 const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, a: p.a + (q.a - p.a) * k });
@@ -212,6 +212,7 @@ function goWide() { // full screen and locked, so that tilting does not turn the
 // ---------- garage ----------
 let room = null;
 const flat = new Track(4).straight(60).finish(); flat.gravity = gravityOf(0);
+const small = (b, k, high) => Math.min(k, high / (b.r - b.ay + b.head[1] + 0.24)); // tall ones a little smaller, so that the helmet stays in the picture
 function openGarage() { show('garage'); room = { x: 24, w: lastWorld(), pick: store.bike }; view.load(flat, room.w, 9); fillGarage(); const s = $('shelf').querySelector('[aria-pressed=true]'); s?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 function fillGarage() {
   const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -220,13 +221,13 @@ function fillGarage() {
   const box = $('designs'), now = designOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
   DESIGNS[b.id].forEach((d, i) => {
     const t = el('button', '', '<canvas width="204" height="132"></canvas>'), c = t.firstChild.getContext('2d'); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);
-    c.setTransform(64, 0, 0, -64, 102, 127); drawBike(c, restPose(b.id), { bike: b.id, design: d.id });
+    { const k = small(b, 64, 125); c.setTransform(k, 0, 0, -k, 102, 127); } drawBike(c, restPose(b.id), { bike: b.id, design: d.id });
     t.onclick = () => { store.design[b.id] = d.id; save(); snd.play.put(); fillGarage(); }; box.append(t);
   });
   const shelf = $('shelf'), left = shelf.scrollLeft; shelf.replaceChildren();
   for (const q of BIKES) {
     const ok = sum() >= q.stars, s = el('button', 'spot' + (ok ? '' : ' locked'), '<canvas width="200" height="108"></canvas><span></span>'); s.setAttribute('aria-pressed', q.id === room.pick);
-    const c = s.firstElementChild.getContext('2d'); c.setTransform(53, 0, 0, -53, 101, 103); drawBike(c, restPose(q.id), look(q.id));
+    const c = s.firstElementChild.getContext('2d'); { const k = small(q, 53, 102); c.setTransform(k, 0, 0, -k, 101, 103); } drawBike(c, restPose(q.id), look(q.id));
     s.lastElementChild.textContent = q.name; if (!ok) s.append(el('em', '', `${STAR}${q.stars}`));
     s.onclick = () => { room.pick = q.id; if (ok) { store.bike = q.id; save(); } snd.play.tap(); fillGarage(); }; shelf.append(s);
   }

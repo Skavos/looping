@@ -85,6 +85,8 @@ export class Sim {
     this.bodies = [this.bike, this.rear, this.front];
     this.mode = this.bodies.map(() => ({ up: true, side: 0, loop: null }));
     this.mass = this.bodies.reduce((m, b) => m + b.getMass(), 0);
+    this.light = this.spec.light ? Math.min(1, Math.max(this.spec.light, 4.6 / this.g)) : 1; // in space it would never come down again
+    if (this.light < 1) for (const b of this.bodies) b.setGravityScale(this.light);
     this.inertia = this.bike.getInertia() + 2 * this.rear.getMass() * 0.55;
   }
 
@@ -168,7 +170,7 @@ export class Sim {
     }
     const omega = this.bike.getAngularVelocity(), I = this.inertia, on = Math.abs(lean) > 0.03;
     if (g) { // on the ground leaning is gentle, so a wheelie can be balanced
-      if (on) this.bike.applyTorque(clamp((-lean * 2.4 - omega) / 0.8) * 0.85 * m * this.g * this.spec.ax, true);
+      if (on) this.bike.applyTorque(clamp((-lean * 2.4 - omega) / 0.8) * 0.85 * m * this.g * this.light * this.spec.ax, true);
     } else { // in the air tilt is a spin rate: hold still and the bike holds still
       const d = (on ? -lean * spin : 0) - omega, easing = Math.sign(d) !== Math.sign(omega) && Math.abs(omega) > 0.2;
       this.bike.applyTorque(clamp(d / 1.4) * I * twist * (easing ? 0.7 : 1), true);
@@ -176,6 +178,10 @@ export class Sim {
     if (this.spec.hop) { // one jump per press and landing
       if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
       if (!hop) this.jumped = false;
+    }
+    if (this.spec.bounce) { // the harder it lands, the higher it goes, a little less each time
+      if (!g) { this.fly = (this.fly || 0) + DT; const u = this.bike.getLinearVelocity(); this.hit = v(u.x, u.y); }
+      else { const n = this.fly > 0.15 && gas && this.normal(); this.fly = 0; if (n && n.y > 0.4) { const hard = -(this.hit.x * n.x + this.hit.y * n.y); if (hard > 2.4) { for (const b of this.bodies) { const q = b.getLinearVelocity(), d = Math.min(hard, 12) * this.spec.bounce - q.x * n.x - q.y * n.y; b.setLinearVelocity(v(q.x + n.x * d, q.y + n.y * d)); } this.events.push({ type: 'spring' }); } } }
     }
     if (this.spec.magnet) for (const b of [this.rear, this.front]) for (let e = b.getContactList(); e; e = e.next) {
       const q = e.contact, w = q.isTouching() && q.getWorldManifold(null); if (!w || (q.getFixtureA().getUserData() !== 'track' && q.getFixtureB().getUserData() !== 'track')) continue;
@@ -213,6 +219,15 @@ export class Sim {
       if (m && (a.getUserData() === 'track' || b.getUserData() === 'track')) n += wheel.getPosition().y > m.points[0].y ? 1 : -1;
     }
     return Math.sign(n);
+  }
+
+  // which way is up from the line under the wheels
+  normal() {
+    for (const b of [this.rear, this.front]) for (let e = b.getContactList(); e; e = e.next) {
+      const m = e.contact.isTouching() && e.contact.getWorldManifold(null); if (!m) continue;
+      const p = b.getPosition(), x = p.x - m.points[0].x, y = p.y - m.points[0].y, l = Math.hypot(x, y) || 1; return v(x / l, y / l);
+    }
+    return null;
   }
 
   // sets the speed along n; add: on top of what is there
