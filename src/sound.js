@@ -1,14 +1,14 @@
-// All sounds are made on the spot, no files.
+// Short sounds are made on the spot; the engine and the songs are recordings.
 import { store } from './store.js';
 import { motor } from './motor.js';
-import { SONGS, strike, room } from './music.js';
-let ac, out, music, echo, noise, engine, timer, song = null, step = 0, next = 0;
+import { startSongs, stopSongs } from './songs.js';
+let ac, out, music, noise, engine;
 
 export function wake() { // browsers allow sound only after a tap
   if (!ac) {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     ac = new A(); const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
-    out = ac.createGain(); out.gain.value = 0.9; out.connect(comp); music = ac.createGain(); music.gain.value = 0.32; music.connect(comp); echo = room(ac, music);
+    out = ac.createGain(); out.gain.value = 0.9; out.connect(comp); music = ac.createGain(); music.gain.value = 0; music.connect(comp);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ac.state === 'suspended') ac.resume();
@@ -42,20 +42,7 @@ export const play = {
   put() { if (on()) { tone(300, 0.05, { vol: 0.14, to: 190 }); hiss(0.03, 2500, 0.15); } },
 };
 
-let riding = false;
-export function startEngine(id) { stopEngine(); riding = true; if (on()) { engine = motor(ac, out, noise, id); engine.rev(0, 0); } }
+export function startEngine(id) { stopEngine(); if (on() && store.motor) { engine = motor(ac, out, id); engine.rev(0, 0); } }
 export const rev = (spin, gas) => engine?.rev(spin, gas); // spin 0..1
-export function stopEngine() { riding = false; engine?.stop(); engine = null; }
-
-export function playSong(world) {
-  if (!ac || !store.music) { stopSong(); return; } if (song === SONGS[world] && timer) return;
-  stopSong(); song = SONGS[world]; step = 0; next = ac.currentTime + 0.1;
-  timer = setInterval(() => {
-    if (document.hidden) return; if (next < ac.currentTime) next = ac.currentTime + 0.05;
-    while (next < ac.currentTime + 0.25) {
-      strike({ ac, out: music, echo, noise }, song, step, next, riding); // the drums join in while riding
-      step++; next += 15 / song.bpm;
-    }
-  }, 90);
-}
-export function stopSong() { clearInterval(timer); timer = null; song = null; }
+export function stopEngine() { engine?.stop(); engine = null; }
+export function playSong() { if (ac) store.music ? startSongs(ac, music) : stopSongs(); } // keeps going if one is playing

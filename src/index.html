@@ -17,14 +17,12 @@
   <section class="screen" id="home">
     <h1>Looping</h1>
     <button class="stars-all" id="total" aria-label="Fortschritt"></button>
-    <nav class="post">
-      <button class="sign main" id="go"><b>Fahren</b><span id="go-where"></span></button>
-      <button class="sign" id="to-endless">Endlos<span id="far"></span></button>
-      <button class="sign" id="to-tracks">Strecken</button>
-      <button class="sign" id="to-garage">Garage</button>
-      <button class="sign blue" id="to-editor">Editor</button>
+    <nav class="ways">
+      <button class="sign ride main" id="go"><b>Fahren</b><span id="go-where"></span></button>
+      <button class="sign ride" id="to-endless"><b>Endlos</b><span id="far"></span></button>
+      <div class="two"><button class="chip" id="to-tracks">Strecken</button><button class="chip" id="to-garage">Garage</button></div>
     </nav>
-    <button class="round corner gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
+    <div class="corner seldom"><button class="round gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button><button class="chip" id="to-editor">Editor</button></div>
   </section>
 
   <section class="screen solid" id="tracks">

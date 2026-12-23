@@ -1,49 +1,28 @@
-// The engine, made of single firings like a real one: a train of pulses, its speed is the engine speed, through a pipe of fixed size.
-// Four gears: the engine climbs, shifts, climbs again. Every vehicle has its own.
-const KINDS = { // when the cylinders fire within one turn and how hard; rough: share of noise
-  single: { fire: [[0, 1]], rough: 0.5 }, twin: { fire: [[0, 1], [0.4, 0.86]], rough: 0.5 }, two: { fire: [[0, 1], [0.5, 0.74]], rough: 0.75 }, four: { fire: [[0, 1], [0.25, 0.9], [0.5, 0.96], [0.75, 0.88]], rough: 0.35 }, ticks: { fire: [[0, 1]], rough: 0.1 },
-};
-// kind, turns a second standing still and at full speed, size of the pipe (small is bright), loudness
-const VOICE = {
-  flitzer: ['single', 21, 92, 1, 1], holz: ['two', 17, 66, 0.86, 1], retro: ['single', 15, 62, 1.3, 1.1], roller: ['two', 27, 104, 0.66, 0.8], akrobat: ['single', 25, 108, 0.84, 0.95], buggy: ['four', 11, 44, 1.35, 1.05], krebs: ['two', 22, 82, 0.95, 0.9],
-  blitz: ['four', 15, 66, 0.92, 1], chopper: ['twin', 11, 44, 1.5, 1.2], brocken: ['twin', 10, 40, 1.7, 1.25], frosch: ['two', 19, 76, 1.15, 0.9], ninja: ['four', 16, 72, 0.8, 0.9], super: ['four', 16, 74, 1, 1.05], feder: ['single', 23, 96, 0.76, 0.9], bmx: ['ticks', 0, 34, 0.45, 0.7],
-  geist: ['hum', 150, 420], libelle: ['hum', 170, 390], mond: ['hum', 120, 330], magnet: ['hum', 95, 360], rakete: ['jet', 0, 0],
-};
-const TURN = 1024, TURNS = 12, UP = [0.24, 0.45, 0.7, 9], trains = {};
+// The engine: a real one, recorded at four speeds (CC0, see README). While it revs, one recording blends into the next.
+const TURNS = [8.2, 13.1, 18.5, 26.2], LONG = 2, EDGE = 0.1, IDLE = 9, FULL = 34; // turns a second in each recording; each is a loop of two seconds with a bit more on both sides
+const SIZE = { roller: 1.2, akrobat: 1.12, krebs: 1.06, feder: 1.08, frosch: 1.1, ninja: 1.1, blitz: 1.06, super: 1.08, retro: 0.9, buggy: 0.84, chopper: 0.78, brocken: 0.72, mond: 0.86, holz: 0.94 }; // small engines turn faster
+const UP = [0.24, 0.45, 0.7, 9]; // four gears: it climbs, shifts, climbs again
+let sample = null;
+const load = ac => sample ||= fetch('motor.ogg').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { sample = null; return null; });
 
-function train(ac, kind) { // twelve turns, none exactly like the other
-  if (trains[kind]?.rate === ac.sampleRate) return trains[kind].buffer; const { fire, rough } = KINDS[kind], buffer = ac.createBuffer(1, TURN * TURNS, ac.sampleRate), d = buffer.getChannelData(0); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let t = 0; t < TURNS; t++) for (const [at, hard] of fire) {
-    const i0 = Math.round((t + at + (R() - 0.5) * 0.014) * TURN), v = hard * (0.86 + R() * 0.28), len = kind === 'ticks' ? 60 : 420; let n = 0;
-    for (let i = 0; i < len; i++) { n += (R() * 2 - 1 - n) * 0.55; const k = i / TURN, a = Math.min(1, i / 9); d[(i0 + i + d.length) % d.length] += v * a * (Math.exp(-k * 26) * 1.5 - Math.exp(-k * 11) * 0.55 + n * rough * Math.exp(-k * 14)); }
-  }
-  trains[kind] = { rate: ac.sampleRate, buffer }; return buffer;
-}
-
-export function motor(ac, out, noise, id) {
-  const [kind, slow, fast, pipe, loud = 1] = VOICE[id] || VOICE.flitzer, g = ac.createGain(), all = []; g.gain.value = 0.0001; g.connect(out);
-  const src = (buffer, to) => { const s = ac.createBufferSource(); s.buffer = buffer; s.loop = true; s.connect(to); s.start(0); all.push(s); return s; }, osc = (type, to, detune = 0) => { const o = ac.createOscillator(); o.type = type; o.detune.value = detune; o.connect(to); o.start(0); all.push(o); return o; };
-  const filter = (type, f, q, gain) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (gain) b.gain.value = gain; return b; };
-  let gear = 0, was = 0, set;
-  if (kind === 'hum') { // electric, or something nobody can explain
-    const lp = filter('lowpass', 900, 0.7), a = osc('triangle', lp), b = osc('sawtooth', lp, 7); lp.connect(g);
-    set = (n, gas, t) => { a.frequency.setTargetAtTime(slow + (fast - slow) * n, t, 0.07); b.frequency.setTargetAtTime((slow + (fast - slow) * n) / 2, t, 0.07); lp.frequency.setTargetAtTime(500 + n * 900 + gas * 600, t, 0.08); g.gain.setTargetAtTime(0.016 + n * 0.018 + gas * 0.024, t, 0.08); };
-  } else if (kind === 'jet') { // air and fire
-    const bp = filter('bandpass', 500, 0.6), low = filter('lowpass', 190, 1), k = ac.createGain(); k.gain.value = 1.6; src(noise, bp); src(noise, low); bp.connect(g); low.connect(k).connect(g);
-    set = (n, gas, t) => { bp.frequency.setTargetAtTime(360 + n * 500 + gas * 700, t, 0.12); g.gain.setTargetAtTime(0.03 + n * 0.04 + gas * 0.13, t, 0.1); };
-  } else { // the pipe: three resonances that stay where they are while the engine revs
-    const s = src(train(ac, kind), g), bend = ac.createWaveShaper(), lp = filter('lowpass', 1500, 0.5), p = [[210, 1.4, 7], [560, 1.8, 9], [1250, 1.6, 6]].map(([f, q, db]) => filter('peaking', f / pipe, q, db)), thin = filter('highpass', 70, 0.5), base = ac.sampleRate / TURN;
-    s.disconnect(); bend.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.2)); s.connect(bend); [bend, ...p, thin, lp, g].reduce((a, b) => a.connect(b));
-    set = (n, gas, t) => { s.playbackRate.setTargetAtTime(Math.max(0.02, (slow + (fast - slow) * n) / base), t, 0.045); lp.frequency.setTargetAtTime((900 + n * 1500 + gas * 2300) / Math.sqrt(pipe), t, 0.05); g.gain.setTargetAtTime(kind === 'ticks' ? 0.05 * Math.min(1, n * 4) : loud * (0.03 + gas * 0.04 + n * 0.012), t, 0.05); };
-  }
+export function motor(ac, out, id) {
+  if (id === 'bmx') return { rev() {}, stop() {} }; // has pedals
+  const g = ac.createGain(), lp = ac.createBiquadFilter(), size = SIZE[id] || 1; let loops = null, gear = 0, was = 0, gone = false; g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4; lp.connect(g).connect(out);
+  load(ac).then(buffer => {
+    if (!buffer || gone) return;
+    loops = TURNS.map((_, i) => { const s = ac.createBufferSource(), k = ac.createGain(), from = i * (LONG + EDGE * 2) + EDGE; s.buffer = buffer; s.loop = true; s.loopStart = from; s.loopEnd = from + LONG; k.gain.value = 0; s.connect(k).connect(lp); s.start(0, from + i * 0.37); return { s, k }; });
+  });
   return {
     rev(spin, gas, t = ac.currentTime) { // spin: 0 standing, 1 as fast as wheels turn
-      let n = spin; if (kind !== 'hum' && kind !== 'jet' && kind !== 'ticks') {
-        if (spin > UP[gear] && t - was > 0.35) { gear++; was = t; g.gain.setTargetAtTime(0.012, t, 0.02); } else if (gear && spin < UP[gear - 1] * 0.72) { gear--; was = t; }
-        n = Math.min(1, 0.1 * gas + (gear ? 0.3 : 0) + (gear ? 0.62 : 0.92) * Math.min(1, spin / (gear === 3 ? 0.95 : UP[gear]))); if (t - was < 0.07 && gear) return;
-      }
-      set(n, gas, t);
+      if (spin > UP[gear]) gear++; else if (gear && spin < UP[gear - 1] - 0.09) gear--;
+      const lo = gear ? UP[gear - 1] * 0.62 : 0, hi = gear > 2 ? 1 : UP[gear], n = Math.max(0, Math.min(1, (spin - lo) / (hi - lo))) * 0.8 + gas * 0.14 + gear * 0.02; was += (n - was) * 0.3;
+      if (!loops) return; const turns = IDLE * (FULL / IDLE) ** Math.min(1, was), at = Math.log(turns);
+      loops.forEach(({ s, k }, i) => { // between two recordings both are heard, by their distance
+        const me = Math.log(TURNS[i]), a = i ? Math.log(TURNS[i - 1]) : -9, b = i < 3 ? Math.log(TURNS[i + 1]) : 9, w = at < me ? (i ? (at - a) / (me - a) : 1) : (i < 3 ? (b - at) / (b - me) : 1);
+        k.gain.setTargetAtTime(Math.sqrt(Math.max(0, w)), t, 0.04); s.playbackRate.setTargetAtTime(turns * size / TURNS[i], t, 0.05);
+      });
+      lp.frequency.setTargetAtTime(700 + was * 1500 + gas * 2400, t, 0.06); g.gain.setTargetAtTime(0.2 + was * 0.12 + gas * 0.24, t, 0.06);
     },
-    stop() { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.05); setTimeout(() => { for (const s of all) s.stop(); g.disconnect(); }, 320); },
+    stop() { gone = true; const t = ac.currentTime; g.gain.setTargetAtTime(0, t, 0.05); loops?.forEach(({ s }) => s.stop(t + 0.4)); setTimeout(() => g.disconnect(), 600); },
   };
 }

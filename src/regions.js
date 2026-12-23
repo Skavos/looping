@@ -10,6 +10,8 @@ export const sky = (c, W, H, stops) => {
   const n = 7; c.fillStyle = between(stops, 0.5 / n); c.fillRect(0, 0, W, H);
   for (let i = 1; i < n; i++) { const y = H * i / n * 0.86; c.fillStyle = between(stops, (i + 0.5) / n); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 24; x += 24) c.lineTo(x, y + H * 0.022 * (Math.sin(x / (170 + i * 23) + i * 1.9) + 0.6 * Math.sin(x / (71 + i * 9) + i))); c.lineTo(W + 24, H); c.fill(); }
 };
+// a few clear stars instead of a dusty sky
+export const stars = (c, W, H, n, R) => { c.fillStyle = '#fff'; for (let i = 0; i < n; i++) { const x = (i + R() * 0.9) / n * W, y = H * (0.03 + R() * 0.9), r = 2.4 + R() * R() * 4.5; c.globalAlpha = 0.55 + R() * 0.35; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); } c.globalAlpha = 1; };
 export const glow = (c, x, y, r, rgb, a) => { for (const [q, k] of r > 170 ? [[0.42, 0.97]] : [[0.92, 0.2], [0.64, 0.28], [0.4, 0.4]]) { c.fillStyle = `rgba(${rgb},${r > 170 ? k : a * k})`; c.beginPath(); c.arc(x, y, r * q, 0, Math.PI * 2); c.fill(); } };
 // a jagged skyline; every peak gets a lit and a shaded side
 function peaks(c, W, H, y, amp, step, R, lit, dark, cap) {
@@ -137,7 +139,7 @@ const lantern = c => { box(c, -0.08, 0, 0.16, 2.4, 0, '#5d3d26'); box(c, -0.08, 
 // ---------- space ----------
 function farSpace(c, W, H, R) {
   sky(c, W, H, [[0, '#070b14'], [0.7, '#0f2230'], [1, '#1b3a44']]);
-  for (let i = 0; i < W * 0.55; i++) { c.fillStyle = ['#fff', '#ffe6c0', '#bfe6ff'][i % 3]; c.globalAlpha = 0.25 + R() * 0.75; const s = R() < 0.06 ? 2.6 : 1 + R() * 0.8; c.fillRect(R() * W, R() * H, s, s); } c.globalAlpha = 1;
+  stars(c, W, H, W / 60, R);
   for (let k = 0; k < W; k += 1250) {
     const x = k + 480, y = H * 0.4, r = 150; c.save(); c.translate(x, y); c.rotate(-0.3);
     const ring = (a, b) => { for (const [q, col] of [[1.95, '#caa983'], [1.75, '#8f6f58'], [1.58, '#e2c59c']]) { c.strokeStyle = col; c.lineWidth = r * 0.12; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(0, 0, r * q, r * q * 0.24, 0, a, b); c.stroke(); } c.globalAlpha = 1; };

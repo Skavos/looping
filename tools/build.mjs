@@ -1,8 +1,8 @@
 // One self-contained page in dist/index.html; --pages adds what an installed app needs
 import { buildSync } from 'esbuild';
 import fs from 'node:fs';
-const bundle = (file, define) => buildSync({ entryPoints: [file], bundle: true, write: false, format: 'iife', minify: true, target: 'es2022', legalComments: 'none', define }).outputFiles[0].text;
-const js = bundle('src/main.js', { PAINTER: JSON.stringify(bundle('src/painter.js')) }) // the painter runs beside the page, as text inside it.replace(/<\/script/gi, '<\\/script');
+const bundle = (file, define) => buildSync({ entryPoints: [file], bundle: true, write: false, format: 'iife', minify: !process.argv.includes("--plain"), target: 'es2022', legalComments: 'none', define }).outputFiles[0].text;
+const js = bundle('src/main.js', { PAINTER: JSON.stringify(bundle('src/painter.js')) }).replace(/<\/script/gi, '<\\/script'); // the painter runs beside the page, as text inside it
 const font = (family, weight, file) => `@font-face{font-family:"${family}";font-weight:${weight};font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync('node_modules/' + file).toString('base64')}) format("woff2")}`;
 const B = '@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-';
 const css = [font('Bowlby One', 400, '@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2'), ...[500, 600, 700].map(w => font('Barlow Semi Condensed', w, `${B}${w}-normal.woff2`)), fs.readFileSync('src/style.css', 'utf8')].join('\n');

@@ -1,6 +1,6 @@
 // Four more worlds: haunted castle, candy land, building site and south sea. far() and mid() in pixels (y down, height 560), props in metres (y up).
 import { shade } from './bikeart.js';
-import { box, disc, poly, sky, glow } from './regions.js';
+import { box, disc, poly, sky, glow, stars } from './regions.js';
 const TAU = Math.PI * 2;
 const stroke = (c, col, w, ...pts) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); };
 const oval = (c, x, y, a, b, col, t = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, a, b, t, 0, TAU); c.fill(); };
@@ -23,7 +23,7 @@ function bare(c, x, y, h, col, R) { // a tree without leaves
 }
 function farSpook(c, W, H, R) {
   sky(c, W, H, [[0, '#101634'], [0.45, '#35366b'], [0.75, '#6d5a8c'], [1, '#93788f']]);
-  for (let i = 0; i < W * 0.1; i++) { c.fillStyle = '#fff'; c.globalAlpha = 0.2 + R() * 0.6; c.fillRect(R() * W, R() * H * 0.4, 1.5, 1.5); } c.globalAlpha = 1;
+  stars(c, W, H * 0.42, W / 130, R);
   for (let k = 420; k < W; k += 1300) { glow(c, k, H * 0.27, 250, '255,236,170', 0.55); disc(c, k, H * 0.27, 66, '#ffeeb0'); disc(c, k - 20, H * 0.24, 13, '#efd68f'); disc(c, k + 22, H * 0.3, 9, '#efd68f'); disc(c, k + 8, H * 0.21, 6, '#efd68f'); for (let j = 0; j < 4; j++) bat(c, k - 90 + j * 52, H * (0.2 + (j % 3) * 0.06), 0.8 + (j % 2) * 0.5, '#1b1b3c'); }
   for (let i = 0; i < W / 170; i++) oval(c, R() * W, H * (0.12 + R() * 0.32), 80 + R() * 120, 4 + R() * 7, `rgba(20,22,58,${0.25 + R() * 0.25})`);
   hills(c, W, H, H * 0.72, 90, '#4a4376', 1); for (let k = 60; k < W; k += 900) castle(c, k + 640, H * 0.68, 1.15, '#3a3464', R);
@@ -49,16 +49,15 @@ const owl = c => { stroke(c, '#241d3f', 0.34, [0, 0], [0.08, 2.4]); stroke(c, '#
 // ---------- candy land ----------
 function swirl(c, x, y, r, a, b) { disc(c, x, y, r, a); c.strokeStyle = b; c.lineWidth = r * 0.2; c.lineCap = 'round'; c.beginPath(); for (let t = 0; t < 15.5; t += 0.2) { const q = r * 0.92 * t / 15.5; c.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q); } c.stroke(); }
 function floss(c, x, y, r, col) { for (const [a, b, q] of [[-1.1, 0.1, 0.6], [-0.45, -0.25, 0.78], [0.35, -0.3, 0.82], [1.05, 0.05, 0.62], [0, 0.15, 0.8]]) disc(c, x + a * r, y + b * r, q * r, col); }
-function scoop(c, x, y, r, col, R) { // a hill of ice cream with a wavy edge and sprinkles
+function scoop(c, x, y, r, col, R) { // a hill of ice cream with a wavy edge
   c.fillStyle = col; c.beginPath(); c.arc(x, y, r, Math.PI, 0); c.fill(); c.fillStyle = shade(col, 0.1); c.beginPath(); c.arc(x, y, r, Math.PI, Math.PI * 1.98); const n = 7; for (let i = 0; i < n; i++) { const X = x + r - (i + 1) * 2 * r / n, w = 2 * r / n; c.quadraticCurveTo(X + w / 2, y - r * (0.32 - (i % 2) * 0.24) , X, y - r * 0.42 * Math.sqrt(Math.max(0, 1 - ((X - x) / r) ** 2)) - r * 0.06); } c.fill();
-  for (let i = 0; i < 16; i++) { const a = Math.PI * (1.12 + R() * 0.76), q = r * (0.62 + R() * 0.32), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; stroke(c, ['#ff6f91', '#5fc4d8', '#ffc84a', '#8a6fd0'][i % 4], r * 0.035, [X, Y], [X + r * 0.05, Y + r * 0.04 * (i % 3 - 1)]); }
 }
 function farSweet(c, W, H, R) {
   sky(c, W, H, [[0, '#7fcfe8'], [0.4, '#c9e6f0'], [0.7, '#ffdbe6'], [1, '#ffeecb']]);
   for (let k = 360; k < W; k += 1250) { glow(c, k, H * 0.3, 230, '255,250,215', 0.9); swirl(c, k, H * 0.3, 50, '#fff3b8', '#ffd36a'); }
   for (let i = 0; i < W / 210; i++) floss(c, R() * W, H * (0.1 + R() * 0.3), 26 + R() * 30, ['#ffc2dc', '#ffffff', '#ffd3e6'][i % 3]);
   for (let x = -20, i = 0; x < W; i++) { const r = 80 + R() * 60; scoop(c, x + r, H * 0.8, r, ['#f7b7cf', '#e08fb0', '#f6c89c', '#d0a0e0'][i % 4], R); x += r * (1.35 + R() * 0.4); }
-  hills(c, W, H, H * 0.84, 40, '#f3a4bf', 2); for (let x = 30; x < W; x += 70 + R() * 130) { const h = 34 + R() * 30; stroke(c, '#fff', 4, [x, H * 0.83], [x, H * 0.83 - h]); swirl(c, x, H * 0.83 - h - 12, 14, ['#ff7fa3', '#7fd0c0', '#ffc861'][Math.floor(R() * 3)], '#fff'); } hills(c, W, H, H * 0.97, 60, '#e98bab', 5);
+  hills(c, W, H, H * 0.84, 40, '#f3a4bf', 2); for (let x = 30; x < W; x += 190 + R() * 170) { const h = 34 + R() * 30; stroke(c, '#fff', 4, [x, H * 0.83], [x, H * 0.83 - h]); swirl(c, x, H * 0.83 - h - 12, 14, ['#ff7fa3', '#7fd0c0', '#ffc861'][Math.floor(R() * 3)], '#fff'); } hills(c, W, H, H * 0.97, 60, '#e98bab', 5);
 }
 function cane(c, x, y, h, w) { const pts = [[x, y], [x, y - h]]; for (let a = Math.PI; a <= TAU + 0.5; a += 0.2) pts.push([x + w * 1.6 + Math.cos(a) * w * 1.6, y - h + Math.sin(a) * w * 1.6]); stroke(c, '#fff', w, ...pts); c.save(); c.setLineDash([w * 0.55, w * 1.15]); c.lineCap = 'butt'; c.strokeStyle = '#e8344e'; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.restore(); }
 function midSweet(c, W, H, R) {
@@ -123,7 +122,7 @@ function farIsle(c, W, H, R) {
     for (const [dx, dy, r] of [[-4, -212, 26], [18, -246, 34], [52, -282, 42]]) disc(c, k + dx, H * 0.66 + dy, r, 'rgba(120,110,130,.5)'); poly(c, [[k - 210, H * 0.67], [k - 38, H * 0.66 - 186], [k + 36, H * 0.66 - 186], [k + 230, H * 0.67]], '#5f7f86'); poly(c, [[k + 8, H * 0.66 - 186], [k + 36, H * 0.66 - 186], [k + 230, H * 0.67], [k + 40, H * 0.67]], '#4c6a74'); poly(c, [[k - 38, H * 0.66 - 186], [k + 36, H * 0.66 - 186], [k + 22, H * 0.66 - 158], [k + 8, H * 0.66 - 128], [k - 4, H * 0.66 - 164], [k - 22, H * 0.66 - 146]], '#ff7a3a'); for (let j = 0; j < 12; j++) disc(c, k - 180 + j * 34, H * 0.668, 16 + (j % 3) * 7, '#4f9a72');
   }
   const g = c.createLinearGradient(0, H * 0.66, 0, H); g.addColorStop(0, '#1f8fc0'); g.addColorStop(0.5, '#2fb8c8'); g.addColorStop(1, '#8fe6d6'); c.fillStyle = g; c.fillRect(0, H * 0.665, W, H);
-  for (let i = 0; i < W / 26; i++) { const y = H * (0.68 + R() * 0.3); oval(c, R() * W, y, 12 + R() * 34, 1.4 + (y / H - 0.68) * 6, 'rgba(255,255,255,.34)'); }
+  for (let i = 0; i < W / 60; i++) { const y = H * (0.68 + R() * 0.3); oval(c, R() * W, y, 12 + R() * 34, 1.4 + (y / H - 0.68) * 6, 'rgba(255,255,255,.34)'); }
   for (let k = 960; k < W; k += 1300) { const y = H * 0.7; poly(c, [[k - 58, y - 14], [k + 62, y - 18], [k + 44, y + 8], [k - 42, y + 8]], '#7a4526'); stroke(c, '#5a331c', 4, [k, y - 14], [k, y - 104]); poly(c, [[k + 5, y - 98], [k + 5, y - 26], [k + 54, y - 28]], '#fff6e0'); poly(c, [[k - 5, y - 90], [k - 5, y - 26], [k - 46, y - 26]], '#f2e2c2'); poly(c, [[k, y - 104], [k - 20, y - 98], [k, y - 92]], '#d8301f'); }
 }
 function midIsle(c, W, H, R) {

@@ -1,5 +1,6 @@
 import { Sim, DT } from './sim.js';
 import { View } from './view.js';
+import { drop as dropPictures } from './studio.js';
 import { drawBike, restPose, forget } from './bikeart.js';
 import { BIKES, bikeById } from './bikes.js';
 import { DESIGNS, designOf } from './designs.js';
@@ -56,35 +57,39 @@ function show(name) {
   screenNow = document.body.dataset.screen = name; release(); $('hint').textContent = '';
   if (name !== 'play') snd.stopEngine();
   drawPad();
-  if (name === 'home') { drawHome(); demo.start(); snd.playSong(demo.world); }
+  if (name === 'home') { drawHome(); demo.start(); snd.playSong(); }
 }
 
 // ---------- start screen: a recorded ride through the worlds ----------
 const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin(a), w = d => ({ x: x + c * d - s * spec.ay, y: y + s * d + c * spec.ay, a: -x / spec.r }); return { x, y, a, rear: w(-spec.ax), front: w(spec.ax) }; };
 const demo = {
-  i: 0, t: 0, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78],
+  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78],
   start() { this.i = this.list[lastWorld()]; this.load(); },
-  load() { this.world = LEVELS[this.i].world; this.run = unpack(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world, this.i); this.snap = true; },
+  load() { this.world = LEVELS[this.i].world; this.run = unpack(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world, this.i); this.snap = true; ahead(); },
   frame(dt) {
+    if (this.warm > 0) { this.sim ||= new Sim(trackOf(this.i), BIKES[0]); this.sim.state = 'run'; for (let k = 0; k < 2; k++) this.sim.step({ gas: 1, brake: 0, lean: 0 }); if (!--this.warm) this.sim = null; } // the physics runs in unseen once, or the first real ride would begin with a jolt
     this.t += dt; const end = this.run.length / RATE;
-    if (this.t > end) { this.i = this.list[(this.world + 1) % OWN]; this.load(); if (screenNow === 'home') snd.playSong(this.world); }
+    if (this.t > end) { this.i = this.list[(this.world + 1) % OWN]; this.load(); if (screenNow === 'home') snd.playSong(); }
     const q = at(this.run, this.t), p = at(this.run, this.t + 0.1), vx = (p[0] - q[0]) * 10, vy = (p[1] - q[1]) * 10;
     view.follow(q[0] + 2.5, q[1], vx, vy, dt, this.snap); this.snap = false;
     view.draw({ bikes: [{ pose: poseOf(q, bikeById(store.bike)), look: look() }] }, dt);
   },
 };
+let waiting = null; // the endless ride behind the button, made ahead
+const ahead = () => { if (screenNow === 'home') view.prepare(LEVELS[nextTrack()].world, ...waiting ? [waiting.def.world] : [], (LEVELS[demo.i].world + 1) % OWN); }; // paint what one tap could open
 function drawHome() {
   $('total').innerHTML = `${STAR}${sum()} von ${LEVELS.length * 3}<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${line100(sum() / LEVELS.length / 3)}`;
-  $('far').textContent = store.ride ? `ab ${metres(store.ride.far)}` : store.far ? metres(store.far) : '';
+  $('far').textContent = store.ride ? `Weiter ab ${metres(store.ride.far)}` : store.far ? `Bestweite ${metres(store.far)}` : 'Immer eine neue Strecke';
   const i = nextTrack(); $('go-where').textContent = `${WORLDS[LEVELS[i].world].name}: ${LEVELS[i].name}`;
+  if (waiting?.ride !== store.ride || !waiting.def) waiting = { ride: store.ride, def: store.ride ? goOn() : endlessDef() };
 }
 const nextTrack = () => { const l = Math.min(store.last, LEVELS.length - 1); if (!store.best[LEVELS[l].id]) return l; for (let k = l + 1; k < LEVELS.length; k++) if (!store.best[LEVELS[k].id]) return k; return l; };
 
 // ---------- riding ----------
 let race = null;
 function begin(def) { // def: { track, world, id, name, par, index?, map?, from }
-  tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, before: store.far, ...def.ride }; race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); view.load(def.track, def.world, def.index ?? 3); show('play'); restart(true);
-  snd.playSong(def.world);
+  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, before: store.far, ...def.ride }; race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); view.load(def.track, def.world, def.index ?? 3); show('play'); restart(true);
+  snd.playSong();
   if (def.index != null) { store.last = def.index; save(); }
 }
 // what was ridden counts once an attempt is over, whichever way it ends
@@ -157,7 +162,7 @@ function happen(e) {
   else if (e.type === 'spring') { snd.play.spring(); buzz(15); }
   else if (e.type === 'flip') { pop(race.sim.flips > 1 ? `Salto ${race.sim.flips}` : 'Salto'); snd.play.flip(race.sim.flips); }
   else if (e.type === 'crash') { snd.play.crash(); buzz(60); snd.stopEngine(); race.free = false; tally(); if (race.def.track.endless) { further(); race.lives--; lives(); keepFar(); if (race.lives) pop(race.lives > 1 ? `Noch ${race.lives} Leben` : 'Letztes Leben'); else snapshot(); } }
-  else if (e.type === 'gate') { view.enter(e.world, e.x); restartAnim($('flash')); pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(e.world); buzz(25); race.def.world = e.world; race.worlds++; if (!race.spec.ghost) race.lives = Math.min(3, race.lives + 1); lives(); keepFar(); }
+  else if (e.type === 'gate') { view.enter(e.world, e.x); pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(); buzz(25); race.def.world = e.world; race.worlds++; if (!race.spec.ghost) race.lives = Math.min(3, race.lives + 1); lives(); keepFar(); }
   else if (e.type === 'done') { snapshot(); snd.play.shutter(); restartAnim($('flash')); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
 }
 // the endless ride: three lives, metres instead of seconds
@@ -200,21 +205,22 @@ const starsFor = (t, par) => par ? 1 + (t <= par[1] + 1e-6) + (t <= par[0] + 1e-
 
 function finish() {
   tally(); const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), old = store.best[def.id], before = sum();
-  const record = !old || t < old.t;
-  if (record) store.best[def.id] = { t, s: Math.max(s, old?.s || 0), bike: race.spec.id, run: pack(race.rec) };
+  const record = !old?.t || t < old.t, better = !!old?.t && record;
+  if (record) store.best[def.id] = { t, s: Math.max(s, old?.s || 0), bike: race.spec.id, run: pack(race.rec), v: LEVELS[def.index]?.rev };
   const kept = save(), got = BIKES.filter(b => b.stars > before && b.stars <= sum()).map(b => b.name).join(' und ');
   $('final').textContent = secs(t) + ' s';
   caption(secs(t) + ' s');
   $('won').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="star ${i < s ? 'hit' : 'off'}" style="animation-delay:${0.35 + i * 0.28}s"></i>`).join('');
   for (let i = 0; i < s; i++) setTimeout(() => { if (screenNow === 'result') snd.play.star(i); }, 370 + i * 280);
-  $('mark').textContent = got ? `Neu in der Garage: ${got}` : old && record ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
-  if (old && record) setTimeout(() => screenNow === 'result' && snd.play.record(), 500 + s * 280);
+  $('mark').textContent = got ? `Neu in der Garage: ${got}` : better ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
+  if (better) setTimeout(() => screenNow === 'result' && snd.play.record(), 500 + s * 280);
   $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : s < 3 && def.par ? `${s + 1} Sterne bis ${short(def.par[2 - s])} s` : !record ? `Beste ${secs(old.t)} s` : '';
   const soon = !got && sum() > before && BIKES.find(b => b.stars > sum()); $('facts').innerHTML = ''; // how near the next vehicle is, whenever new stars came in
   $('reach').innerHTML = soon ? line100(sum() / soon.stars, true) + `<span>Noch ${starsOf(soon.stars - sum())} bis ${soon.name}</span>` : '';
   $('next').textContent = def.map ? (def.from === 'editor' ? 'Zum Editor' : 'Eigene Strecken') : def.index + 1 < LEVELS.length ? 'Weiter' : 'Strecken'; $('retry').hidden = false; $('leave').textContent = 'Strecken'; $('leave').hidden = !!def.map; $('retry').parentElement.style.gridTemplateColumns = def.map ? '1fr' : '';
-  show('result');
+  show('result'); const after = LEVELS[race.def.index + 1]; if (after) view.prepare(after.world);
 }
+const toMenu = () => { if (screenNow === 'play') { race.halt = false; leave(); } show('home'); };
 function leave() { const d = race?.def; snd.stopEngine(); if (d?.track.endless) { if (screenNow === 'play') { further(); tally(); keepFar(); } show('home'); return; } tally(); save(); if (d?.from === 'editor') openEditor(d.map); else openTracks(d?.map ? OWN : d ? d.world : undefined); }
 
 // ---------- track list ----------
@@ -227,26 +233,27 @@ const line = (track, w = 100, h = 34) => { // the track as a pictogram
 };
 let cardsReady = false;
 function openTracks(w = lastWorld()) {
-  world = w; show('tracks'); snd.playSong(Math.min(w, OWN - 1)); $('total2').innerHTML = `${STAR}${sum()}`;
+  world = w; show('tracks'); snd.playSong(); $('total2').innerHTML = `${STAR}${sum()}`;
   const box = $('cards');
   if (!cardsReady) {
     cardsReady = true;
     [...WORLDS, { name: 'Eigene' }].forEach((q, i) => {
       const b = el('button', 'card', i < OWN ? '<canvas width="352" height="198"></canvas><span></span>' : `<div class="own"><svg viewBox="0 0 100 40"><path d="M4 32h30c26 0 26-28 10-28s-16 28 10 28h42M75 20v24M63 32h24"/></svg></div><span></span>`);
-      b.onclick = () => { snd.play.tap(); world = i; fillTracks(); snd.playSong(Math.min(i, OWN - 1)); }; box.append(b);
+      b.onclick = () => { snd.play.tap(); world = i; fillTracks(); snd.playSong(); }; box.append(b);
     });
-    const paint = i => { if (i >= OWN) return; const v = new View(box.children[i].firstElementChild); v.size(352, 198, 1); const k = [1, 2, 4, 2, 1, 1, 4, 3, 0, 2, 2, 4, 0, 0, 3, 3][i], n = i * 5 + k, run = unpack(RUNS[LEVELS[n].id][1]), q = at(run, [2.9, 5.2, 3.6, 5.6, 4.9, 4.6, 5.2, 4.8, 2.7, 3.1, 3.2, 1.7, 3, 3, 3, 3][i]); v.load(trackOf(n), i, n); v.follow(q[0], q[1], 8, 0, 1, true); v.draw({ bikes: [{ pose: poseOf(q, BIKES[0]), look: look() }] }, 0); setTimeout(paint, 20, i + 1); };
+    const paint = i => { if (i >= OWN) return; const v = new View(box.children[i].firstElementChild, true); v.size(352, 198, 1); const k = [1, 2, 4, 2, 1, 1, 4, 3, 0, 2, 2, 4, 0, 0, 3, 3][i], n = i * 5 + k, run = unpack(RUNS[LEVELS[n].id][1]), q = at(run, [2.9, 5.2, 3.6, 5.6, 4.9, 4.6, 5.2, 4.8, 2.7, 3.1, 3.2, 1.7, 3, 3, 3, 3][i]); v.load(trackOf(n), i, n); v.follow(q[0], q[1], 8, 0, 1, true); v.draw({ bikes: [{ pose: poseOf(q, BIKES[0]), look: look() }] }, 0); setTimeout(paint, 20, i + 1); };
     setTimeout(paint, 60, 0);
   }
   fillTracks();
   box.children[world].scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 function fillTracks() {
+  if (world < OWN) view.prepare(world); // so that a track opens at once
   [...$('cards').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === world); const n = i < OWN ? LEVELS.filter(l => l.world === i).reduce((a, l) => a + (store.best[l.id]?.s || 0), 0) : 0; b.lastElementChild.innerHTML = `<span style="padding:0"></span>${i < OWN ? `<span style="padding:0">${STAR}${n}</span>` : ''}`; b.lastElementChild.firstElementChild.textContent = i < OWN ? WORLDS[i].name : 'Eigene'; });
   const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
   const tile = (name, track, best, par, go, now) => {
     const b = el('button', 'track', `<span class="n"></span>${line(track)}<small></small>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
-    b.lastElementChild.innerHTML = `<span class="row">${stars(best?.s || 0)}</span>${best ? `<b>${secs(best.t)}</b>` : par ? `Ziel ${short(par[0])}` : ''}`;
+    b.lastElementChild.innerHTML = `<span class="row">${stars(best?.s || 0)}</span>${best?.t ? `<b>${secs(best.t)}</b>` : par ? `Ziel ${short(par[0])}` : ''}`;
     b.onclick = () => { snd.wake(); snd.play.tap(); go(); }; list.append(b); return b;
   };
   if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, trackOf(i), store.best[l.id], TIMES[l.id], ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); return; }
@@ -290,11 +297,11 @@ function garageFrame(dt) {
 }
 
 // ---------- editor ----------
-const ICON = { g: 'M4 22h48', h: 'M4 26h12c14 0 12-20 24-20h12', r: 'M4 6h12c14 0 12 20 24 20h12', w: 'M4 24c8 0 8-14 16-14s8 14 16 14 8-14 16-14', b: 'M4 20q3-8 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0', s: 'M4 26h10q9 0 14-9M42 24h10', l: 'M4 27h22a11 11 0 1 1 5 0h21', t: 'M4 25h48M14 10l6 5-6 5M25 10l6 5-6 5M36 10l6 5-6 5', f: 'M4 26h12M40 12h12M17 26h14M19 27l3 3-3 0M29 27l-3 3 3 0M24 21c2-12 6-14 12-13', k: 'M4 27h48M24 18h8v8h-8zM24 9h8v8h-8z', p: 'M10 22L46 12M28 17l-6 11h12z', x: 'M4 18h16M36 23h16' };
+const ICON = { g: 'M4 22h48', h: 'M4 26h12c14 0 12-20 24-20h12', r: 'M4 6h12c14 0 12 20 24 20h12', w: 'M4 24c8 0 8-14 16-14s8 14 16 14 8-14 16-14', b: 'M4 20q3-8 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0', s: 'M4 26h10q9 0 14-9M42 24h10', l: 'M4 27h22a11 11 0 1 1 5 0h21', t: 'M4 25h48M14 10l6 5-6 5M25 10l6 5-6 5M36 10l6 5-6 5', f: 'M4 26h12M40 12h12M17 26h14M19 27l3 3-3 0M29 27l-3 3 3 0M24 21c2-12 6-14 12-13', k: 'M4 27h48M24 18h8v8h-8zM24 9h8v8h-8z', p: 'M10 22L46 12M28 17l-6 11h12z', x: 'M4 18h16M36 23h16', i: 'M4 14h48M11 15l3 9 3-9M24 15l3 6 3-6M38 15l3 10 3-10' };
 let ed = null;
 function openEditor(m) {
   if (!m) { m = { id: Date.now().toString(36), name: `Strecke ${store.maps.length + 1}`, world: Math.min(world, OWN - 1), pieces: [['g', 1], ['s', 1], ['l', 1]], par: 0 }; m.par = guessPar(buildOwn(m.pieces, m.world)); m.auto = true; }
-  ed = { m, sel: m.pieces.length - 1, undo: [] }; show('editor'); snd.playSong(m.world); $('map-name').value = m.name; rebuild(); center();
+  ed = { m, sel: m.pieces.length - 1, undo: [] }; show('editor'); snd.playSong(); $('map-name').value = m.name; rebuild(); center();
 }
 const keep = () => { const m = ed.m, i = store.maps.findIndex(q => q.id === m.id); if (i < 0) store.maps.unshift(m); else store.maps[i] = m; if (!save()) toast('Speichern geht in diesem Browser nicht'); };
 function change(fn) { ed.undo.push(JSON.stringify([ed.m.pieces, ed.sel])); if (ed.undo.length > 60) ed.undo.shift(); fn(ed.m.pieces); dropBest(); ed.sel = Math.max(0, Math.min(ed.m.pieces.length - 1, ed.sel)); rebuild(); keep(); }
@@ -319,7 +326,7 @@ function editorFrame(dt) {
 }
 for (const [k, name] of PIECES) { const b = el('button', 'piece', `<svg viewBox="0 0 56 32"><path d="${ICON[k]}"/></svg>${name}`); b.onclick = () => { if (ed.m.pieces.length >= 80) { toast('Mehr als 80 Teile gehen nicht'); return; } snd.wake(); snd.play.put(); change(ps => { ps.splice(ed.sel + 1, 0, [k, 1]); ed.sel = ps.length === 1 ? 0 : ed.sel + 1; }); center(); }; $('pieces').append(b); }
 $('map-name').oninput = e => { ed.m.name = e.target.value.trim() || 'Ohne Namen'; keep(); };
-$('map-world').onclick = () => ask('Welt', d => { const box = el('div', 'foot'); box.style.justifyContent = 'flex-start'; WORLDS.forEach((w, i) => { const b = el('button', 'chip', w.name); b.setAttribute('aria-pressed', ed.m.world === i); b.onclick = () => { d.close(); ed.m.world = i; dropBest(); rebuild(); keep(); snd.playSong(i); }; box.append(b); }); d.append(box); });
+$('map-world').onclick = () => ask('Welt', d => { const box = el('div', 'foot'); box.style.justifyContent = 'flex-start'; WORLDS.forEach((w, i) => { const b = el('button', 'chip', w.name); b.setAttribute('aria-pressed', ed.m.world === i); b.onclick = () => { d.close(); ed.m.world = i; dropBest(); rebuild(); keep(); snd.playSong(); }; box.append(b); }); d.append(box); });
 $('map-par').onclick = () => ask('Ziel für 3 Sterne', d => { const row = el('div', 'set', '<button class="chip">1 s weniger</button><button class="chip">0,1 weniger</button><b style="font-size:26px"></b><button class="chip">0,1 mehr</button><button class="chip">1 s mehr</button>'), out = row.querySelector('b'), put = v => { ed.m.par = Math.max(2, Math.round(v * 10) / 10); out.textContent = short(ed.m.par) + ' s'; const b = store.best['map-' + ed.m.id]; if (b) b.s = starsFor(b.t, [ed.m.par, ed.m.par * 1.25]); rebuild(); keep(); }; [-1, -0.1, 0.1, 1].forEach((n, i) => { row.querySelectorAll('button')[i].onclick = () => { ed.m.auto = false; put(ed.m.par + n); }; }); out.textContent = short(ed.m.par) + ' s'; const f = el('div', 'foot', '<button class="chip">Automatisch</button>'); f.firstChild.onclick = () => { ed.m.auto = true; put(guessPar(ed.track)); }; d.append(row, f); });
 $('map-share').onclick = () => share(ed.m);
 $('map-test').onclick = () => { keep(); start(mapDef(ed.m, 'editor')); };
@@ -362,18 +369,19 @@ function settings(back) {
     row('Neigung', 'tilt', [['sanft', 'Sanft'], ['normal', 'Normal'], ['stark', 'Stark']]);
     row('Gegner', 'ghost', [['beste', 'Beste'], ['sterne', 'Ziel'], ['aus', 'Aus']]);
     d.append(box = el('div', 'pair')); row('Geräusche', 'sound', [[true, 'An'], [false, 'Aus']]);
-    row('Musik', 'music', [[true, 'An'], [false, 'Aus']], () => snd.playSong(back ? race.def.world : demo.world ?? 0));
-    back ? foot(d, ['Fertig', back, true]) : foot(d, ['Spielstand kopieren', copyGame], ['Spielstand einfügen', pasteGame], ['Fertig', null, true]);
+    row('Motor', 'motor', [[true, 'An'], [false, 'Aus']]);
+    row('Musik', 'music', [[true, 'An'], [false, 'Aus']], () => snd.playSong());
+    screenNow === 'home' ? foot(d, ['Spielstand kopieren', copyGame], ['Spielstand einfügen', pasteGame], ['Fertig', null, true]) : foot(d, ['Hauptmenü', toMenu], ['Fertig', back, true]);
   });
 }
 const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };
 // best times, stars, vehicles and own tracks; recorded rides would make the text far too long
-const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
+const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike, v: b.v }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
 function pasteGame() {
   ask('Spielstand einfügen', d => { const i = el('input'); i.id = 'paste-game'; i.autocomplete = 'off'; i.placeholder = 'LOOPING1'; d.append(i); const n = el('p'); n.style.marginTop = '8px'; n.textContent = 'Bessere Zeiten und eigene Strecken bleiben erhalten.'; d.append(n);
     foot(d, ['Abbrechen'], ['Einfügen', () => {
       let g; try { g = JSON.parse(i.value.trim().replace(/^LOOPING1/, '')); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
-      for (const [k, b] of Object.entries(g.best)) { const o = store.best[k]; if (b?.t > 0 && (!o || b.t < o.t)) store.best[k] = { t: b.t, s: Math.min(3, Math.max(b.s | 0, o?.s || 0)), bike: bikeById(b.bike).id }; else if (o) o.s = Math.min(3, Math.max(o.s, b?.s | 0)); }
+      for (const [k, b] of Object.entries(g.best)) { const o = store.best[k], rev = LEVELS.find(l => l.id === k)?.rev, t = b?.t > 0 && b.v === rev ? b.t : 0; if (b?.t >= 0 && (!o || (t && (!o.t || t < o.t)))) store.best[k] = { t, s: Math.min(3, Math.max(b.s | 0, o?.s || 0)), bike: bikeById(b.bike).id, v: rev }; else if (o) o.s = Math.min(3, Math.max(o.s, b?.s | 0)); }
       for (const m of g.maps) if (goodMap(m) && !store.maps.some(q => q.id === m.id)) store.maps.push({ id: String(m.id), name: String(m.name).slice(0, 18), world: m.world, pieces: m.pieces, par: m.par, auto: m.auto === true });
       for (const [k, q] of Object.entries(g.design || {})) if (!store.design[k] && goodDesign(q, k)) store.design[k] = q;
       if (g.far > store.far && g.far < 1e6) store.far = Math.floor(g.far);
@@ -384,7 +392,7 @@ function pasteGame() {
 
 // ---------- wiring ----------
 $('go').onclick = () => start(trackDef(nextTrack()));
-$('to-endless').onclick = () => { snd.play.tap(); start(store.ride ? goOn() : endlessDef()); };
+$('to-endless').onclick = () => { snd.play.tap(); const { def } = waiting; waiting = null; start(def); };
 $('to-tracks').onclick = () => { snd.play.tap(); openTracks(); };
 $('total').onclick = () => { snd.play.tap(); progress(); };
 $('to-garage').onclick = () => { snd.play.tap(); openGarage(); };
@@ -394,7 +402,7 @@ for (const b of document.querySelectorAll('.back')) b.onclick = () => { snd.play
 $('pause').onclick = () => { snd.play.tap(); pause(); }; $('leave').onclick = leave; $('again').onclick = () => restart(true);
 $('retry').onclick = () => { show('play'); restart(true); };
 $('next').onclick = () => { const d = race.def; snd.play.tap(); if (d.track.endless) begin(endlessDef()); else if (d.map) leave(); else if (d.index + 1 < LEVELS.length) begin(trackDef(d.index + 1)); else leave(); };
-addEventListener('pointerdown', () => { snd.wake(); if (screenNow === 'home') snd.playSong(demo.world); }, { capture: true });
+addEventListener('pointerdown', () => { snd.wake(); if (screenNow === 'home') snd.playSong(); }, { capture: true });
 addEventListener('keydown', e => { snd.wake(); if ($('dialog').open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (screenNow === 'play') { if (e.code === 'KeyR' && !race.def.track.endless) restart(true); if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pause(); } } else if (screenNow === 'result' && e.code === 'Enter') { e.preventDefault(); $('next').click(); } });
 const stepBack = () => { if ($('dialog').open) $('dialog').close(); else if (screenNow === 'play') pause(); else if (screenNow === 'result') leave(); else if (screenNow === 'editor') { keep(); openTracks(OWN); } else if (screenNow !== 'home') show('home'); };
 if (!window.claude) { history.replaceState(0, ''); history.pushState(1, ''); addEventListener('popstate', () => { if (screenNow === 'home' && !$('dialog').open) { history.back(); return; } stepBack(); history.pushState(1, ''); }); }
@@ -411,6 +419,6 @@ function frame(now) {
   if (usesTilt() !== wasTilt) { wasTilt = usesTilt(); drawPad(); if (!wasTilt && input.silent && store.control === 'neigen') toast(input.silent); if (screenNow === 'play' && race?.sim.state === 'ready') $('hint').textContent = hintText(); }
 }
 layout(); show('home'); requestAnimationFrame(frame);
-document.fonts?.ready.then(() => { forget(); view.paint(); });
+document.fonts?.ready.then(() => { forget(); dropPictures(); view.paint(); });
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__looping = { get race() { return race; }, begin: i => begin(trackDef(i)), endless: (seed, x) => begin(endlessDef(seed, x)), input, store, view };

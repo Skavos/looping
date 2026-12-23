@@ -141,10 +141,10 @@ function farNight(c, W, H, R) {
     poly(c, [[k + 420, H], [k + 640, H], [k + 330, H * 0.12], [k + 150, H * 0.12]], 'rgba(150,180,255,.10)');
     box(c, k + 60, H * 0.06, 200, H * 0.46, 6, '#3c4383'); box(c, k + 72, H * 0.085, 84, H * 0.41, 2, '#0e1440'); box(c, k + 163, H * 0.085, 85, H * 0.41, 2, '#0e1440');
     disc(c, k + 200, H * 0.19, 27, '#f5efcf'); disc(c, k + 191, H * 0.175, 6, '#dcd4ab'); disc(c, k + 208, H * 0.21, 4, '#dcd4ab');
-    for (let i = 0; i < 16; i++) disc(c, k + 78 + R() * 166, H * 0.1 + R() * H * 0.34, 1 + R() * 1.6, '#cfd8ff');
+    for (let i = 0; i < 5; i++) disc(c, k + 78 + R() * 166, H * 0.1 + R() * H * 0.34, 2 + R() * 1.6, '#cfd8ff');
     box(c, k + 430, H * 0.36, 320, 13, 2, '#3a3f78'); for (let i = 0; i < 9; i++) box(c, k + 446 + i * 18, H * 0.36 - 56 - (i * 31 % 24), 15, 56 + (i * 31 % 24), 1, ['#30356b', '#474384', '#2c4a72'][i % 3]);
     disc(c, k + 680, H * 0.36 - 30, 26, '#3b568a'); box(c, k + 700, H * 0.66, 300, H * 0.4, 16, '#34396f'); box(c, k + 680, H * 0.75, 330, H * 0.3, 18, '#454b8d');
-    for (let i = 0; i < 15; i++) { // stick-on stars
+    for (let i = 0; i < 7; i++) { // stick-on stars
       const x = k + 290 + R() * 600, y = H * (0.03 + R() * 0.27), r = 5 + R() * 8, a = R() * 6; c.fillStyle = '#b6f24a'; c.globalAlpha = 0.55 + R() * 0.4; c.beginPath();
       for (let j = 0; j < 10; j++) { const q = j % 2 ? r * 0.45 : r, t = a + j / 10 * TAU; c.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q); } c.fill(); c.globalAlpha = 1;
     }

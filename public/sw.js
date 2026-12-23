@@ -1,4 +1,5 @@
 // Starts from the copy on the phone and fetches a newer one in the background for the next start.
+// Songs are kept once they were played, so they do not hold up the installation.
 // All apps under skavos.github.io share one cache storage: only touch the cache named here.
 const CACHE = 'looping';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
@@ -8,7 +9,7 @@ addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(CACHE).then(async c => {
-    const kept = await c.match(key);
+    const kept = await c.match(key); if (kept && e.request.url.endsWith('.ogg')) return kept; // songs and engine never change under the same name
     const fresh = fetch(key, { cache: 'no-cache' }).then(async r => { if (r.ok) await c.put(key, r.clone()); return r; });
     if (!kept) return fresh;
     e.waitUntil(fresh.catch(() => {}));

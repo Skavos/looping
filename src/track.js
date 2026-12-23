@@ -8,7 +8,7 @@ export class Track {
   constructor(height = 3) {
     this.x = 0; this.y = height; this.a = 0;
     this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = []; this.darks = []; this.ways = []; this.roofs = [];
-    this.cur = null;
+    this.cur = null; this.slick = 0;
     this.start = { x: 3, y: height };
     this.straight(6);
   }
@@ -16,7 +16,7 @@ export class Track {
     if (!this.cur) { this.cur = []; this.strips.push(this.cur); this.put(-1, 0); }
   }
   put(loop, half) {
-    this.cur.push({ x: this.x, y: this.y, loop, half });
+    this.cur.push({ x: this.x, y: this.y, loop, half, ice: this.slick });
   }
   straight(len) {
     this.open();
@@ -81,6 +81,19 @@ export class Track {
     this.put(-1, 0);
     return this;
   }
+  // down into a pit and up again: the far side throws the bike over a hole
+  pit(deg = 40, r = 6, len = 3, dx = 7, dy = 0) {
+    const y0 = this.y, up = deg * 0.75; this.to(-deg, r).straight(len).to(0, r).to(up, r);
+    this.straight(Math.max(0.4, (y0 - this.y) / Math.sin(up * RAD))).gap(dx, dy - 0.4, -up * 0.6);
+    return this.straight(3).to(0, 8).straight(6);
+  }
+  // jump upon jump, each landing is the run-up to the next one
+  hops(deg = 20, dx = 4.4, n = 2, len = 9) { for (let i = 0; i < n; i++) this.kick(deg, 6, 0.2).gap(dx, -0.3, -deg * 0.6).straight(1).to(0, 6).straight(len); return this; }
+  // short pieces of line with holes between them
+  stones(n = 3, len = 3.4, dx = 3, dy = -0.35) { for (let i = 0; i <= n; i++) this.gap(dx, dy).straight(i < n ? len : 7); return this; }
+  // steep up, over a sharp edge, down again: too fast and it flies, too slow and it stays behind
+  crest(deg = 45, len = 3) { return this.to(deg, 5).straight(len).to(0, 3).straight(2).to(-deg * 0.75, 5).straight(len).to(0, 7).straight(4); }
+  zigzag(deg = 34, n = 2, r = 5) { for (let i = 0; i < n; i++) this.to(deg, r).to(-deg, r); return this.to(0, 6).straight(2); }
   boost(len = 3) {
     const x0 = this.x, y0 = this.y;
     this.straight(len);
@@ -102,9 +115,9 @@ export class Track {
     return this.straight(cols * size + 1.6);
   }
   seesaw(len = 6) {
-    this.x += 0.35;
-    this.seesaws.push({ x: this.x + len / 2, y: this.y, len });
-    this.x += len + 0.35; this.cur = null; this.a = 0;
+    this.x += 0.35; // both ends come down to the level of the line, or a slow bike would stand before a step
+    this.seesaws.push({ x: this.x + len / 2, y: this.y + Math.sin(0.3) * len / 2 - 0.02, len });
+    this.x += len + 0.35; this.y -= 0.1; this.cur = null; this.a = 0;
     return this;
   }
   // a second way that begins here; afterwards the pen is back at the fork
@@ -117,6 +130,8 @@ export class Track {
     this.a = 0;
     return this;
   }
+  // everything built in here is ice: hardly any grip, so what counts is the speed you bring along
+  ice(build) { this.slick = 1; build(this); this.slick = 0; return this; }
   // everything built in here lies in the dark, only a circle around the bike is lit
   dark(build) { const x0 = this.x; build(this); this.darks.push({ x0, x1: this.x }); return this; }
   // a cave: rock above everything built in here, high metres over the ground, with spikes hanging down

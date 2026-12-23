@@ -1,4 +1,4 @@
-// The inks of every world, for the press in print.js and the one in press.js.
+// The inks of every world; dye.js turns every colour into one of them.
 export const INKS = [ // from dark to light, one row a world
   ['#3a1d2c', '#8f3a2f', '#d2653a', '#ef9d50', '#f8ce84', '#fdf0cf'], // canyon
   ['#0f2f33', '#1b5b4d', '#3f8f5c', '#93bf62', '#e8dc8c', '#fbf4d2'], // jungle
@@ -24,3 +24,8 @@ export const TONES = [
   [0.35, 0.35, 0.3, 0.04, 0.62], [0.05, 0.95, 0, 0.26, 1.08], [0, 0.55, 0.45, 0.1, 1.12], [0.6, 0.4, 0, 0.1, 1.1],
 ];
 export const DEEP = { far: 0.05, mid: -0.05, prop: -0.03, floor: 0 }; // near things are printed darker than far ones
+// the air of every world: which ink the distance fades into, how much far behind and how much nearer
+export const HAZE = [
+  [4, 0.4, 0.12], [3, 0.35, 0.12], [3, 0.35, 0.1], [1, 0.45, 0.15], [1, 0.4, 0.12], [2, 0.4, 0.1], [4, 0.4, 0.1], [1, 0.4, 0.12],
+  [1, 0.4, 0.15], [4, 0.4, 0.12], [2, 0.4, 0.15], [4, 0.35, 0.1], [1, 0.4, 0.12], [4, 0.35, 0.1], [4, 0.4, 0.12], [3, 0.3, 0.1],
+];

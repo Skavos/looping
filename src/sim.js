@@ -7,14 +7,18 @@ const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64
 const v = (x, y) => new Vec2(x, y);
 const clamp = x => Math.max(-1, Math.min(1, x));
 
-const BACK = 1.27, FORTH = 1.17; // full lean on the ground, as a share of what it takes to lift a wheel
+// Leaning on the ground, as a share of what it takes to lift a wheel, and how much a tipping bike resists: quick enough for a hop, slow enough to balance
+const BACK = 2, FORTH = 1.8, CALM = 0.4;
+const STOP = 3.6, ICE = 0.03; // the brakes; how little grip ice has against 1 anywhere else
+const CLAMP = 1.2; // how much faster with the line between the wheels
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
 export class Sim {
   constructor(track, spec) {
     this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
     this.time = 0; this.state = 'ready'; this.events = [];
-    this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0;
+    this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
+    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0;
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
@@ -24,6 +28,7 @@ export class Sim {
     w.on('post-solve', (c, imp) => {
       const a = c.getFixtureA().getUserData(), b = c.getFixtureB().getUserData();
       const n = imp.normalImpulses[0];
+      if (a === 'wheel' || b === 'wheel') this.bite += Math.abs(imp.tangentImpulses[0]) / DT;
       if (n > 0.55 && (a === 'wheel' || b === 'wheel')) this.events.push({ type: 'land', force: n });
       if (n > 0.03 && (a === 'block' || b === 'block')) this.events.push({ type: 'knock', force: n });
     });
@@ -33,7 +38,7 @@ export class Sim {
   *laying(ground, strips, first, last, most) { // piece by piece, at most so many points at once
     for (const strip of strips) {
       let from = 0;
-      const kind = i => strip[i].half; // kind of the segment ending in point i
+      const kind = i => strip[i].half + (strip[i].ice ? 4 : 0); // kind of the segment ending in point i
       for (let i = 1; i <= strip.length; i++) {
         if (i < strip.length && i > 1 && kind(i) === kind(from + 1) && i - from < most) continue;
         if (i === 1) continue;
@@ -43,8 +48,8 @@ export class Sim {
           const before = strip[from - 1] || (strip === strips[0] ? first : null), after = strip[i + 1] || (strip === strips[strips.length - 1] ? last : null);
           if (before) chain.setPrevVertex(v(before.x, before.y));
           if (after) chain.setNextVertex(v(after.x, after.y));
-          const half = kind(from + 1);
-          ground.createFixture(chain, { friction: 1, userData: 'track', filterCategoryBits: half === 1 ? UP : half === 2 ? DOWN : TRACK }); yield;
+          const half = strip[from + 1].half;
+          ground.createFixture(chain, { friction: strip[from + 1].ice ? ICE : 1, userData: 'track', filterCategoryBits: half === 1 ? UP : half === 2 ? DOWN : TRACK }); yield;
         }
         from = i - 1;
       }
@@ -124,6 +129,7 @@ export class Sim {
     this.bodies = [this.bike, this.rear, this.front];
     this.mode = this.bodies.map(() => ({ up: true, side: 0, loop: null }));
     this.mass = this.bodies.reduce((m, b) => m + b.getMass(), 0);
+    this.high = this.bodies.reduce((y, b) => y + b.getMass() * (b.getWorldCenter().y - start.y - 0.02), 0) / this.mass; // where its weight is, above the ground
     this.lighten();
     this.inertia = this.bike.getInertia() + 2 * this.rear.getMass() * 0.55;
   }
@@ -174,6 +180,7 @@ export class Sim {
   }
 
   get grounded() { return (this.grounds.get(this.rear) > 0 ? 1 : 0) + (this.grounds.get(this.front) > 0 ? 2 : 0); }
+  along() { const u = this.bike.getLinearVelocity(), n = this.bike.getWorldVector(v(1, 0)); return u.x * n.x + u.y * n.y; } // speed towards its own front
   get speed() { return this.bike.getLinearVelocity().length(); }
 
   // input: { gas: 0..1, brake: 0..1, lean: -1 (back) .. 1 (forward) }
@@ -183,7 +190,7 @@ export class Sim {
     if (live) this.time += DT;
     if (live) { this.drive(input); this.checkHung(input); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
-    this.world.step(DT, 8, 4);
+    this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35;
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
@@ -194,24 +201,26 @@ export class Sim {
   }
 
   drive({ gas, brake, lean, hop }) {
-    const { r, pull, spin, twist } = this.spec;
-    const g = this.grounded, spinR = -this.rear.getAngularVelocity(), top = this.spec.top / r;
+    const { r, spin, twist, hz } = this.spec, held = this.clamped(), pull = this.spec.pull * (held ? CLAMP : 1);
+    const g = this.grounded, spinR = -this.rear.getAngularVelocity(), top = this.spec.top * (held ? CLAMP : 1) / r;
     const m = this.mass, omega = this.bike.getAngularVelocity();
-    for (const [j, wheel, share] of [[this.jRear, this.rear, 0.7], [this.jFront, this.front, 0.3]]) {
+    const front = this.spec.front; // only the rear wheel is driven, unless the vehicle has all-wheel drive
+    const crab = this.spec.back > 10, turned = brake && spinR < 1.5 && this.along() < 0.3;
+    for (const [j, wheel, share] of [[this.jRear, this.rear, 1 - front], [this.jFront, this.front, front]]) {
       const w = -wheel.getAngularVelocity();
-      if (brake) {
-        const back = j === this.jRear && spinR < 1.5, crab = this.spec.back > 10;
-        if (back || (crab && spinR < 1.5)) { j.setMotorSpeed(this.spec.back / r); j.setMaxMotorTorque(m * (crab ? pull * r * (0.3 + share * 0.4) : 1.6) * brake); }
-        else { j.setMotorSpeed(0); j.setMaxMotorTorque(m * 2.6 * brake); }
-      } else if (gas && w < top) { j.setMotorSpeed(-top * 1.2 - omega); j.setMaxMotorTorque(m * pull * r * share * gas * Math.min(1, (top - w) / top * 25)); } // it only ever pushes: a motor that also holds its speed brakes in every ramp and loop
+      if (brake) { // first it stops, then it rolls backward
+        if (turned) { if (j === this.jRear || crab) { j.setMotorSpeed(this.spec.back / r); j.setMaxMotorTorque(m * (crab ? pull * r * (0.3 + share * 0.4) : 2.4) * brake); } else { j.setMotorSpeed(0); j.setMaxMotorTorque(m * 0.03); } }
+        else { j.setMotorSpeed(0); j.setMaxMotorTorque(m * STOP * brake); }
+      } else if (gas && share && w < top) { j.setMotorSpeed(-top * 1.2 - omega); j.setMaxMotorTorque(m * pull * r * share * gas * Math.min(1, (top - w) / top * 25)); } // it only ever pushes: a motor that also holds its speed brakes in every ramp and loop
       else { j.setMotorSpeed(0); j.setMaxMotorTorque(m * 0.03); }
     }
     const I = this.inertia, push = Math.abs(lean);
     if (g) { // on the ground leaning shifts the weight: far enough and a wheel comes up, gas helps the front one; the quicker it tips the less it is pushed, so a wheelie can be balanced
-      this.bike.applyTorque((-lean * (1.7 - 0.7 * push) * (lean < 0 ? BACK : FORTH) - omega * 0.3 * Math.min(1, push * 3)) * m * this.g * this.light * this.spec.ax, true);
+      this.bike.applyTorque((-lean * (1.5 - 0.5 * push) * (lean < 0 ? BACK : FORTH) - omega * CALM * Math.min(1, push * 3)) * (this.spec.lift || 1) * m * this.g * this.light * this.spec.ax, true);
     } else if (this.spec.cage && this.onRoof()) this.bike.applyTorque(clamp((-lean * spin - omega) / 1.4) * I * 40, true); // rolls itself back onto its wheels
-    else { // in the air the bike follows softly: it swings into the turn, and let go it swings out again
-      this.bike.applyTorque(clamp((-lean * spin - omega) / (spin * 0.7)) * I * twist, true);
+    else { // in the air the bike follows softly: small tilts turn it little, and it stops turning quicker than it starts, so it can be set down exactly
+      const want = -lean * (0.75 + 0.25 * push) * spin, less = want * omega < 0 || Math.abs(want) < Math.abs(omega);
+      this.bike.applyTorque(clamp((want - omega) / (spin * 0.7) * (less ? 2 : 1)) * I * twist * (less ? 1.5 : 1), true);
     }
     if (this.spec.hop) { // one jump per press and landing
       if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
@@ -229,8 +238,13 @@ export class Sim {
     }
     if (this.spec.thrust && !g && gas && this.speed < 21) { const n = this.bike.getWorldVector(v(1, 0)); this.bike.applyForceToCenter(v(n.x * m * this.spec.thrust, n.y * m * this.spec.thrust), true); }
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
-    // the engine alone should lift the nose a little, not flip the bike
-    if (gas && g & 1) this.bike.applyTorque(-m * pull * r * 0.45 * gas * Math.max(0, clamp((top - spinR) / top * 6)), true); // at full speed there is no more pull to hold against
+    // Engine and brakes tip the bike by what the tyres bring to the ground: much with good grip, hardly anything on ice. Alone they never flip it, not even on a slope, that takes leaning as well.
+    const W = m * this.g * this.light;
+    if (gas && g & 1) { // leaning back takes the safety off: then the engine keeps lifting however high the nose is already
+      const q = this.poise(this.rear), f = Math.min(this.drag, m * pull * gas), free = Math.max(0, -lean), up = q ? q.n.y : 1, high = q ? this.high * free + q.high * (1 - free) : this.high, off = q ? this.spec.ax * free + Math.max(0, q.off) * (1 - free) : this.spec.ax;
+      this.bike.applyTorque(-Math.max(f * (r * 0.45 + Math.max(0, -this.spec.ay - 0.32)), f * high - 0.72 * W * Math.max(0, up) * off), true);
+    }
+    else if (brake && g & 2 && !turned) { const q = this.poise(this.front); if (q && q.n.y > 0.2) this.bike.applyTorque(Math.max(0, Math.min(this.drag, 2 * m * STOP / r) * q.high - (hz ? 0.45 : 0.8) * W * q.n.y * Math.max(0, -q.off)), true); }
 
     if (g && this.state === 'run') {
       const p = this.bike.getPosition();
@@ -247,9 +261,15 @@ export class Sim {
   // a bike caught on the end of the line, one wheel above and one below, never gets free again
   checkHung({ gas }) {
     if (this.speed > 0.3) { this.hung = this.still = 0; return; }
-    this.hung = this.grounded && this.above(this.rear) * this.above(this.front) < 0 ? (this.hung || 0) + DT : 0;
+    this.hung = !this.spec.ghost && this.grounded && this.above(this.rear) * this.above(this.front) < 0 ? (this.hung || 0) + DT : 0;
     this.still = gas || !this.grounded ? (this.still || 0) + DT : 0; // also lying on the roof
     if (this.hung > 0.4 || this.still > 3) this.crash('hung');
+  }
+  // a ghost can ride with the line between its wheels, one above and one below: both press against it, so it grips harder and runs faster
+  clamped() {
+    if (!this.spec.ghost) return false;
+    if (this.above(this.rear) * this.above(this.front) < 0) this.clamp = this.time;
+    return this.time - this.clamp < 0.2;
   }
   above(wheel) { // 1: rests on the line, -1: hangs below it, 0: touches nothing
     let n = 0;
@@ -261,12 +281,17 @@ export class Sim {
   }
 
   // which way is up from the line under the wheels
-  normal() {
-    for (const b of [this.rear, this.front]) for (let e = b.getContactList(); e; e = e.next) {
+  normal(only) {
+    for (const b of only ? [only] : [this.rear, this.front]) for (let e = b.getContactList(); e; e = e.next) {
       const m = e.contact.isTouching() && e.contact.getWorldManifold(null); if (!m) continue;
       const p = b.getPosition(), x = p.x - m.points[0].x, y = p.y - m.points[0].y, l = Math.hypot(x, y) || 1; return v(x / l, y / l);
     }
     return null;
+  }
+
+  poise(wheel) { // where the weight is, seen from the point this wheel stands on: how high above the line and how far along it
+    const n = this.normal(wheel); if (!n) return null; const p = wheel.getPosition(), r = this.spec.r; let x = n.x * r - p.x, y = n.y * r - p.y; for (const b of this.bodies) { const c = b.getWorldCenter(), k = b.getMass() / this.mass; x += c.x * k; y += c.y * k; }
+    return { n, high: x * n.x + y * n.y, off: x * n.y - y * n.x };
   }
 
   // sets the speed along n; add: on top of what is there

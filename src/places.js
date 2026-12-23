@@ -1,6 +1,6 @@
 // Four more worlds. far() and mid() are painted once in pixels (y down, height 560), props in metres (y up).
 import { shade } from './bikeart.js';
-import { box, disc, poly, sky, glow } from './regions.js';
+import { box, disc, poly, sky, glow, stars } from './regions.js';
 const TAU = Math.PI * 2;
 const stroke = (c, col, w, ...pts) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); };
 const oval = (c, x, y, a, b, col, t = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, a, b, t, 0, TAU); c.fill(); };
@@ -8,11 +8,11 @@ const oval = (c, x, y, a, b, col, t = 0) => { c.fillStyle = col; c.beginPath(); 
 // ---------- neon city ----------
 function tower(c, x, y, w, h, col, R, lit) { // a building with some windows still lit
   box(c, x, y - h, w, h, 1, col); c.fillStyle = shade(col, -0.25); c.fillRect(x + w * 0.72, y - h, w * 0.28, h);
-  for (let q = y - h + 12; q < y - 8; q += 13) for (let p = x + 7; p < x + w - 8; p += 11) if (R() < lit) { c.fillStyle = ['#ffd98a', '#ffb3d1', '#8fe3ff', '#ffe9c0'][Math.floor(R() * 4)]; c.globalAlpha = 0.45 + R() * 0.5; c.fillRect(p, q, 6, 7); } c.globalAlpha = 1;
+  for (let q = y - h + 12; q < y - 8; q += 24) for (let p = x + 9; p < x + w * 0.72 - 14; p += 21) if (R() < lit) { c.fillStyle = ['#ffd98a', '#ffb3d1', '#8fe3ff', '#ffe9c0'][Math.floor(R() * 4)]; c.globalAlpha = 0.45 + R() * 0.5; c.fillRect(p, q, 12, 11); } c.globalAlpha = 1;
 }
 function farNeon(c, W, H, R) {
   sky(c, W, H, [[0, '#120f33'], [0.42, '#43216b'], [0.7, '#a83d7d'], [1, '#f0855c']]);
-  for (let i = 0; i < W * 0.16; i++) { c.fillStyle = '#fff'; c.globalAlpha = 0.2 + R() * 0.6; c.fillRect(R() * W, R() * H * 0.35, 1.4, 1.4); } c.globalAlpha = 1;
+  stars(c, W, H * 0.36, W / 140, R);
   for (let k = 330; k < W; k += 1300) { glow(c, k, H * 0.27, 210, '255,205,225', 0.5); disc(c, k, H * 0.27, 52, '#ffe3e6'); disc(c, k - 14, H * 0.255, 11, '#f3c6cf'); disc(c, k + 18, H * 0.295, 7, '#f3c6cf'); disc(c, k + 4, H * 0.23, 5, '#f3c6cf'); }
   for (let x = -20; x < W;) { const w = 46 + R() * 60; tower(c, x, H, w, H * (0.36 + R() * 0.24), '#5a3079', R, 0.14); x += w + R() * 8; }
   for (let x = -40, i = 0; x < W; i++) {
@@ -87,7 +87,7 @@ function farSea(c, W, H, R) {
   for (let i = 0; i < W / 170; i++) { const x = i * 170 + R() * 120, w = 26 + R() * 60; const g = c.createLinearGradient(0, 0, 0, H * 0.85); g.addColorStop(0, 'rgba(235,255,240,.34)'); g.addColorStop(1, 'rgba(235,255,240,0)'); poly(c, [[x, 0], [x + w, 0], [x + w * 1.9 - 90, H * 0.85], [x - 150, H * 0.85]], g); }
   const hill = (y, amp, col, k) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) c.lineTo(x, y - amp * (0.5 + 0.3 * Math.sin(x / 97 + k) + 0.2 * Math.sin(x / 41 + k * 2))); c.lineTo(W + 20, H); c.fill(); };
   hill(H * 0.72, 120, '#1a7c98', 1); hill(H * 0.84, 130, '#0f5f80', 3);
-  for (let i = 0; i < W / 210; i++) { const x = R() * W, y = H * (0.15 + R() * 0.42), d = R() < 0.5 ? 1 : -1, col = ['#bff0ea', '#ffd98a', '#7fd6dc'][i % 3]; for (let j = 0; j < 7; j++) { c.globalAlpha = 0.75; fish(c, x + (R() - 0.5) * 120, y + (R() - 0.5) * 50, 0.6 + R() * 0.4, col, d); } c.globalAlpha = 1; }
+  for (let i = 0; i < W / 210; i++) { const x = R() * W, y = H * (0.15 + R() * 0.42), d = R() < 0.5 ? 1 : -1, col = ['#bff0ea', '#ffd98a', '#7fd6dc'][i % 3]; for (let j = 0; j < 4; j++) { c.globalAlpha = 0.75; fish(c, x + (R() - 0.5) * 120, y + (R() - 0.5) * 50, 0.6 + R() * 0.4, col, d); } c.globalAlpha = 1; }
   for (let k = 760; k < W; k += 1500) { c.save(); c.translate(k, H * 0.27); oval(c, 0, 0, 120, 36, '#0f5876'); oval(c, 12, 12, 100, 22, '#4f9fb4'); oval(c, 6, -2, 112, 28, '#125f80'); poly(c, [[-100, 0], [-176, -34], [-152, 4], [-178, 30]], '#0f5876'); poly(c, [[20, 22], [-22, 66], [4, 22]], '#0d4d68'); disc(c, 88, -4, 3.6, '#dff6f4'); c.restore(); } // whale
 }
 function midSea(c, W, H, R) {

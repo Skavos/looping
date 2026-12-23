@@ -32,11 +32,11 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 /* start */
 #home h1{font:400 clamp(44px,15vh,84px)/.95 "Bowlby One",sans-serif;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 2px var(--ink);letter-spacing:-.01em}
 #home .stars-all{border:0;min-height:44px;align-content:center;flex-wrap:wrap;color:#fff;background:var(--ink);border-radius:8px;padding:4px 11px;width:max-content;margin-top:10px;font-size:18px}
-.post{position:absolute;right:calc(var(--r) + 28px);bottom:0;width:212px;display:flex;flex-direction:column;gap:7px;padding-bottom:26px}
-.post::before{content:"";position:absolute;left:82px;top:-14px;bottom:0;width:13px;background:linear-gradient(90deg,#aeb3bd 45%,#858b97 45%);border-radius:6px 6px 0 0}
-.post .sign{width:100%}.post .main{padding-block:11px}.post .main b{display:block;font:400 25px/1 "Bowlby One",sans-serif}.post .main span{display:block;font-size:15px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.post .sign:nth-child(2){width:94%}.post .sign:nth-child(3){width:86%}.post .sign:nth-child(4){width:79%}.post .sign:nth-child(5){width:72%}#to-endless span{float:right;font-size:16px;font-weight:600;line-height:23px}
-@media(max-height:365px){.post{gap:5px;padding-bottom:12px}.post .sign{min-height:44px;padding-block:7px}.post .main{padding-block:8px}}
+/* riding: big signs to the right, where the thumb is. Pages: plain plates below. Rarely needed: round, in the corner */
+.ways{position:absolute;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 6px);width:250px;display:grid;gap:8px}
+.sign.ride{width:100%;min-height:70px;padding:12px 34px 12px 18px}.ride b{display:block;font:400 26px/1 "Bowlby One",sans-serif}.ride span{display:block;font-size:16px;font-weight:600;line-height:18px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ways .chip{min-height:48px;font-size:18px;text-align:center}.ways .two{gap:8px}
+.seldom{display:flex;gap:10px;align-items:center}
 .corner{position:absolute;left:var(--l);bottom:var(--b)}
 
 /* tracks */
@@ -106,10 +106,10 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:7px}.two .sign{padding-inline:13px 24px;font-size:18px}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:flash .5s ease-out}@keyframes flash{0%{opacity:.95}100%{opacity:0}}
 
-dialog{position:absolute;inset:0;margin:auto;border:0;border-radius:12px;padding:16px 18px;width:min(560px,92%);max-height:95%;overflow:auto;color:var(--ink);background:#fff;height:max-content}
-dialog::backdrop{background:none}dialog h2{margin-bottom:10px;font-size:22px}
-.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-weight:600}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}@media(max-width:480px){.stage-flat .pair{grid-template-columns:1fr}}.set div:not(.pair){display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-dialog .chip{background:#e8eaee}dialog .chip[aria-pressed=true]{background:var(--ink)}dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+dialog{position:absolute;inset:0;margin:auto;border:0;border-radius:12px;padding:14px 18px;width:min(560px,92%);max-height:95%;overflow:auto;color:var(--ink);background:#fff;height:max-content}
+dialog::backdrop{background:none}dialog h2{margin-bottom:8px;font-size:22px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0;font-weight:600}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}@media(max-width:480px){.stage-flat .pair{grid-template-columns:1fr}}.set div:not(.pair){display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+dialog .chip{background:#e8eaee}dialog .chip[aria-pressed=true]{background:var(--ink)}dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
 dialog .menu{display:grid;gap:8px;width:min(250px,100%);margin-inline:auto}dialog .menu .sign{width:100%}dialog.narrow{width:min(290px,92%)}
 dialog input{width:100%;border:0;border-radius:8px;min-height:46px;padding:4px 12px;background:#e8eaee;font-weight:600;user-select:text;-webkit-user-select:text;margin-top:8px}
 #toast{position:absolute;left:50%;top:calc(var(--t,0px) + 12px);z-index:9;transform:translate(-50%,-12px);background:var(--ink);color:#fff;font-weight:600;border-radius:9px;padding:9px 16px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%;text-align:center;box-shadow:0 0 0 2px #fff}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act{display:flex;gap:12px;align-items:center;padding-block:5px;pointer-events:none}#toast.act.on{pointer-events:auto}#toast .chip{color:var(--ink)}
