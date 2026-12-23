@@ -5,10 +5,11 @@ import { dye } from './dye.js';
 
 const TAU = Math.PI * 2;
 export const LAYERS = { far: [0.14, 0.62], mid: [0.34, 0.72] }; // speed against the track, how fine it is painted
-export const STAGE = 560, WIDE = 2048; // metres of scenery painted for one world; widest picture in dots, longer ones are cut into tiles
+export const STAGE = 560, WIDE = 1024; // metres of scenery painted for one world; widest picture in dots, longer ones are cut into tiles
 export const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const sheet = (w, h) => { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
-const soft = { willReadFrequently: true };
+// In the worker everything is painted by the processor: the graphics chip has the picture of the ride to draw and would have to wait. The browser is told so with willReadFrequently.
+export const soft = { willReadFrequently: true }; const how = (alpha = true) => ({ alpha, willReadFrequently: typeof document === 'undefined' });
 
 // Everything one world needs, one picture after the other: { key, img, ... }. size: { w, h, dpr } of the screen, skip: what is there already
 export function* pictures(world, size, long = STAGE, skip = () => false) {
@@ -26,7 +27,7 @@ function* layer(name, world, { w, h, dpr }, long, skip) {
   }
   const all = Math.ceil(span * k), high = Math.ceil((H - top) * k);
   for (let x = 0; x < all; x += WIDE) { // neighbours share two dots, so no seam shows
-    const key = name + x; if (skip(key)) continue; const cv = sheet(Math.min(WIDE + 2, all - x), high); put(dye(cv.getContext('2d', { alpha: name !== 'far' }), world, name), k, x, top);
+    const key = name + x; if (skip(key)) continue; const cv = sheet(Math.min(WIDE + 2, all - x), high); put(dye(cv.getContext('2d', how(name !== 'far')), world, name), k, x, top);
     yield { key, name, img: cv, x: x / k, long: cv.width / k, slow, top, w: span, h: H };
   }
 }
@@ -34,11 +35,11 @@ function thing(world, { k, s, seed }, tall) { // an object at the roadside with 
   const S = Math.round(tall / 10.5 * s), paint = c => { c.fillStyle = 'rgba(20,10,20,.2)'; c.beginPath(); c.ellipse(0.3, 0, 1.8, 0.2, 0, 0, TAU); c.fill(); THEMES[world].props[k](c, rng(seed)); };
   const t = sheet(120, 80), q = t.getContext('2d', soft); q.setTransform(10, 0, 0, -10, 60, 70); paint(q);
   const d = q.getImageData(0, 0, 120, 80).data; let x0 = 120, x1 = 0, y0 = 80, y1 = 0; for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i]) { const x = n % 120, y = n / 120 | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const X = (x0 - 61) / 10, Y = (71 - y0) / 10, w = (x1 - x0 + 3) / 10, h = (y1 - y0 + 3) / 10, cv = sheet(Math.ceil(w * S), Math.ceil(h * S)), c = dye(cv.getContext('2d'), world, 'prop'); c.setTransform(S, 0, 0, -S, -X * S, Y * S); paint(c);
+  const X = (x0 - 61) / 10, Y = (71 - y0) / 10, w = (x1 - x0 + 3) / 10, h = (y1 - y0 + 3) / 10, cv = sheet(Math.ceil(w * S), Math.ceil(h * S)), c = dye(cv.getContext('2d', how()), world, 'prop'); c.setTransform(S, 0, 0, -S, -X * S, Y * S); paint(c);
   return { key: 's' + seed, img: cv, x: X * s, y: Y * s, w: w * s, h: h * s };
 }
 function ground(world, tall) { // the floor repeats, so one piece of it is enough
-  const theme = THEMES[world], S = Math.round(tall / 10.5), wide = { check: 20, rug: 21 }[theme.pattern] || 20, cv = sheet(wide * S, 3.2 * S | 0), c = dye(cv.getContext('2d', { alpha: false }), world, 'floor'); c.setTransform(S, 0, 0, -S, 0, 1.25 * S); floor(c, 0, wide, 1.25 - cv.height / S, theme);
+  const theme = THEMES[world], S = Math.round(tall / 10.5), wide = { check: 20, rug: 21 }[theme.pattern] || 20, cv = sheet(wide * S, 3.2 * S | 0), c = dye(cv.getContext('2d', how(false)), world, 'floor'); c.setTransform(S, 0, 0, -S, 0, 1.25 * S); floor(c, 0, wide, 1.25 - cv.height / S, theme);
   return { key: 'ground', img: cv, w: wide, h: cv.height / S };
 }
 // what stands along a track, the same for every ride through a world: five objects in two sizes

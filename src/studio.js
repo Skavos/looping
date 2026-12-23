@@ -10,6 +10,12 @@ const wipe = kit => { for (const p of [...(kit.far?.tiles || []), ...(kit.mid?.t
 const paint = kit => pictures(kit.world, size, undefined, key => kit.has.has(key));
 function take() { let n = 0; for (const p of order?.inbox.splice(0) || []) { if (order.kit.has.has(p.key)) p.img.close(); else { add(order.kit, p); n++; } } return n; }
 
+const hire = () => new Worker(URL.createObjectURL(new Blob([PAINTER], { type: 'text/javascript' })));
+export function helper(got, lost) { // one more worker, only for pieces of the track, so that they never wait for a whole world
+  let man = null, dead = off; const end = () => { if (!dead) { dead = true; lost(); } };
+  return { ask(q) { if (!dead) try { if (!man) { man = hire(); man.onerror = end; man.onmessage = ({ data: m }) => m.failed ? end() : got(m); } man.postMessage(q); } catch { end(); } return !dead; } };
+}
+
 export function resize(w, h, dpr) { if (size.w === w && size.h === h && size.dpr === dpr) return; size = { w, h, dpr }; drop(); }
 export function drop() { stop(); const old = kits; kits = []; setTimeout(() => old.forEach(wipe), 1000); } // the picture on the screen may still use them
 const stop = () => { if (order) for (const p of order.inbox) p.img.close(); order = null; turn++; };
@@ -22,7 +28,7 @@ function next() {
   const world = wish.find(w => !kits.some(k => k.world === w && k.full)); if (world == null || order?.kit.world === world || !size.w) return; stop(); const kit = kitOf(world);
   order = { kit, inbox: [], done: false, steps: null }; if (!off) try {
     if (!man) {
-      man = new Worker(URL.createObjectURL(new Blob([PAINTER], { type: 'text/javascript' }))); man.onerror = fail;
+      man = hire(); man.onerror = fail;
       man.onmessage = ({ data: m }) => { if (m.failed) fail(); else if (order && m.turn === turn) { if (m.done) order.done = true; else order.inbox.push(m); } else m.img?.close(); };
       man.postMessage({ font: document.querySelector('style')?.textContent.match(/"Bowlby One"[^}]*?url\((data:[^)]+)\)/)?.[1] });
     }

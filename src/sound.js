@@ -1,7 +1,7 @@
 // Short sounds are made on the spot; the engine and the songs are recordings.
 import { store } from './store.js';
-import { motor } from './motor.js';
-import { startSongs, stopSongs } from './songs.js';
+import { motor, prepareMotor } from './motor.js';
+import { startSongs, stopSongs, prepareSong } from './songs.js';
 let ac, out, music, noise, engine;
 
 export function wake() { // browsers allow sound only after a tap
@@ -12,6 +12,9 @@ export function wake() { // browsers allow sound only after a tap
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ac.state === 'suspended') ac.resume();
+}
+export function early() { // everything is fetched before the first tap; an installed app may even begin without one
+  if (store.sound && store.motor) prepareMotor(); if (!store.music) return; prepareSong(); if (!document.hidden) { wake(); playSong(); }
 }
 document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
 const on = () => ac && store.sound;

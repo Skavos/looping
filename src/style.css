@@ -75,7 +75,7 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 /* riding */
 #play{display:none}body[data-screen=play] #play{display:block}
 #play .round{position:absolute;top:var(--t);left:var(--l)}#play #again{left:calc(var(--l) + 54px)}
-#clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:5px 15px 6px;text-align:center;min-width:118px;pointer-events:none}
+#clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:5px 15px 6px;text-align:center;min-width:118px;pointer-events:none;will-change:transform;contain:layout paint}/* a layer of its own: only this small plate is painted anew when the time runs */
 #aim .life{display:inline-block;width:17px;height:14px;margin:0 2px -1px;background:var(--red);clip-path:path('M8.5 14 1.4 7.2A4.1 4.1 0 0 1 8.5 2.4 4.1 4.1 0 0 1 15.6 7.2Z')}#aim .life.off{background:rgba(255,255,255,.26)}#play.endless #again{display:none}
 #clock b{display:block;font-size:27px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}#aim{display:block;font-size:15px;font-weight:600;margin-top:3px;white-space:pre}
 #hint{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);background:#fff;border-radius:9px;padding:9px 16px;font-weight:600;text-align:center;pointer-events:none;width:max-content;max-width:88%;text-wrap:balance}#hint:empty{display:none}

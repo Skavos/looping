@@ -82,21 +82,25 @@ export function contour(cv, res, col) { // the same picture with a line of this 
   k.drawImage(cv, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, cv.width, cv.height);
   for (let i = 0; i < 16; i++) o.drawImage(flat, Math.cos(i / 16 * TAU) * EDGE * res, Math.sin(i / 16 * TAU) * EDGE * res); o.drawImage(cv, 0, 0); return out;
 }
-function stamp(c, key, res, [x0, y0, x1, y1], paint, edge) {
+export function stamp(c, key, res, [x0, y0, x1, y1], paint, edge) {
   let p = kept.get(key);
   if (!p) {
     const cv = document.createElement('canvas'), k = cv.getContext('2d'); cv.width = Math.ceil((x1 - x0) * res); cv.height = Math.ceil((y1 - y0) * res);
-    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = edge ? contour(cv, res, edge) : cv; if (kept.size > 90) kept.delete(kept.keys().next().value); kept.set(key, p);
+    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = edge ? contour(cv, res, edge) : cv; if (kept.size > 240) kept.delete(kept.keys().next().value); kept.set(key, p);
   }
   c.save(); c.scale(1, -1); c.drawImage(p, x0, -y1, p.width / res, p.height / res); c.restore();
 }
 
 // a coil spring with the rod inside, from the frame to the axle
-function coil(c, x, y, u, w, col) {
+function coil(c, res, x, y, u, w, col) {
+  if (res) return along(c, `coil ${col} ${res}`, res, x, y, u, w, 0.22, k => coil(k, 0, 0, 0, LONG, 0, col));
   const l = Math.hypot(u - x, w - y) || 0.01, dx = (u - x) / l, dy = (w - y) / l, n = 8;
   limb(c, [x, y, u, w], 0.06, '#33363f'); c.lineJoin = c.lineCap = 'round';
   for (const [k, a] of [[0.1, '#23262e'], [0.055, col]]) { c.strokeStyle = a; c.lineWidth = k; c.beginPath(); for (let i = 0; i <= n; i++) { const t = l * (0.08 + 0.8 * i / n), s = i % 2 ? 0.14 : -0.14; c.lineTo(x + dx * t - dy * s, y + dy * t + dx * s); } c.stroke(); }
 }
+
+const LONG = 0.6; // a picture of a straight part, stretched to where the wheel just is
+function along(c, key, res, x, y, u, w, wide, paint) { c.save(); c.translate(x, y); c.rotate(Math.atan2(w - y, u - x)); c.scale(Math.hypot(u - x, w - y) / LONG, 1); stamp(c, key, res, [-wide, -wide, LONG + wide, wide], paint); c.restore(); }
 
 function limb(c, pts, w, col) {
   c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
@@ -145,25 +149,33 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   };
   if (night) res ? stamp(c, 'light' + res, res, [0.4, -1.8, 5.7, 1], lights) : lights(c);
   const { hip, bar, foot, leg } = FIT[id] || SEAT, neck = [spec.head[0], spec.head[1] - 0.15], low = is('super', 'ninja', 'blitz', 'rakete'), sits = is('buggy');
-  if (rider && !sits) limb(c, bend(...hip, foot[0] - 0.04, foot[1] - 0.02, leg[0], leg[1], 1), 0.13, shade(suit, -0.45)); // far leg
+  const axles = [rear, front], stiff = !spec.hz && Math.hypot(rear.x + spec.ax, rear.y - spec.ay) < 0.05 && Math.hypot(front.x - spec.ax, front.y - spec.ay) < 0.05; // the wheels sit where they belong
+  const under = (c, limb) => {
+    const [rear, front] = stiff ? [{ x: -spec.ax, y: spec.ay }, { x: spec.ax, y: spec.ay }] : axles;
+    if (rider && !sits) limb(c, bend(...hip, foot[0] - 0.04, foot[1] - 0.02, leg[0], leg[1], 1), 0.13, shade(suit, -0.45)); // far leg
 
-  // swing arm and fork
-  if (id === 'mond') for (const [w, s] of [[rear, -1], [front, 1]]) limb(c, [s * 0.5, 0, w.x, w.y], 0.08, metal);
-  else if (id === 'bmx') limb(c, [-0.17, 0.17, rear.x, rear.y, -0.02, -0.3], 0.05, col); else if (id === 'holz') { limb(c, [-0.5, -0.05, 0.5, -0.05], 0.07, shade(col, -0.34)); for (const [w, x] of [[rear, -0.36], [front, 0.4]]) { limb(c, [x, 0.24, w.x, w.y], 0.13, shade(col, -0.2)); limb(c, [x, 0.24, w.x, w.y], 0.075, col); } } else if (id !== 'feder') limb(c, [-0.1, -0.08, rear.x, rear.y], 0.08, dark);
-  if (is('krebs', 'magnet')) limb(c, [-0.36, 0.3, rear.x, rear.y], 0.07, metal);
-  if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else if (!is('feder', 'mond', 'holz')) limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
-  if (is('chopper', 'bmx')) limb(c, [id === 'bmx' ? 0.34 : 0.28, id === 'bmx' ? 0.26 : 0.46, bar[0] + 0.02, bar[1] - 0.02], 0.04, metal); else if (!sits) limb(c, [bar[0] - 0.06, bar[1] + 0.03, id === 'mond' ? 0.36 : 0.44, id === 'mond' ? 0.16 : 0.3], 0.05, dark);
+    // swing arm and fork
+    if (id === 'mond') for (const [w, s] of [[rear, -1], [front, 1]]) limb(c, [s * 0.5, 0, w.x, w.y], 0.08, metal);
+    else if (id === 'bmx') limb(c, [-0.17, 0.17, rear.x, rear.y, -0.02, -0.3], 0.05, col); else if (id === 'holz') { limb(c, [-0.5, -0.05, 0.5, -0.05], 0.07, shade(col, -0.34)); for (const [w, x] of [[rear, -0.36], [front, 0.4]]) { limb(c, [x, 0.24, w.x, w.y], 0.13, shade(col, -0.2)); limb(c, [x, 0.24, w.x, w.y], 0.075, col); } } else if (id !== 'feder') limb(c, [-0.1, -0.08, rear.x, rear.y], 0.08, dark);
+    if (is('krebs', 'magnet')) limb(c, [-0.36, 0.3, rear.x, rear.y], 0.07, metal);
+    if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else if (!is('feder', 'mond', 'holz')) limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
+    if (is('chopper', 'bmx')) limb(c, [id === 'bmx' ? 0.34 : 0.28, id === 'bmx' ? 0.26 : 0.46, bar[0] + 0.02, bar[1] - 0.02], 0.04, metal); else if (!sits) limb(c, [bar[0] - 0.06, bar[1] + 0.03, id === 'mond' ? 0.36 : 0.44, id === 'mond' ? 0.16 : 0.3], 0.05, dark);
+  };
+  if (!res) under(c, limb); else if (stiff) stamp(c, `under ${id} ${look.id} ${rider} ${res}`, res, [-1.25, -0.9, 1.25, 1.2], c => under(c, limb));
+  else under(c, (c, p, w, col) => { for (let i = 0; i < p.length - 2; i += 2) along(c, `limb ${w} ${col} ${res}`, res, p[i], p[i + 1], p[i + 2], p[i + 3], w, k => limb(k, [0, 0, LONG, 0], w, col)); });
   const tyre = ghost ? shade(rim, -0.28) : undefined, R = spec.r + 0.07;
   for (const w of [rear, front]) {
     if (!res) { wheel(c, spec, w.x, w.y, w.a, rim, tyre); continue; }
     c.save(); c.translate(w.x, w.y); c.rotate(w.a); stamp(c, `wheel ${id} ${rim} ${res} ${edge}`, res, [-R, -R, R, R], k => { if (edge) { k.fillStyle = edge; k.beginPath(); k.arc(0, 0, spec.r + EDGE * 0.9, 0, TAU); k.arc(0, 0, spec.r - 0.03, 0, TAU, true); k.fill(); } wheel(k, spec, 0, 0, 0, rim, tyre); }); c.restore();
   }
 
-  if (id === 'feder') for (const [w, s] of [[rear, -0.52], [front, 0.52]]) coil(c, s, 0.04, w.x, w.y, '#eef1f5');
+  if (id === 'feder') for (const [w, s] of [[rear, -0.52], [front, 0.52]]) coil(c, res, s, 0.04, w.x, w.y, '#eef1f5');
 
   // mudguards
-  const guard = (w, from, to, wide = 0.06) => { c.strokeStyle = col; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.055, from, to); c.stroke(); };
-  if (id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else if (id === 'roller') guard(front, 0.3, 2.9, 0.1); else if (id === 'chopper') guard(rear, 0.7, 2.9, 0.08); else if (id === 'mond') for (const w of [rear, front]) { c.strokeStyle = rim; c.lineWidth = 0.07; c.lineCap = 'butt'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.07, 0.45, 2.7); c.stroke(); } else if (!is('holz', 'akrobat', 'bmx', 'buggy', 'rakete', 'feder')) guard(front, 0.9, 2.2);
+  const guard = (w, from, to, wide = 0.06, tint = col, out = 0.055, cap = 'round') => {
+    const go = c => { c.strokeStyle = tint; c.lineWidth = wide; c.lineCap = cap; c.beginPath(); c.arc(0, 0, spec.r + out, from, to); c.stroke(); }, R = spec.r + out + wide; c.save(); c.translate(w.x, w.y); res ? stamp(c, `guard ${id} ${tint} ${from} ${res}`, res, [-R, -0.1, R, R], go) : go(c); c.restore();
+  };
+  if (id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else if (id === 'roller') guard(front, 0.3, 2.9, 0.1); else if (id === 'chopper') guard(rear, 0.7, 2.9, 0.08); else if (id === 'mond') for (const w of [rear, front]) guard(w, 0.45, 2.7, 0.07, rim, 0.07, 'butt'); else if (!is('holz', 'akrobat', 'bmx', 'buggy', 'rakete', 'feder')) guard(front, 0.9, 2.2);
 
   const frame = c => {
     if (id !== 'bmx') { // engine and exhaust

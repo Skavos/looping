@@ -17,12 +17,13 @@ import { input, listen, read, release, usesTilt, watchTilt, askForMotion, presse
 import * as snd from './sound.js';
 import { slide } from './slide.js';
 
-const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('view');
+const $ = id => document.getElementById(id), told = {}, say = (id, text) => { if (told[id] !== text) $(id).textContent = told[id] = text; }, // the clock is only touched when it changes
+  stage = $('stage'), canvas = $('view');
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const secs = t => (Math.floor(t * 100 + 1e-6) / 100).toFixed(2).replace('.', ',');
 const line100 = (k, grow) => `<span class="bar-line${grow ? ' grow' : ''}"><i style="width:${(Math.min(1, Math.max(0, k)) * 100).toFixed(1)}%"></i></span>`;
 const lasted = s => s < 3600 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} Min.` : `${Math.floor(s / 3600)} Std. ${Math.floor(s % 3600 / 60)} Min.`, kilometres = m => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
-const metres = m => Math.floor(m).toLocaleString('de-DE') + ' m';
+const metres = m => Math.floor(m).toLocaleString('de-DE') + ' m'; metres(1000); // the first call is slow, so not in a ride
 const short = t => t.toFixed(1).replace('.', ',');
 const starsOf = n => n === 1 ? '1 Stern' : `${n} Sterne`;
 const STAR = '<i class="star"></i>', stars = (n, of = 3) => Array.from({ length: of }, (_, i) => `<i class="star${i < n ? '' : ' off'}"></i>`).join('');
@@ -36,11 +37,14 @@ function layout() {
   input.turned = turned; stage.classList.toggle('turned', turned);
   W = turned ? h : w; H = turned ? w : h;
   stage.style.width = turned ? W + 'px' : ''; stage.style.height = turned ? H + 'px' : '';
-  view.size(W, H, Math.min(devicePixelRatio || 1, sharp));
+  view.size(W, H, dots(2)); view.show(dots(sharp));
 }
-// a phone that cannot keep up gets a slightly coarser picture, never in the middle of a ride
-let sharp = 2; const pace = [];
-function ease() { if (pace.length < 90) return; const all = [...pace].sort((a, b) => a - b), at = k => all[Math.floor(all.length * k)], slow = at(0.5) > 0.0195, uneven = at(0.8) > at(0.1) * 1.7; pace.length = 0; if ((slow && sharp > 1.2) || (uneven && sharp > 1.5)) { sharp = sharp > 1.5 ? 1.5 : 1.2; layout(); } }
+// a phone that cannot keep up, two seconds in a row, gets a slightly coarser picture; the ready-made ones stay, so this costs nothing even in the middle of a ride
+let sharp = 2, heavy = 0, ridden = 0; const pace = [], dots = most => Math.min(devicePixelRatio || 1, most);
+function ease(dt) {
+  ridden += dt; pace.push(dt); if (ridden < 1.1 || pace.length < 24) return; const at = k => pace[Math.floor(pace.length * k)]; pace.sort((a, b) => a - b); const slow = at(0.5) > 0.0195, uneven = at(0.8) > at(0.1) * 1.7; pace.length = ridden = 0; heavy = slow || uneven ? heavy + 1 : 0;
+  if (heavy > 1 && (slow ? sharp > 1.2 : sharp > 1.5)) { heavy = 0; sharp = sharp > 1.5 ? 1.5 : 1.2; view.show(dots(sharp)); }
+}
 const shareY = e => input.turned ? 1 - e.clientX / innerWidth : e.clientY / innerHeight;
 const shareX = e => input.turned ? e.clientY / innerHeight : e.clientX / innerWidth;
 addEventListener('resize', layout);
@@ -115,13 +119,13 @@ function ghostFor(def) {
   return { run: unpack(r[1]), spec: BIKES[0], look: { bike: 'flitzer', design: 'gegner' }, k: r[0] / def.par[0] }; // rides exactly the time for three stars
 }
 function restart(snap = true) {
-  tally(); ease();
+  tally(); pace.length = ridden = 0;
   const d = race.def, spec = bikeById(store.bike), sim = new Sim(d.track, spec);
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, halt: false, scene: null, ghost: ghostFor(d), best: store.best[d.id]?.t, prev: null });
-  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.bits = []; input.lean = 0;
-  if (d.track.endless) { race.ghost = null; $('time').textContent = metres(race.far); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du keins zurück.' : 'Drei Leben. Jede neue Welt bringt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
-  $('time').textContent = '0,00'; $('aim').textContent = [d.par && (store.best[d.id]?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
+  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); view.bits = []; input.lean = 0;
+  if (d.track.endless) { race.ghost = null; say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du keins zurück.' : 'Drei Leben. Jede neue Welt bringt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
+  say('time', '0,00'); $('aim').textContent = [d.par && (store.best[d.id]?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
@@ -136,7 +140,7 @@ const many = (p, q, k) => q.map((b, i) => p[i] ? mix(p[i], b, k) : b);
 function ride(dt) {
   if (race.halt) { // paused, or counting down after it
     if (race.halt !== true) { const n = Math.ceil(race.halt / 0.6); race.halt = Math.max(0, race.halt - dt); $('hint').textContent = race.halt ? n : ''; if (!race.halt) snd.startEngine(race.spec.id); }
-    if (race.scene) view.draw(race.scene, 0); return;
+    if (race.scene && view.blank) view.draw(race.scene, 0); return; // nothing moves, so nothing is drawn: the menu has the phone to itself
   }
   const { sim, spec } = race, cmd = read(dt, spec), going = sim.state === 'run';
   if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes(lifeNews(spec)) ? lifeNews(spec) : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } }
@@ -153,8 +157,8 @@ function ride(dt) {
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
   view.follow(eye.x, eye.y, crashed ? 0 : v.x, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, col: paint.helmet, suit: paint.suit })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
-  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else $('time').textContent = secs(sim.time); }
-  if (going) { pace.push(dt); if (pace.length > 240) pace.shift(); }
+  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else say('time', secs(sim.time)); }
+  if (going) ease(dt);
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / 18), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
   if (crashed && screenNow === 'play') { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; if (race.def.track.endless) again(); else restart(true); } }
@@ -175,8 +179,8 @@ function happen(e) {
 // the endless ride: three lives, metres instead of seconds
 function discover(id, name) { pop(store.found[id] ? name : `Entdeckt: ${name}`); store.found[id] = (store.found[id] || 0) + 1; save(); }
 function further() {
-  race.far = Math.max(race.far, race.sim.far - 3); $('time').textContent = metres(race.far);
-  const from = race.goal <= 250 ? 0 : race.goal <= 1000 ? race.goal / 2 : race.goal - 1000; $('way').style.setProperty('--k', Math.min(100, Math.max(0, (race.far - from) / (race.goal - from) * 100)).toFixed(1) + '%');
+  race.far = Math.max(race.far, race.sim.far - 3); const m = Math.floor(race.far); if (m !== told.m || told.far !== race.sim) { told.m = m; told.far = race.sim; say('time', metres(m)); }
+  const from = race.goal <= 250 ? 0 : race.goal <= 1000 ? race.goal / 2 : race.goal - 1000; const k = Math.round(Math.min(1, Math.max(0, (race.far - from) / (race.goal - from))) * 200) / 2 + '%'; if (k !== told.way) $('way').style.setProperty('--k', told.way = k);
   if (race.far >= race.goal && performance.now() - race.popped > 900) { pop(race.goal < 1000 ? `${race.goal} m` : `${race.goal / 1000} km`); snd.play.star(2); buzz(25); race.goal = goalAfter(race.far); }
   if (race.before && !race.beaten && race.far > race.before) { race.beaten = true; pop('Neue Bestweite'); snd.play.record(); }
 }
@@ -366,7 +370,8 @@ const share = m => copyOut(encode(m), 'Code der Strecke', 'Code kopiert');
 function pasteCode() { ask('Code einfügen', d => { const i = el('input'); i.id = 'paste-code'; i.placeholder = 'LOOP1'; i.autocomplete = 'off'; d.append(i); foot(d, ['Abbrechen'], ['Übernehmen', () => { const m = decode(i.value); if (!m) { toast('Das ist kein Streckencode'); return; } store.maps.unshift({ id: Date.now().toString(36), name: `Strecke ${store.maps.length + 1}`, ...m, par: m.par || guessPar(buildOwn(m.pieces, m.world)) }); save(); fillTracks(); }, true]); }); }
 function pause() {
   if (screenNow !== 'play' || $('dialog').open) return;
-  if (race.sim.state === 'run') { race.halt = true; race.keepHalt = false; snd.stopEngine(); } release(); if (race.def.track.endless) { further(); keepFar(); }
+  if (race.sim.state === 'run') { race.halt = true; race.keepHalt = false; snd.stopEngine(); } release();
+  if (race.def.track.endless) { const r = race, keep = () => { if (race === r && screenNow === 'play') { further(); keepFar(); } }; document.hidden ? keep() : setTimeout(keep, 120); } // the menu first, then the saving
   ask('Pause', d => { d.className = 'narrow'; const m = el('div', 'menu');
     const add = (name, fn, cls = '') => { const b = el('button', 'sign' + cls); b.textContent = name; b.onclick = () => { snd.play.tap(); fn(); }; m.append(b); };
     add('Weiter', () => d.close(), ' main'); add('Neu starten', () => { race.halt = false; d.close(); if (race.def.track.endless) { tally(); book(); begin(endlessDef()); } else restart(true); }); add('Einstellungen', () => settings(pause)); add(race.def.track.endless ? 'Später weiter' : race.def.from === 'editor' ? 'Zum Editor' : 'Strecken', () => { race.halt = false; d.close(); leave(); }); d.append(m); });
@@ -418,6 +423,8 @@ function pasteGame() {
 }
 
 // ---------- wiring ----------
+// while riding the other thumb is on the gas, and then browsers make no click of a tap: these answer to the touch itself
+const quick = (b, fn) => { b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); }); b.addEventListener('click', e => { if (!e.detail) fn(); }); };
 $('go').onclick = () => start(trackDef(nextTrack()));
 $('to-endless').onclick = () => { if (!waiting) return; snd.play.tap(); const { def } = waiting; waiting = null; start(def); };
 $('to-tracks').onclick = () => { snd.play.tap(); openTracks(); };
@@ -427,10 +434,11 @@ $('to-editor').onclick = () => { snd.play.tap(); if (store.maps.length) openTrac
 for (const b of document.querySelectorAll('.gear')) b.onclick = () => { snd.play.tap(); settings(); };
 $('cloud').onclick = () => { snd.play.tap(); settings(); };
 for (const b of document.querySelectorAll('.back')) b.onclick = () => { snd.play.tap(); stepBack(); };
-$('pause').onclick = () => { snd.play.tap(); pause(); }; $('leave').onclick = leave; $('again').onclick = () => restart(true);
+quick($('pause'), () => { snd.play.tap(); pause(); }); $('leave').onclick = leave; quick($('again'), () => restart(true));
 $('retry').onclick = () => { show('play'); restart(true); };
 $('next').onclick = () => { const d = race.def; snd.play.tap(); if (d.track.endless) begin(endlessDef()); else if (d.map) leave(); else if (d.index + 1 < LEVELS.length) begin(trackDef(d.index + 1)); else leave(); };
-addEventListener('pointerdown', () => { snd.wake(); if (screenNow === 'home') snd.playSong(); }, { capture: true });
+// a phone allows sound only once the finger is lifted, a mouse at once
+for (const t of ['pointerdown', 'pointerup', 'click']) addEventListener(t, () => { snd.wake(); if (screenNow === 'home') snd.playSong(); }, { capture: true });
 addEventListener('keydown', e => { snd.wake(); if ($('dialog').open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (screenNow === 'play') { if (e.code === 'KeyR' && !race.def.track.endless) restart(true); if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pause(); } } else if (screenNow === 'result' && e.code === 'Enter') { e.preventDefault(); $('next').click(); } });
 const stepBack = () => { if ($('dialog').open) $('dialog').close(); else if (screenNow === 'play') pause(); else if (screenNow === 'result') leave(); else if (screenNow === 'editor') { keep(); openTracks(OWN); } else if (screenNow !== 'home') show('home'); };
 if (!window.claude) { history.replaceState(0, ''); history.pushState(1, ''); addEventListener('popstate', () => { if (screenNow === 'home' && !$('dialog').open) { history.back(); return; } stepBack(); history.pushState(1, ''); }); }
@@ -443,11 +451,13 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (screenNow === 'play' || screenNow === 'result') { if (race) ride(dt); }
+  else if (screenNow === 'home' && $('dialog').open) { if (view.blank) demo.frame(0); }
   else if (screenNow === 'garage') garageFrame(dt); else if (screenNow === 'editor') editorFrame(dt); else if (screenNow === 'home') demo.frame(dt);
   if (usesTilt() !== wasTilt) { wasTilt = usesTilt(); drawPad(); if (!wasTilt && input.silent && store.control === 'neigen') toast(input.silent); if (screenNow === 'play' && race?.sim.state === 'ready') $('hint').textContent = hintText(); }
 }
 layout(); show('home'); requestAnimationFrame(frame);
 document.fonts?.ready.then(() => { forget(); dropPictures(); view.paint(); });
+setTimeout(() => snd.early(), 400);
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // the backup to the own Nextcloud, once the first picture is there
 if (document.querySelector('link[rel=manifest]')) setTimeout(() => startCloud($('cloud')), 1500);
