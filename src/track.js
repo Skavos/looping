@@ -7,7 +7,7 @@ const RAD = Math.PI / 180;
 export class Track {
   constructor(height = 3) {
     this.x = 0; this.y = height; this.a = 0;
-    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = [];
+    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = []; this.darks = []; this.ways = []; this.roofs = [];
     this.cur = null;
     this.start = { x: 3, y: height };
     this.straight(6);
@@ -106,6 +106,29 @@ export class Track {
     this.seesaws.push({ x: this.x + len / 2, y: this.y, len });
     this.x += len + 0.35; this.cur = null; this.a = 0;
     return this;
+  }
+  // a second way that begins here; afterwards the pen is back at the fork
+  way(build) { const { x, y, a } = this; build(this); this.ways.push({ x0: x, x1: this.x }); this.cur = null; this.x = x; this.y = y; this.a = a; return this; }
+  // free ground: rise(0..1) is the height above here, flat at both ends
+  land(len, rise) {
+    this.open();
+    const x0 = this.x, y0 = this.y, n = Math.ceil(len * 1.15 / STEP);
+    for (let i = 1; i <= n; i++) { this.x = x0 + len * i / n; this.y = y0 + rise(i / n); this.put(-1, 0); }
+    this.a = 0;
+    return this;
+  }
+  // everything built in here lies in the dark, only a circle around the bike is lit
+  dark(build) { const x0 = this.x; build(this); this.darks.push({ x0, x1: this.x }); return this; }
+  // a cave: rock above everything built in here, high metres over the ground, with spikes hanging down
+  cave(build, high = 3.8, spikes = 0.6, seed = 1) {
+    this.open(); const x0 = this.x, from = this.strips.length - 1, skip = this.cur.length - 1; build(this);
+    const pts = this.strips.slice(from).flatMap((s, i) => i ? s : s.slice(skip)), D = 0.7, n = Math.round((this.x - x0) / D), tops = [];
+    let at = 0; for (let i = 0; i <= n; i++) { const x = x0 + i * D; let top = -Infinity; while (at < pts.length && pts[at].x < x - 4) at++; /* room to fly over a crest */ for (let k = at; k < pts.length && pts[k].x < x + 1.2; k++) top = Math.max(top, pts[k].y); tops.push(top > -Infinity ? top : tops[i - 1] ?? this.y); }
+    let next = 5, line = tops.map((top, i) => { let sum = 0, c = 0; for (let k = i - 4; k <= i + 4; k++) if (tops[k] != null) { sum += tops[k]; c++; } const rough = ((i * 37 + seed * 13) % 7 - 3) * 0.035; return { x: x0 + i * D, y: Math.max(sum / c + high + rough, top + 2.9), top }; });
+    for (let r = seed; next < n - 4;) { // no spike where the wheels leave the ground: on a crest and just behind it
+      if (tops[next] > tops[next + 2] + 0.15 || tops[next - 3] > tops[next] + 0.15) { next++; continue; } r = (r * 16807 + 7) % 2147483647; const q = line[next]; q.y = Math.max(q.top + 2.75, q.y - (high - 2.6) * spikes * (0.5 + (r % 100) / 200)); next += 6 + r % 8; }
+    line = line.map(({ x, y }) => ({ x, y })); line.unshift({ x: x0 - 1.4, y: line[0].y + 7 }, { x: x0 - 0.7, y: line[0].y + 1.6 }); line.push({ x: this.x + 0.7, y: line[line.length - 1].y + 1.6 }, { x: this.x + 1.4, y: line[line.length - 1].y + 7 });
+    this.roofs.push({ x0: x0 - 1.4, x1: this.x + 1.4, line }); return this;
   }
   finish() {
     this.straight(3);

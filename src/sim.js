@@ -2,7 +2,7 @@
 import { World, Vec2, Chain, Circle, Polygon, Box, Edge, WheelJoint, RevoluteJoint } from 'planck';
 
 export const DT = 1 / 120;
-const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64;
+const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64, ROOF = 128;
 
 const v = (x, y) => new Vec2(x, y);
 const clamp = x => Math.max(-1, Math.min(1, x));
@@ -13,9 +13,9 @@ export class Sim {
   constructor(track, spec) {
     this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
     this.time = 0; this.state = 'ready'; this.events = [];
-    this.flips = 0; this.airSpin = 0; this.air = 0;
+    this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0;
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
-    this.buildTrack(w, track);
+    if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
     this.grounds = new Map();
     w.on('begin-contact', c => this.contact(c, 1));
@@ -28,42 +28,80 @@ export class Sim {
     });
   }
 
-  buildTrack(w, t) {
-    const ground = w.createBody();
-    for (const strip of t.strips) {
+  lay(ground, strips) { for (const _ of this.laying(ground, strips, null, null, Infinity)); }
+  *laying(ground, strips, first, last, most) { // piece by piece, at most so many points at once
+    for (const strip of strips) {
       let from = 0;
       const kind = i => strip[i].half; // kind of the segment ending in point i
       for (let i = 1; i <= strip.length; i++) {
-        if (i < strip.length && i > 1 && kind(i) === kind(from + 1)) continue;
+        if (i < strip.length && i > 1 && kind(i) === kind(from + 1) && i - from < most) continue;
         if (i === 1) continue;
         const pts = strip.slice(from, i).filter((p, k, all) => !k || Math.hypot(p.x - all[k - 1].x, p.y - all[k - 1].y) > 0.02);
         if (pts.length > 1) {
           const chain = new Chain(pts.map(p => v(p.x, p.y)), false);
-          const before = strip[from - 1], after = strip[i + 1];
+          const before = strip[from - 1] || (strip === strips[0] ? first : null), after = strip[i + 1] || (strip === strips[strips.length - 1] ? last : null);
           if (before) chain.setPrevVertex(v(before.x, before.y));
           if (after) chain.setNextVertex(v(after.x, after.y));
           const half = kind(from + 1);
-          ground.createFixture(chain, { friction: 1, userData: 'track', filterCategoryBits: half === 1 ? UP : half === 2 ? DOWN : TRACK });
+          ground.createFixture(chain, { friction: 1, userData: 'track', filterCategoryBits: half === 1 ? UP : half === 2 ? DOWN : TRACK }); yield;
         }
         from = i - 1;
       }
     }
+  }
+
+  roof(ground, roofs) { for (const r of roofs) ground.createFixture(new Chain(r.line.map(p => v(p.x, p.y)), false), { friction: 0.1, userData: 'roof', filterCategoryBits: ROOF }); }
+
+  buildTrack(w, t) {
+    const ground = w.createBody(); this.lay(ground, t.strips); this.roof(ground, t.roofs);
     const floor = w.createBody();
     floor.createFixture(new Edge(v(-60, 0), v(t.end.x + 80, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
     ground.createFixture(new Edge(v(0, t.start.y), v(0, t.start.y + 6)), { friction: 0, userData: 'wall', filterCategoryBits: TRACK });
 
-    this.blocks = t.blocks.map(b => {
-      const body = w.createDynamicBody({ position: v(b.x, b.y) });
-      body.createFixture(new Box(b.s / 2, b.s / 2), { density: 0.12, friction: 0.5, restitution: 0.1, userData: 'block', filterCategoryBits: BLOCK, filterMaskBits: TRACK | FLOOR | BIKE | BLOCK });
-      return { body, s: b.s, k: b.k };
-    });
-    this.seesaws = t.seesaws.map(s => {
-      const body = w.createDynamicBody({ position: v(s.x, s.y - 0.06), angularDamping: 1.2 });
-      body.createFixture(new Box(s.len / 2, 0.06), { density: 0.9, friction: 1, userData: 'track', filterCategoryBits: TRACK, filterMaskBits: BIKE | BLOCK | DEBRIS });
-      w.createJoint(new RevoluteJoint({ enableLimit: true, lowerAngle: -0.3, upperAngle: 0.3 }, ground, body, v(s.x, s.y - 0.06)));
-      body.setAngle(0.3);
-      return { body, len: s.len };
-    });
+    this.blocks = t.blocks.map(b => this.block(w, b)); this.seesaws = t.seesaws.map(s => this.seesaw(w, s, ground));
+  }
+  block(w, b) {
+    const body = w.createDynamicBody({ position: v(b.x, b.y) });
+    body.createFixture(new Box(b.s / 2, b.s / 2), { density: 0.12, friction: 0.5, restitution: 0.1, userData: 'block', filterCategoryBits: BLOCK, filterMaskBits: TRACK | FLOOR | BIKE | BLOCK });
+    return { body, s: b.s, k: b.k };
+  }
+  seesaw(w, s, ground) {
+    const body = w.createDynamicBody({ position: v(s.x, s.y - 0.06), angularDamping: 1.2 });
+    body.createFixture(new Box(s.len / 2, 0.06), { density: 0.9, friction: 1, userData: 'track', filterCategoryBits: TRACK, filterMaskBits: BIKE | BLOCK | DEBRIS });
+    w.createJoint(new RevoluteJoint({ enableLimit: true, lowerAngle: -0.3, upperAngle: 0.3 }, ground, body, v(s.x, s.y - 0.06)));
+    body.setAngle(0.3);
+    return { body, len: s.len };
+  }
+
+  // the endless track: lay what is new, clear away what is far behind
+  buildEndless(w, t) {
+    this.parts = new Map(); this.jobs = []; this.turns = 0; this.blocks = []; this.seesaws = []; this.seen = new Set(t.gates.filter(q => q.x < t.start.x)); this.far = t.start.x;
+    this.wall = w.createBody(); this.wall.createFixture(new Edge(v(t.start.x - 2.2, t.start.y - 1), v(t.start.x - 2.2, t.start.y + 6)), { friction: 0, userData: 'wall', filterCategoryBits: TRACK });
+    this.sync(); for (const job of this.jobs) for (const _ of job); this.jobs = [];
+  }
+  sync() { // new ground is laid and old ground cleared in small jobs, one a step, so that nothing ever stutters
+    for (const c of this.track.chunks) if (!this.parts.has(c)) { const q = { blocks: [], saws: [] }; this.parts.set(c, q); this.jobs.push(this.adding(c, q)); }
+    for (const [c, q] of this.parts) if (!this.track.chunks.includes(c)) { this.parts.delete(c); this.jobs.push(this.clearing(q)); }
+  }
+  *adding(c, q) {
+    const w = this.world; q.ground = w.createBody(); q.ground.createFixture(new Edge(v(c.x0 - 40, 0), v(c.x1 + 40, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
+    yield* this.laying(q.ground, c.strips, c.before, c.after, 40); this.roof(q.ground, c.roofs); yield;
+    q.saws = c.seesaws.map(s => this.seesaw(w, s, q.ground)); q.blocks = c.blocks.map(b => this.block(w, b)); this.seesaws = [...this.seesaws, ...q.saws]; this.blocks = [...this.blocks, ...q.blocks]; this.turns++;
+  }
+  *clearing(q) {
+    const w = this.world; this.blocks = this.blocks.filter(b => !q.blocks.includes(b)); this.seesaws = this.seesaws.filter(s => !q.saws.includes(s)); this.turns++;
+    for (const b of [...q.blocks, ...q.saws]) w.destroyBody(b.body);
+    for (let f = q.ground.getFixtureList(); f; f = q.ground.getFixtureList()) { q.ground.destroyFixture(f); yield; } w.destroyBody(q.ground);
+  }
+  travel() { // new ground ahead, and the gates into other worlds with their own gravity
+    const t = this.track, p = this.bike.getPosition(); this.far = Math.max(this.far, p.x);
+    for (const q of t.gates) if (p.x > q.x && !this.seen.has(q)) { this.seen.add(q); const c = t.chunks.find(c => c.gate === q); this.pull(c.g); t.here = c; this.events.push({ type: 'gate', world: q.world, x: q.x }); }
+    const c = t.chunks.findIndex(c => p.x < c.x1), low = Math.min(t.chunks[c]?.low ?? 0, t.chunks[c + 1]?.low ?? 99); if (p.y < low - 9) this.crash('floor'); // no long fall into nothing
+    if (t.advance(p.x, p.y)) this.sync(); if (this.jobs.length && this.jobs[0].next().done) this.jobs.shift();
+  }
+  pull(g) { this.world.setGravity(v(0, -(this.g = g))); this.lighten(); }
+  lighten() { // in space it would never come down again
+    this.light = this.spec.light ? Math.min(1, Math.max(this.spec.light, 4.6 / this.g)) : 1; if (this.spec.light) for (const b of this.bodies) b.setGravityScale(this.light);
   }
 
   buildBike(w, start) {
@@ -85,14 +123,13 @@ export class Sim {
     this.bodies = [this.bike, this.rear, this.front];
     this.mode = this.bodies.map(() => ({ up: true, side: 0, loop: null }));
     this.mass = this.bodies.reduce((m, b) => m + b.getMass(), 0);
-    this.light = this.spec.light ? Math.min(1, Math.max(this.spec.light, 4.6 / this.g)) : 1; // in space it would never come down again
-    if (this.light < 1) for (const b of this.bodies) b.setGravityScale(this.light);
+    this.lighten();
     this.inertia = this.bike.getInertia() + 2 * this.rear.getMass() * 0.55;
   }
 
   maskFor(part, up) {
     if (part !== 'wheel' && this.spec.ghost) return FLOOR;
-    return TRACK | FLOOR | (up ? UP : DOWN) | (part === 'head' ? 0 : this.solid);
+    return TRACK | FLOOR | ROOF | (up ? UP : DOWN) | (part === 'head' ? 0 : this.solid);
   }
 
   contact(c, d) {
@@ -103,7 +140,7 @@ export class Sim {
       this.grounds.set(body, (this.grounds.get(body) || 0) + d);
     }
     if (d < 0 || this.state !== 'run') return;
-    if (pair('head', 'track') && !this.spec.cage) this.crash('head');
+    if ((pair('head', 'track') || pair('head', 'roof')) && !this.spec.cage) this.crash('head');
     else if (a === 'floor' || b === 'floor') {
       const o = a === 'floor' ? b : a;
       if (o === 'wheel' || o === 'frame' || o === 'head') this.crash('floor');
@@ -149,7 +186,7 @@ export class Sim {
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
-      this.countFlips();
+      this.countFlips(); if (this.track.endless) this.travel();
       const p = this.bike.getPosition();
       if (p.x > this.track.end.x && p.y > this.track.end.y - 1) { this.state = 'done'; this.events.push({ type: 'done' }); }
     }
@@ -237,7 +274,7 @@ export class Sim {
   }
 
   countFlips() {
-    if (this.grounded) { this.air = 0; this.airSpin = 0; return; }
+    const x = this.bike.getPosition().x; if (this.grounded) { if (this.air > 0.3) this.jump = Math.max(this.jump, Math.abs(x - this.off)); this.off = x; this.air = 0; this.airSpin = 0; return; }
     this.air += DT;
     this.airSpin += this.bike.getAngularVelocity() * DT;
     if (this.air > 0.12 && Math.abs(this.airSpin) > 5.6) {

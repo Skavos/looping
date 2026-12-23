@@ -9,7 +9,8 @@ import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar } f
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
 import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
-import { ride } from '../tools/bot.mjs';
+import { Endless, KINDS } from '../src/endless.js';
+import { ride, steer } from '../tools/bot.mjs';
 
 const plan = id => JSON.parse(fs.readFileSync(new URL(`../tools/plans/${id}.json`, import.meta.url))).plan;
 
@@ -41,7 +42,7 @@ test('a stuck bike counts as a crash and never hangs forever', () => {
 
 test('own tracks survive the way through their code', () => {
   for (const [k] of PIECES) for (const size of [0, 1, 2]) { const m = { world: 3, pieces: [['g', 1], [k, size]], par: 12.3 }, d = decode(encode(m)); assert.deepEqual([d.world, d.pieces, d.par], [m.world, m.pieces, m.par]); assert.ok(guessPar(buildOwn(m.pieces, 3)) > 0); }
-  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-12-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
+  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-16-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
 });
 
 test('damaged saved data is dropped piece by piece, good data stays', async () => {
@@ -109,4 +110,43 @@ test('the note about the backup in Nextcloud is read, and a broken one does no h
   assert.equal(cloudSign(note(true, day(23), 'Kein Netz.'), false, true, now)[0], 'off');
   assert.equal(cloudSign(note(true, day(23)), false, false, now)[0], 'off');
   assert.equal(cloudSign(note(true), false, true, now), null);
+});
+
+test('the endless track never ends, never breaks off and never looks the same for long', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const t = new Endless(seed), kinds = new Set(), worlds = new Set(), seen = new Set(); let end = 0, last = '';
+    for (let x = 0; x < 6000; x += 6) {
+      t.advance(x, 99); assert.ok(t.x > x + 129, 'built ahead'); assert.ok(t.chunks.length < 9, 'forgets what is far behind');
+      for (const c of t.chunks) if (!seen.has(c)) {
+        seen.add(c); assert.ok(Math.abs(c.x0 - end) < 0.01, 'no hole between stretches'); end = c.x1; worlds.add(c.world); for (const k of c.kind.split('+')) { kinds.add(k); assert.ok(k !== last || k === 'gerade', 'no repeat'); last = k; }
+        const y = c.strips.flatMap(s => s.map(p => p.y)); assert.ok(Math.min(...y) > 2.4 && Math.max(...y) < 60 && y.every(Number.isFinite), `height ${Math.min(...y)} ${Math.max(...y)}`);
+      }
+    }
+    assert.ok(kinds.size > Object.keys(KINDS).length * 0.7, `${kinds.size} kinds`); assert.ok(worlds.size > 9, `${worlds.size} worlds`);
+  }
+  const a = new Endless(5), b = new Endless(5), c = new Endless(6); assert.deepEqual(a.strips, b.strips); assert.notDeepEqual(a.strips, c.strips);
+});
+
+test('a rider gets far on the endless track, also after falls, and through the gates into other gravity', () => {
+  const t = new Endless(12); let x = 0, falls = 0, tries = 0, gates = 0, bodies = 0, spot = null;
+  while (x < 1500 && falls < 60) {
+    const s = settled(t, 'flitzer'), limit = [13, 10, 16, 8, 30][tries % 5]; let c, i = 0; s.state = 'run';
+    while (s.state === 'run' && x < 1500 && i < 40000) { if (i++ % 3 === 0) c = steer(s, t, limit); s.step(c); x = s.bike.getPosition().x; for (const e of s.events) if (e.type === 'gate') { gates++; assert.equal(-s.world.getGravity().y, t.chunks.find(q => q.gate?.x === e.x).g); } bodies = Math.max(bodies, s.world.getBodyCount()); }
+    if (x < 1500) { falls++; tries = t.here === spot ? tries + 1 : 0; spot = t.here; t.again(); assert.ok(t.start.x <= t.here.x1 && t.start.x >= t.here.x0, 'begins again where the last stretch began'); x = 0; }
+  }
+  assert.ok(falls < 60, `${falls} falls`); assert.ok(gates > 2, `${gates} gates`); assert.ok(bodies < 60, `${bodies} bodies`);
+});
+
+test('the ceiling of a cave stops the helmet but leaves room to ride', () => {
+  const t = new Track(5).straight(10).cave(q => q.straight(40), 3.8, 0.9, 7).straight(12).finish(); t.gravity = 10.6; const r = t.roofs[0];
+  assert.ok(Math.min(...r.line.map(p => p.y)) > 5 + 2.6); const s = settled(t); run(s, 12, { gas: 1, brake: 0, lean: 0 }); assert.equal(s.state, 'done');
+  const f = settled(t, 'frosch'); f.bike.setTransform({ x: 30, y: 5.6 }, 0); run(f, 1.5, { gas: 0, brake: 0, lean: 0, hop: true }); assert.ok(f.bike.getPosition().y < 9, 'nobody gets through the rock');
+});
+
+test('an endless ride goes on at the same place later', () => {
+  const a = new Endless(31); for (let x = 0; x < 4000; x += 5) a.advance(x, 99);
+  const b = new Endless(31, 0, a.here.start.x); assert.deepEqual(b.start, a.here.start); assert.equal(b.first, a.here.world); assert.equal(b.gravity, a.here.g);
+  const s = settled(b, 'flitzer'); for (let i = 0; i < 240; i++) s.step({ gas: 1, brake: 0, lean: 0 }); assert.ok(s.far > b.start.x + 3, 'rides on from there');
+  for (let x = 4000; x < 5000; x += 5) { a.advance(x, 99); b.advance(x, 99); } assert.deepEqual(b.here.strips, a.here.strips); assert.deepEqual(b.here.gate, a.here.gate);
+  const seeds = new Set(Array.from({ length: 50 }, () => new Endless().seed)); assert.ok(seeds.size > 48, 'every new ride is another track');
 });

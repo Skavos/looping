@@ -68,6 +68,10 @@ const SONGS = [
   { bpm: 126, root: 233, type: 'triangle', chords: [[0, 4, 7, 12], [0, 4, 7, 12], [7, 11, 14, 17], [0, 4, 7, 16]], pick: '0.3.2.3.1.3.2.3.' },
   { bpm: 78, root: 208, type: 'sine', chords: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]], pick: '0..1..2...3..1..' },
   { bpm: 100, root: 247, type: 'triangle', chords: [[0, 4, 7, 14], [5, 9, 12, 19], [-3, 0, 4, 12], [7, 11, 14, 16]], pick: '0..2.3..1..3.2..' },
+  { bpm: 90, root: 156, type: 'triangle', chords: [[0, 3, 7, 11], [-1, 3, 6, 9], [0, 3, 8, 12], [-1, 2, 5, 8]], pick: '0.3...2.1.3...2.' },
+  { bpm: 128, root: 262, type: 'sine', chords: [[0, 4, 7, 12], [5, 9, 12, 17], [2, 5, 9, 14], [7, 11, 14, 19]], pick: '0.2.3.2.0.2.3.1.' },
+  { bpm: 118, root: 175, type: 'square', chords: [[0, 4, 7, 10], [0, 4, 7, 10], [5, 9, 12, 15], [-2, 2, 5, 10]], pick: '0.0.2..0.0.3..1.' },
+  { bpm: 106, root: 220, type: 'triangle', chords: [[0, 4, 7, 9], [5, 9, 12, 14], [0, 4, 7, 12], [7, 11, 14, 16]], pick: '0..1.2..1..3.2..' },
 ];
 export function playSong(world) {
   if (!ac || !store.music) { stopSong(); return; } if (song === SONGS[world] && timer) return;

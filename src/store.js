@@ -3,7 +3,7 @@ import { BIKES } from './bikes.js';
 import { DESIGNS } from './designs.js';
 import { LEVELS, WORLDS, PIECES } from './levels.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, music: true, ghost: 'beste' });
+const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, music: true, ghost: 'beste', far: 0, ride: null, top: { time: 0, worlds: 0, flips: 0, jump: 0 }, total: { m: 0, s: 0, flips: 0 } });
 // keeps what is usable and drops damaged parts, so that one bad entry never stops the game
 export const goodMap = m => !!m?.id && !!m.name && m.world >= 0 && m.world < WORLDS.length && Array.isArray(m.pieces) && m.pieces.length <= 80 && m.pieces.every(p => Array.isArray(p) && PIECES.some(q => q[0] === p[0]) && [0, 1, 2].includes(p[1])) && m.par > 0;
 export const goodDesign = (q, bike) => !!DESIGNS[bike]?.some(d => d.id === q);
@@ -12,7 +12,9 @@ function tidy(d) {
   const f = fresh(), q = {}; for (const k in f) q[k] = typeof d?.[k] === typeof f[k] && d[k] !== null ? d[k] : f[k];
   q.best = part(q.best, b => b?.t > 0 && b.s >= 0 && b.s <= 3 && BIKES.some(x => x.id === b.bike) && (b.run === undefined || /^[-\d,;]+$/.test(b.run)));
   q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
-  if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0;
+  if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;
+  const r = q.ride; if (r && !(r.seed >= 0 && r.x > 0 && r.x < 1e6 && r.far > 0 && r.far < 1e6 && [1, 2, 3].includes(r.lives) && r.flips >= 0 && r.worlds > 0 && r.before >= 0 && r.time >= 0 && r.jump >= 0)) q.ride = null; // the endless ride that waits
+  for (const k of ['top', 'total']) q[k] = Object.fromEntries(Object.keys(f[k]).map(n => [n, q[k][n] >= 0 && q[k][n] < 1e9 ? q[k][n] : 0])); // records of the endless rides, and everything ever ridden
   for (const [k, all] of [['tilt', ['sanft', 'normal', 'stark']], ['control', ['neigen', 'knoepfe']], ['ghost', ['beste', 'sterne', 'aus']]]) if (!all.includes(q[k])) q[k] = f[k];
   return q;
 }

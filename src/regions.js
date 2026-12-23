@@ -4,8 +4,13 @@ const TAU = Math.PI * 2;
 export const box = (c, x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
 export const disc = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 export const poly = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fill(); };
-export const sky = (c, W, H, stops) => { const g = c.createLinearGradient(0, 0, 0, H); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(0, 0, W, H); };
-export const glow = (c, x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+// the sky in flat bands with a hand-cut edge, a lamp as three rings, sun and moon as one clean disc: printed colours do not run into each other
+const between = (stops, t) => { let i = 1; while (i < stops.length - 1 && t > stops[i][0]) i++; const [a, p] = stops[i - 1], [b, q] = stops[i], k = Math.max(0, Math.min(1, (t - a) / (b - a || 1))), n = (h, m) => parseInt(h.slice(1 + m * 2, 3 + m * 2), 16); return `rgb(${[0, 1, 2].map(m => Math.round(n(p, m) + (n(q, m) - n(p, m)) * k))})`; };
+export const sky = (c, W, H, stops) => {
+  const n = 7; c.fillStyle = between(stops, 0.5 / n); c.fillRect(0, 0, W, H);
+  for (let i = 1; i < n; i++) { const y = H * i / n * 0.86; c.fillStyle = between(stops, (i + 0.5) / n); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 24; x += 24) c.lineTo(x, y + H * 0.022 * (Math.sin(x / (170 + i * 23) + i * 1.9) + 0.6 * Math.sin(x / (71 + i * 9) + i))); c.lineTo(W + 24, H); c.fill(); }
+};
+export const glow = (c, x, y, r, rgb, a) => { for (const [q, k] of r > 170 ? [[0.42, 0.97]] : [[0.92, 0.2], [0.64, 0.28], [0.4, 0.4]]) { c.fillStyle = `rgba(${rgb},${r > 170 ? k : a * k})`; c.beginPath(); c.arc(x, y, r * q, 0, Math.PI * 2); c.fill(); } };
 // a jagged skyline; every peak gets a lit and a shaded side
 function peaks(c, W, H, y, amp, step, R, lit, dark, cap) {
   for (let x = -step; x < W + step;) {
