@@ -37,7 +37,7 @@ function layout() {
 }
 // a phone that cannot keep up gets a slightly coarser picture, never in the middle of a ride
 let sharp = 2; const pace = [];
-function ease() { if (pace.length < 90) return; const mid = [...pace].sort((a, b) => a - b)[pace.length >> 1]; pace.length = 0; if (mid > 0.0195 && sharp > 1.2) { sharp = sharp > 1.5 ? 1.5 : 1.2; layout(); } }
+function ease() { if (pace.length < 90) return; const all = [...pace].sort((a, b) => a - b), at = k => all[Math.floor(all.length * k)], slow = at(0.5) > 0.0195, uneven = at(0.8) > at(0.1) * 1.7; pace.length = 0; if ((slow && sharp > 1.2) || (uneven && sharp > 1.5)) { sharp = sharp > 1.5 ? 1.5 : 1.2; layout(); } }
 const shareX = e => input.turned ? e.clientY / innerHeight : e.clientX / innerWidth;
 addEventListener('resize', layout);
 
@@ -111,12 +111,13 @@ function restart(snap = true) {
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, halt: false, scene: null, ghost: ghostFor(d), best: store.best[d.id]?.t, prev: null });
   race.now = grab(sim); race.prev = race.now; race.snap = snap; view.bits = []; input.lean = 0;
-  if (d.track.endless) { race.ghost = null; $('time').textContent = metres(race.far); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes('endlos') ? 'Drei Leben. Jede neue Welt bringt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
+  if (d.track.endless) { race.ghost = null; $('time').textContent = metres(race.far); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du keins zurück.' : 'Drei Leben. Jede neue Welt bringt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
   $('time').textContent = '0,00'; $('aim').textContent = [d.par && (store.best[d.id]?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
 const lives = () => { $('aim').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="life${i < race.lives ? '' : ' off'}"></i>`).join('') + (race.before ? `  Beste ${metres(race.before)}` : ''); };
+const lifeNews = s => s.ghost ? 'endlos-geist' : 'endlos'; // a ghost can only fall, so it gets no life back
 const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage || s.light || s.bounce) && !store.seen.includes(s.id);
 const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
 const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front), blocks: s.blocks.map(b => body(b.body)), saws: s.seesaws.map(b => body(b.body)), debris: (s.debris || []).map(d => body(d.body)) });
@@ -129,7 +130,7 @@ function ride(dt) {
     if (race.scene) view.draw(race.scene, 0); return;
   }
   const { sim, spec } = race, cmd = read(dt, spec), going = sim.state === 'run';
-  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes('endlos') ? 'endlos' : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } }
+  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes(lifeNews(spec)) ? lifeNews(spec) : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } }
   race.left = Math.min(race.left + dt, 0.1);
   while (race.left >= DT) {
     race.left -= DT; race.prev = race.now; sim.step(cmd); race.now = grab(sim); if (sim.turns !== race.turns) { race.turns = sim.turns; race.prev.blocks = race.now.blocks; race.prev.saws = race.now.saws; } // blocks came or went
@@ -157,7 +158,7 @@ function happen(e) {
   else if (e.type === 'spring') { snd.play.spring(); buzz(15); }
   else if (e.type === 'flip') { pop(race.sim.flips > 1 ? `Salto ${race.sim.flips}` : 'Salto'); snd.play.flip(race.sim.flips); }
   else if (e.type === 'crash') { snd.play.crash(); buzz(60); snd.stopEngine(); race.free = false; tally(); if (race.def.track.endless) { further(); race.lives--; lives(); keepFar(); if (race.lives) pop(race.lives > 1 ? `Noch ${race.lives} Leben` : 'Letztes Leben'); else snapshot(); } }
-  else if (e.type === 'gate') { view.enter(e.world, e.x); restartAnim($('flash')); pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(e.world); buzz(25); race.def.world = e.world; race.worlds++; race.lives = Math.min(3, race.lives + 1); lives(); keepFar(); }
+  else if (e.type === 'gate') { view.enter(e.world, e.x); restartAnim($('flash')); pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(e.world); buzz(25); race.def.world = e.world; race.worlds++; if (!race.spec.ghost) race.lives = Math.min(3, race.lives + 1); lives(); keepFar(); }
   else if (e.type === 'done') { snapshot(); snd.play.shutter(); restartAnim($('flash')); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
 }
 // the endless ride: three lives, metres instead of seconds
@@ -202,12 +203,12 @@ function finish() {
   tally(); const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), old = store.best[def.id], before = sum();
   const record = !old || t < old.t;
   if (record) store.best[def.id] = { t, s: Math.max(s, old?.s || 0), bike: race.spec.id, run: pack(race.rec) };
-  const kept = save(), got = BIKES.find(b => b.stars > before && b.stars <= sum());
+  const kept = save(), got = BIKES.filter(b => b.stars > before && b.stars <= sum()).map(b => b.name).join(' und ');
   $('final').textContent = secs(t) + ' s';
   caption(secs(t) + ' s');
   $('won').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="star ${i < s ? 'hit' : 'off'}" style="animation-delay:${0.35 + i * 0.28}s"></i>`).join('');
   for (let i = 0; i < s; i++) setTimeout(() => { if (screenNow === 'result') snd.play.star(i); }, 370 + i * 280);
-  $('mark').textContent = got ? `Neu in der Garage: ${got.name}` : old && record ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
+  $('mark').textContent = got ? `Neu in der Garage: ${got}` : old && record ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
   if (old && record) setTimeout(() => screenNow === 'result' && snd.play.record(), 500 + s * 280);
   $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : s < 3 && def.par ? `${s + 1} Sterne bis ${short(def.par[2 - s])} s` : !record ? `Beste ${secs(old.t)} s` : '';
   const soon = !got && sum() > before && BIKES.find(b => b.stars > sum()); $('facts').innerHTML = ''; // how near the next vehicle is, whenever new stars came in
@@ -268,7 +269,7 @@ function openGarage() { show('garage'); room = { x: 24, w: lastWorld(), pick: st
 function fillGarage() {
   const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${starsOf(b.stars - sum())}`;
-  $('traits').innerHTML = `Tempo${bar(b.top > 17 ? 4 : b.top > 15 || b.pull > 13 ? 3 : b.top < 14 ? 1 : 2)}Drehung${bar(b.spin > 9 ? 4 : b.spin > 7 ? 3 : b.spin < 6.1 ? 1 : 2)}Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`;
+  $('traits').innerHTML = `Tempo${bar(b.top > 17 ? 4 : b.top > 15 || b.pull > 13 ? 3 : b.top < 14 ? 1 : 2)}Drehung${bar(b.spin > 8.3 ? 4 : b.spin > 6.4 ? 3 : b.spin < 5.6 ? 1 : 2)}Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`;
   const box = $('designs'), now = designOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
   DESIGNS[b.id].forEach((d, i) => {
     const t = el('button', '', '<canvas width="204" height="132"></canvas>'), c = t.firstChild.getContext('2d'); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);

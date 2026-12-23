@@ -14,6 +14,7 @@ const P = d => new Path2D(d);
 // body shells, one per vehicle, plus the seat and what sticks out
 const BODY = {
   flitzer: { shell: 'M-.62 .3 L-.2 .22 L.05 .34 Q.3 .44 .52 .3 L.5 .08 L.2 -.16 L-.22 -.18 L-.4 .1 Z', seat: 'M-.66 .33 Q-.4 .36 -.06 .28 L-.1 .2 L-.6 .26 Z' },
+  holz: { shell: 'M-.8 .15 L-.82 .35 L.06 .35 L.2 .47 L.6 .5 L.68 .34 L.36 .19 Z', seat: 'M-.6 .42 Q-.3 .47 -.04 .4 L-.04 .34 L-.6 .34 Z' }, // a saw horse on wheels
   retro: { shell: 'M-.6 .2 Q-.5 .3 -.1 .22 Q.05 .46 .36 .4 Q.56 .34 .5 .16 Q.3 .02 .24 -.14 L-.24 -.16 Q-.3 .1 -.6 .1 Z', seat: 'M-.62 .3 Q-.36 .4 -.08 .3 Q-.1 .2 -.34 .2 Q-.56 .2 -.62 .3 Z' },
   akrobat: { shell: 'M-.42 .19 L.4 .4 L.5 .25 L.14 -.15 L-.12 -.17 Z', seat: 'M-.46 .26 L-.18 .24 L-.2 .17 L-.44 .18 Z' },
   krebs: { shell: 'M-.6 .16 Q-.52 .42 0 .4 Q.52 .42 .6 .16 Q.44 -.06 .24 -.18 L-.24 -.18 Q-.44 -.06 -.6 .16 Z', seat: 'M-.3 .42 Q0 .34 .22 .42 L.18 .34 L-.26 .34 Z' },
@@ -51,6 +52,11 @@ function wheel(c, spec, x, y, a, rim, tyre = '#1f2126') {
     c.fillStyle = tyre; c.beginPath();
     for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; c.moveTo(0, 0); c.arc(0, 0, r + 0.02, t, t + 0.26); }
     c.fill();
+  }
+  if (spec.id === 'holz') { // a disc of three planks with an iron band
+    c.fillStyle = rim; c.beginPath(); c.arc(0, 0, r - 0.02, 0, TAU); c.fill(); c.strokeStyle = shade(rim, -0.42); c.lineWidth = 0.022; c.beginPath(); for (const y of [-0.11, 0.11]) { const x = Math.sqrt((r - 0.04) ** 2 - y * y); c.moveTo(-x, y); c.lineTo(x, y); } c.stroke();
+    c.strokeStyle = shade(rim, -0.24); c.lineWidth = 0.085; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-0.03, 0.03 - r * 0.8); c.lineTo(-0.03, r * 0.8 - 0.03); c.stroke(); c.strokeStyle = '#3a3d45'; c.lineWidth = 0.055; c.beginPath(); c.arc(0, 0, r - 0.028, 0, TAU); c.stroke();
+    c.fillStyle = '#3a3d45'; c.beginPath(); c.arc(0, 0, 0.07, 0, TAU); c.fill(); c.fillStyle = '#c9ccd3'; c.beginPath(); c.arc(0, 0, 0.03, 0, TAU); c.fill(); c.restore(); return;
   }
   if (spec.id === 'mond') tyre = '#80868f'; // woven from wire, no rubber on the moon
   c.strokeStyle = tyre; c.lineWidth = fat; c.beginPath(); c.arc(0, 0, r - fat / 2, 0, TAU); c.stroke();
@@ -137,9 +143,9 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
 
   // swing arm and fork
   if (id === 'mond') for (const [w, s] of [[rear, -1], [front, 1]]) limb(c, [s * 0.5, 0, w.x, w.y], 0.08, metal);
-  else if (id === 'bmx') limb(c, [-0.17, 0.17, rear.x, rear.y, -0.02, -0.3], 0.05, col); else if (id !== 'feder') limb(c, [-0.1, -0.08, rear.x, rear.y], 0.08, dark);
+  else if (id === 'bmx') limb(c, [-0.17, 0.17, rear.x, rear.y, -0.02, -0.3], 0.05, col); else if (id === 'holz') { limb(c, [-0.5, -0.05, 0.5, -0.05], 0.07, shade(col, -0.34)); for (const [w, x] of [[rear, -0.36], [front, 0.4]]) { limb(c, [x, 0.24, w.x, w.y], 0.13, shade(col, -0.2)); limb(c, [x, 0.24, w.x, w.y], 0.075, col); } } else if (id !== 'feder') limb(c, [-0.1, -0.08, rear.x, rear.y], 0.08, dark);
   if (is('krebs', 'magnet')) limb(c, [-0.36, 0.3, rear.x, rear.y], 0.07, metal);
-  if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else if (!is('feder', 'mond')) limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
+  if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else if (!is('feder', 'mond', 'holz')) limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
   if (is('chopper', 'bmx')) limb(c, [id === 'bmx' ? 0.34 : 0.28, id === 'bmx' ? 0.26 : 0.46, bar[0] + 0.02, bar[1] - 0.02], 0.04, metal); else if (!sits) limb(c, [bar[0] - 0.06, bar[1] + 0.03, id === 'mond' ? 0.36 : 0.44, id === 'mond' ? 0.16 : 0.3], 0.05, dark);
   const tyre = ghost ? shade(rim, -0.28) : undefined, R = spec.r + 0.04;
   for (const w of [rear, front]) {
@@ -151,7 +157,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
 
   // mudguards
   const guard = (w, from, to, wide = 0.06) => { c.strokeStyle = col; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.055, from, to); c.stroke(); };
-  if (id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else if (id === 'roller') guard(front, 0.3, 2.9, 0.1); else if (id === 'chopper') guard(rear, 0.7, 2.9, 0.08); else if (id === 'mond') for (const w of [rear, front]) { c.strokeStyle = rim; c.lineWidth = 0.07; c.lineCap = 'butt'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.07, 0.45, 2.7); c.stroke(); } else if (!is('akrobat', 'bmx', 'buggy', 'rakete', 'feder')) guard(front, 0.9, 2.2);
+  if (id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else if (id === 'roller') guard(front, 0.3, 2.9, 0.1); else if (id === 'chopper') guard(rear, 0.7, 2.9, 0.08); else if (id === 'mond') for (const w of [rear, front]) { c.strokeStyle = rim; c.lineWidth = 0.07; c.lineCap = 'butt'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.07, 0.45, 2.7); c.stroke(); } else if (!is('holz', 'akrobat', 'bmx', 'buggy', 'rakete', 'feder')) guard(front, 0.9, 2.2);
 
   const frame = c => {
     if (id !== 'bmx') { // engine and exhaust
@@ -194,9 +200,9 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
     c.fillStyle = '#2a2c33'; c.fill(sh.seat);
     // lamps
     const lamp = (x, y, s) => { c.fillStyle = night ? '#fff3b8' : '#fff8dc'; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); c.strokeStyle = metal; c.lineWidth = 0.025; c.stroke(); };
-    if (id === 'retro') lamp(0.52, 0.34, 0.12); else if (id === 'chopper') lamp(0.44, 0.42, 0.09); else if (id === 'roller') lamp(0.46, 0.6, 0.085); else if (id === 'brocken') { lamp(0.6, 0.34, 0.07); lamp(0.5, 0.5, 0.06); } else if (sits) lamp(0.9, 0.14, 0.07); else if (id === 'mond') lamp(1.02, 0.15, 0.06); else if (id === 'feder') lamp(0.64, 0.24, 0.07); else if (!is('akrobat', 'bmx', 'frosch', 'rakete')) lamp(low ? 0.68 : 0.54, low ? 0.17 : 0.26, 0.06);
+    if (id === 'retro') lamp(0.52, 0.34, 0.12); else if (id === 'holz') lamp(0.66, 0.42, 0.085); else if (id === 'chopper') lamp(0.44, 0.42, 0.09); else if (id === 'roller') lamp(0.46, 0.6, 0.085); else if (id === 'brocken') { lamp(0.6, 0.34, 0.07); lamp(0.5, 0.5, 0.06); } else if (sits) lamp(0.9, 0.14, 0.07); else if (id === 'mond') lamp(1.02, 0.15, 0.06); else if (id === 'feder') lamp(0.64, 0.24, 0.07); else if (!is('akrobat', 'bmx', 'frosch', 'rakete')) lamp(low ? 0.68 : 0.54, low ? 0.17 : 0.26, 0.06);
     if (id === 'krebs') { lamp(-0.54, 0.26, 0.06); for (const [x, d] of [[-0.34, -1], [0.34, 1]]) { limb(c, [x, 0.36, x + d * 0.06, 0.58], 0.035, col); eye(x + d * 0.06, 0.62, 0.075); } } // two eyes on stalks
-    else if (!is('bmx', 'rakete')) { const [x, y] = { roller: [-0.9, 0.1], buggy: [-0.96, 0.14], chopper: [-1, 0.12], akrobat: [-0.47, 0.23], libelle: [-1.14, 0.06], magnet: [-0.74, 0.41], feder: [-0.7, 0.2], mond: [-1.07, 0.1], geist: [-0.5, 0.29] }[id] || (low ? [-0.76, 0.38] : [-0.6, 0.24]); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(x, y, 0.04, 0, TAU); c.fill(); }
+    else if (!is('bmx', 'rakete')) { const [x, y] = { roller: [-0.9, 0.1], buggy: [-0.96, 0.14], chopper: [-1, 0.12], akrobat: [-0.47, 0.23], libelle: [-1.14, 0.06], magnet: [-0.74, 0.41], holz: [-0.8, 0.26], feder: [-0.7, 0.2], mond: [-1.07, 0.1], geist: [-0.5, 0.29] }[id] || (low ? [-0.76, 0.38] : [-0.6, 0.24]); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(x, y, 0.04, 0, TAU); c.fill(); }
 
     if (rider) {
       const [hx, hy] = hip, [nx, ny] = neck;

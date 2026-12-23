@@ -68,8 +68,17 @@ test('the cage: landing on the roof is a crash for others, the buggy gets back o
   const s = settled(flat(), 'buggy'); upside(s, 1.6); run(s, 6, { gas: 0, brake: 0, lean: 0 }); assert.equal(s.state, 'crashed', 'does not lie there forever');
 });
 
+test('the engine never brakes: every ride up the same ramp leaves it equally fast', () => {
+  const lip = [22, 22.4, 22.9, 23.3, 23.8].map(run0 => { const t = new Track(9).straight(run0).kick(22, 8).gap(9, -1).straight(60).finish(); t.gravity = 10.6; const s = settled(t, 'flitzer'), x = t.strips[0].at(-1).x; let v = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { if (!v && q.bike.getPosition().x > x) v = q.speed; }); return v; });
+  assert.ok(Math.max(...lip) - Math.min(...lip) < 0.25 && Math.min(...lip) > 14.3, lip.map(v => v.toFixed(2)).join(' '));
+});
+
+test('without springs the wheels stay where they are bolted on', () => {
+  const s = settled(flat(), 'holz'), away = () => { const p = s.bike.getPosition(), q = s.rear.getPosition(); return Math.hypot(p.x - q.x, p.y - q.y); }, d = away(); let most = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, () => { most = Math.max(most, Math.abs(away() - d)); }); assert.ok(most < 0.03, most.toFixed(3));
+});
+
 test('the magnet passes a loop that is too slow for others', () => {
-  for (const [id, end] of [['flitzer', false], ['magnet', true]]) { const t = new Track(6).straight(14).loop(3).straight(30).finish(); t.gravity = 10.6; const s = settled(t, id); let past = false; for (let i = 0; i < 1500 && s.state === 'run'; i++) { s.step({ gas: s.speed < 4 ? 1 : 0, brake: 0, lean: 0 }); past ||= s.bike.getPosition().x > t.loops[0].cx + 5; } assert.equal(past, end, id); }
+  for (const [id, end] of [['flitzer', false], ['magnet', true]]) { const t = new Track(6).straight(14).loop(3).straight(30).finish(); t.gravity = 10.6; const s = settled(t, id); let past = false; for (let i = 0; i < 1500 && s.state === 'run'; i++) { s.step({ gas: s.speed < 3 ? 1 : 0, brake: 0, lean: 0 }); past ||= s.bike.getPosition().x > t.loops[0].cx + 5; } assert.equal(past, end, id); }
 });
 
 test('the magnet lets go at the end of the line and jumps as far as others', () => {

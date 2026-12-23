@@ -7,6 +7,7 @@ const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64
 const v = (x, y) => new Vec2(x, y);
 const clamp = x => Math.max(-1, Math.min(1, x));
 
+const BACK = 1.27, FORTH = 1.17; // full lean on the ground, as a share of what it takes to lift a wheel
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
 export class Sim {
@@ -118,7 +119,7 @@ export class Sim {
       return b;
     };
     this.rear = wheel(-ax); this.front = wheel(ax);
-    const joint = b => w.createJoint(new WheelJoint({ enableMotor: true, motorSpeed: 0, maxMotorTorque: 0, frequencyHz: hz, dampingRatio: damp }, this.bike, b, b.getPosition(), v(0, 1)));
+    const joint = b => w.createJoint(!hz ? new RevoluteJoint({ enableMotor: true, motorSpeed: 0, maxMotorTorque: 0 }, this.bike, b, b.getPosition()) : new WheelJoint({ enableMotor: true, motorSpeed: 0, maxMotorTorque: 0, frequencyHz: hz, dampingRatio: damp }, this.bike, b, b.getPosition(), v(0, 1)));
     this.jRear = joint(this.rear); this.jFront = joint(this.front);
     this.bodies = [this.bike, this.rear, this.front];
     this.mode = this.bodies.map(() => ({ up: true, side: 0, loop: null }));
@@ -195,22 +196,22 @@ export class Sim {
   drive({ gas, brake, lean, hop }) {
     const { r, pull, spin, twist } = this.spec;
     const g = this.grounded, spinR = -this.rear.getAngularVelocity(), top = this.spec.top / r;
-    const m = this.mass;
+    const m = this.mass, omega = this.bike.getAngularVelocity();
     for (const [j, wheel, share] of [[this.jRear, this.rear, 0.7], [this.jFront, this.front, 0.3]]) {
       const w = -wheel.getAngularVelocity();
       if (brake) {
         const back = j === this.jRear && spinR < 1.5, crab = this.spec.back > 10;
         if (back || (crab && spinR < 1.5)) { j.setMotorSpeed(this.spec.back / r); j.setMaxMotorTorque(m * (crab ? pull * r * (0.3 + share * 0.4) : 1.6) * brake); }
         else { j.setMotorSpeed(0); j.setMaxMotorTorque(m * 2.6 * brake); }
-      } else if (gas && w < top) { j.setMotorSpeed(-top); j.setMaxMotorTorque(m * pull * r * share * gas); }
+      } else if (gas && w < top) { j.setMotorSpeed(-top * 1.2 - omega); j.setMaxMotorTorque(m * pull * r * share * gas * Math.min(1, (top - w) / top * 25)); } // it only ever pushes: a motor that also holds its speed brakes in every ramp and loop
       else { j.setMotorSpeed(0); j.setMaxMotorTorque(m * 0.03); }
     }
-    const omega = this.bike.getAngularVelocity(), I = this.inertia, on = Math.abs(lean) > 0.03;
-    if (g) { // on the ground leaning is gentle, so a wheelie can be balanced
-      if (on) this.bike.applyTorque(clamp((-lean * 2.4 - omega) / 0.8) * 0.85 * m * this.g * this.light * this.spec.ax, true);
-    } else { // in the air tilt is a spin rate: hold still and the bike holds still
-      const d = (on ? -lean * spin : 0) - omega, easing = Math.sign(d) !== Math.sign(omega) && Math.abs(omega) > 0.2;
-      this.bike.applyTorque(clamp(d / 1.4) * I * twist * (easing ? 0.7 : 1), true);
+    const I = this.inertia, push = Math.abs(lean);
+    if (g) { // on the ground leaning shifts the weight: far enough and a wheel comes up, gas helps the front one; the quicker it tips the less it is pushed, so a wheelie can be balanced
+      this.bike.applyTorque((-lean * (1.7 - 0.7 * push) * (lean < 0 ? BACK : FORTH) - omega * 0.3 * Math.min(1, push * 3)) * m * this.g * this.light * this.spec.ax, true);
+    } else if (this.spec.cage && this.onRoof()) this.bike.applyTorque(clamp((-lean * spin - omega) / 1.4) * I * 40, true); // rolls itself back onto its wheels
+    else { // in the air the bike follows softly: it swings into the turn, and let go it swings out again
+      this.bike.applyTorque(clamp((-lean * spin - omega) / (spin * 0.7)) * I * twist, true);
     }
     if (this.spec.hop) { // one jump per press and landing
       if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
@@ -229,7 +230,7 @@ export class Sim {
     if (this.spec.thrust && !g && gas && this.speed < 21) { const n = this.bike.getWorldVector(v(1, 0)); this.bike.applyForceToCenter(v(n.x * m * this.spec.thrust, n.y * m * this.spec.thrust), true); }
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
     // the engine alone should lift the nose a little, not flip the bike
-    if (gas && g & 1) this.bike.applyTorque(-m * pull * r * 0.45 * gas, true);
+    if (gas && g & 1) this.bike.applyTorque(-m * pull * r * 0.45 * gas * Math.max(0, clamp((top - spinR) / top * 6)), true); // at full speed there is no more pull to hold against
 
     if (g && this.state === 'run') {
       const p = this.bike.getPosition();
@@ -242,6 +243,7 @@ export class Sim {
     }
   }
 
+  onRoof() { for (let e = this.bike.getContactList(); e; e = e.next) if (e.contact.isTouching()) return true; return false; }
   // a bike caught on the end of the line, one wheel above and one below, never gets free again
   checkHung({ gas }) {
     if (this.speed > 0.3) { this.hung = this.still = 0; return; }
