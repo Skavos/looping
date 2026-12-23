@@ -48,6 +48,18 @@ function wheel(c, spec, x, y, a, rim, tyre = '#1f2126') {
   c.restore();
 }
 
+// Finished pictures, drawn once and then only copied: riding must not paint a hundred shapes per frame.
+const kept = new Map();
+export const forget = () => kept.clear();
+function stamp(c, key, res, [x0, y0, x1, y1], paint) {
+  let p = kept.get(key);
+  if (!p) {
+    const cv = document.createElement('canvas'), k = cv.getContext('2d'); cv.width = Math.ceil((x1 - x0) * res); cv.height = Math.ceil((y1 - y0) * res);
+    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = cv; if (kept.size > 40) kept.delete(kept.keys().next().value); kept.set(key, p);
+  }
+  c.save(); c.scale(1, -1); c.drawImage(p, x0, -y1, p.width / res, p.height / res); c.restore();
+}
+
 function limb(c, pts, w, col) {
   c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
   c.beginPath(); c.moveTo(pts[0], pts[1]);
@@ -83,7 +95,8 @@ function decorate(c, spec, sh, [col, , pattern], number) {
 }
 
 // pose: { x, y, a, rear:{x,y,a}, front:{x,y,a} } in world metres; ctx already scaled to metres, y up
-export function drawBike(c, pose, { bike, paint, number = 7, rider = true, night = false }) {
+// res: pixels per metre for the kept pictures; without it every shape is painted (menus, icons)
+export function drawBike(c, pose, { bike, paint, number = 7, rider = true, night = false, res = 0 }) {
   const spec = bikeById(bike), sh = shapes(spec.id), [col, rim, , suit] = paint || spec.paint;
   const cos = Math.cos(pose.a), sin = Math.sin(pose.a);
   const local = w => { const dx = w.x - pose.x, dy = w.y - pose.y; return { x: dx * cos + dy * sin, y: -dx * sin + dy * cos, a: w.a - pose.a }; };
@@ -92,11 +105,12 @@ export function drawBike(c, pose, { bike, paint, number = 7, rider = true, night
   const ghost = spec.id === 'geist', alpha = c.globalAlpha;
   if (ghost) c.globalAlpha = alpha * 0.78;
 
-  if (night) { // headlight cone
+  const lights = c => { // headlight cone
     const g = c.createLinearGradient(0.5, 0.2, 5.5, -0.4);
     g.addColorStop(0, 'rgba(255,244,190,.42)'); g.addColorStop(1, 'rgba(255,244,190,0)');
     c.fillStyle = g; c.beginPath(); c.moveTo(0.5, 0.28); c.lineTo(5.6, 0.9); c.lineTo(5.6, -1.7); c.lineTo(0.5, 0.16); c.fill();
-  }
+  };
+  if (night) res ? stamp(c, 'light' + res, res, [0.4, -1.8, 5.7, 1], lights) : lights(c);
   // far leg and arm
   const hip = { x: -0.24, y: 0.42 }, neck = { x: 0.02, y: 0.78 }, low = ['super', 'ninja', 'blitz'].includes(spec.id);
   const bar = low ? { x: 0.44, y: 0.46 } : spec.id === 'retro' ? { x: 0.36, y: 0.62 } : { x: 0.4, y: 0.58 };
@@ -107,14 +121,18 @@ export function drawBike(c, pose, { bike, paint, number = 7, rider = true, night
   if (spec.id === 'krebs') limb(c, [-0.44, 0.34, rear.x, rear.y], 0.07, metal);
   limb(c, [0.36, 0.42, front.x, front.y], spec.id === 'brocken' ? 0.11 : 0.075, metal);
   limb(c, [bar.x - 0.06, bar.y + 0.03, 0.44, 0.3], 0.05, dark);
-  wheel(c, spec, rear.x, rear.y, rear.a, rim, ghost ? '#8fa9bd' : undefined);
-  wheel(c, spec, front.x, front.y, front.a, rim, ghost ? '#8fa9bd' : undefined);
+  const tyre = ghost ? '#8fa9bd' : undefined, R = spec.r + 0.04;
+  for (const w of [rear, front]) {
+    if (!res) { wheel(c, spec, w.x, w.y, w.a, rim, tyre); continue; }
+    c.save(); c.translate(w.x, w.y); c.rotate(w.a); stamp(c, `wheel ${spec.id} ${rim} ${res}`, res, [-R, -R, R, R], k => wheel(k, spec, 0, 0, 0, rim, tyre)); c.restore();
+  }
 
   // mudguards
   if (spec.id !== 'akrobat') {
     const guard = (w, from, to) => { c.strokeStyle = col; c.lineWidth = 0.06; c.lineCap = 'round'; c.beginPath(); c.arc(w.x, w.y, spec.r + 0.055, from, to); c.stroke(); };
     if (spec.id === 'retro') { guard(front, 0.5, 2.7); guard(rear, 0.6, 3.1); } else guard(front, 0.9, 2.2);
   }
+  const frame = c => {
   // engine and exhaust
   c.fillStyle = dark; c.beginPath(); c.roundRect(-0.22, -0.26, 0.42, 0.28, 0.06); c.fill();
   c.fillStyle = metal; c.beginPath(); c.arc(0.02, -0.12, 0.095, 0, TAU); c.fill();
@@ -156,6 +174,8 @@ export function drawBike(c, pose, { bike, paint, number = 7, rider = true, night
       c.save(); c.translate(neck.x + 0.02, neck.y + 0.15); helmet(c, col === suit ? shade(col, 0.12) : col); c.restore();
     }
   }
+  };
+  if (res) stamp(c, `frame ${spec.id} ${(paint || spec.paint).join()} ${number} ${rider} ${night} ${res}`, res, [-1.4, -0.45, 1.05, 1.45], frame); else frame(c);
   c.globalAlpha = alpha;
   c.restore();
 }

@@ -1,6 +1,6 @@
 import { Sim, DT } from './sim.js';
 import { View } from './view.js';
-import { drawBike, restPose } from './bikeart.js';
+import { drawBike, restPose, forget } from './bikeart.js';
 import { BIKES, bikeById, COLORS, PATTERNS } from './bikes.js';
 import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar, gravityOf } from './levels.js';
 import { Track } from './track.js';
@@ -24,8 +24,11 @@ function layout() {
   input.turned = turned; stage.classList.toggle('turned', turned);
   W = turned ? h : w; H = turned ? w : h;
   stage.style.width = turned ? W + 'px' : ''; stage.style.height = turned ? H + 'px' : '';
-  view.size(W, H, Math.min(devicePixelRatio || 1, 2));
+  view.size(W, H, Math.min(devicePixelRatio || 1, sharp));
 }
+// a phone that cannot keep up gets a slightly coarser picture, never in the middle of a ride
+let sharp = 2; const pace = [];
+function ease() { if (pace.length < 90) return; const mid = [...pace].sort((a, b) => a - b)[pace.length >> 1]; pace.length = 0; if (mid > 0.0195 && sharp > 1.2) { sharp = sharp > 1.5 ? 1.5 : 1.2; layout(); } }
 const shareX = e => input.turned ? e.clientY / innerHeight : e.clientX / innerWidth;
 addEventListener('resize', layout);
 
@@ -39,7 +42,7 @@ const sum = () => LEVELS.reduce((n, l) => n + (store.best[l.id]?.s || 0), 0);
 const open = i => i % 5 === 0 || !!store.best[LEVELS[i].id] || !!store.best[LEVELS[i - 1].id];
 
 const drawPad = () => { const p = $('pad'); p.classList.toggle('on', screenNow === 'play'); p.classList.toggle('tilt', usesTilt()); };
-const hintText = () => usesTilt() ? 'Rechts halten: Gas. Links halten: Bremse. Neigen dreht das Motorrad.' : matchMedia('(pointer: coarse)').matches ? `${input.silent && store.control === 'neigen' ? input.silent + ' ' : ''}Halte Gas. Links lehnst du dich nach hinten oder vorn.` : 'Pfeil hoch: Gas. Links und rechts: lehnen.';
+const hintText = () => usesTilt() ? 'Rechts halten: Gas. Links halten: Bremse. Neigen dreht das Motorrad.' : matchMedia('(pointer: coarse)').matches ? 'Halte Gas. Links lehnst du dich nach hinten oder vorn.' : 'Pfeil hoch: Gas. Links und rechts: lehnen.';
 function show(name) {
   if (name !== screenNow) $('toast').classList.remove('on', 'act'); // a message belongs to its page
   screenNow = document.body.dataset.screen = name; release(); $('hint').textContent = '';
@@ -85,6 +88,7 @@ function ghostFor(def) {
   return { run: unpack(r[1]), spec: BIKES[0], look: { bike: 'flitzer', paint: ['#f4f1ea', '#f4f1ea', 'ohne', '#f4f1ea'] }, k: r[0] / def.par[0] }; // rides exactly the time for three stars
 }
 function restart(snap = true) {
+  ease();
   const d = race.def, spec = bikeById(store.bike), sim = new Sim(d.track, spec);
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, ghost: ghostFor(d), best: store.best[d.id]?.t, prev: null });
@@ -114,7 +118,8 @@ function ride(dt) {
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
   view.follow(eye.x, eye.y, crashed ? 0 : v.x, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw({ bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, col: race.look.paint[0], suit: race.look.paint[3] })) }, dt);
-  if (going) $('time').textContent = secs(sim.time);
+  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; $('time').textContent = secs(sim.time); }
+  if (going) { pace.push(dt); if (pace.length > 240) pace.shift(); }
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / 18), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
   if (crashed) { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; restart(true); } }
@@ -323,9 +328,9 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (screenNow === 'play' || screenNow === 'result') { if (race) ride(dt); }
   else if (screenNow === 'garage') garageFrame(dt); else if (screenNow === 'editor') editorFrame(dt); else if (screenNow === 'home') demo.frame(dt);
-  if (usesTilt() !== wasTilt) { wasTilt = usesTilt(); drawPad(); if (screenNow === 'play' && race?.sim.state === 'ready') $('hint').textContent = hintText(); }
+  if (usesTilt() !== wasTilt) { wasTilt = usesTilt(); drawPad(); if (!wasTilt && input.silent && store.control === 'neigen') toast(input.silent); if (screenNow === 'play' && race?.sim.state === 'ready') $('hint').textContent = hintText(); }
 }
 layout(); show('home'); requestAnimationFrame(frame);
-document.fonts?.ready.then(() => { if (screenNow === 'home') demo.load(); });
+document.fonts?.ready.then(() => { forget(); view.paint(); });
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__looping = { get race() { return race; }, begin: i => begin(trackDef(i)), input, store, view };

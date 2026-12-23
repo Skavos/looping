@@ -1,11 +1,11 @@
 // Tilt, touch and keys end up in one place: gas, brake and lean (-1 back, 1 forward).
 import { store } from './store.js';
 
-const RANGE = { sanft: 34, normal: 24, stark: 16 }; // degrees for full lean
+const RANGE = { sanft: 32, normal: 22, stark: 14 }; // degrees for full lean
 export const input = { gas: 0, brake: 0, lean: 0, tiltSeen: false, silent: '', turned: false };
 const touch = () => matchMedia('(pointer: coarse)').matches;
 const keys = new Set(), touches = new Map();
-let tilt = 0;
+let seen = 0, angle = 0, rate = 0;
 
 addEventListener('deviceorientation', e => {
   if (e.beta == null || e.gamma == null) return;
@@ -13,7 +13,11 @@ addEventListener('deviceorientation', e => {
   const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
   const upX = -Math.cos(b) * Math.sin(g), upY = Math.sin(b); // which way is up, seen from the phone
   const turn = ((screen.orientation?.angle ?? window.orientation ?? 0) + (input.turned ? 90 : 0)) * Math.PI / 180;
-  tilt = -Math.asin(Math.max(-1, Math.min(1, upX * Math.cos(turn) - upY * Math.sin(turn)))) * 180 / Math.PI;
+  const side = upX * Math.cos(turn) - upY * Math.sin(turn), top = upX * Math.sin(turn) + upY * Math.cos(turn);
+  // turning the phone like a wheel counts the same whether it stands upright or leans back; lying flat, its slope counts
+  const now = -Math.asin(Math.max(-1, Math.min(1, side / Math.max(0.5, Math.hypot(side, top))))) * 180 / Math.PI;
+  const dt = (e.timeStamp - seen) / 1000; seen = e.timeStamp;
+  rate = dt > 0 && dt < 0.2 ? rate + ((now - angle) / dt - rate) * 0.5 : 0; angle = now;
 });
 
 // tilting is the way to play; the lean buttons only stand in when the sensor stays silent or the player chose them
@@ -23,6 +27,9 @@ export function watchTilt() { // called while riding: one second without a sign 
   if (input.tiltSeen || input.silent || store.control !== 'neigen' || !touch()) return;
   asked ||= performance.now(); if (performance.now() - asked > 1000) input.silent = window.claude ? 'Neigen ist hier gesperrt, in Chrome geht es.' : 'Der Neigungssensor antwortet nicht.';
 }
+
+// a little ahead of the sensor, which makes up for its way to the screen; a phone held still sends nothing, then the angle alone counts
+const tiltNow = () => angle + Math.max(-5, Math.min(5, rate * 0.035)) * Math.max(0, Math.min(1, (60 - (performance.now() - seen)) / 30));
 
 export async function askForMotion() {
   if (input.tiltSeen || store.control === 'knoepfe') return;
@@ -54,6 +61,6 @@ export function read(dt) {
   input.brake = pressed('brake') ? 1 : 0; input.gas = pressed('gas') && !input.brake ? 1 : 0;
   const side = (pressed('front') ? 1 : 0) - (pressed('back') ? 1 : 0);
   if (side || !usesTilt()) input.lean += Math.max(-dt * 9, Math.min(dt * 9, side - input.lean));
-  else { const d = Math.abs(tilt) < 1.2 ? 0 : tilt - Math.sign(tilt) * 1.2; input.lean = Math.max(-1, Math.min(1, d / RANGE[store.tilt])); }
+  else { const tilt = tiltNow(), d = Math.abs(tilt) < 0.8 ? 0 : tilt - Math.sign(tilt) * 0.8; input.lean = Math.max(-1, Math.min(1, d / RANGE[store.tilt])); }
   return input;
 }
