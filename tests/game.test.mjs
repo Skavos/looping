@@ -41,7 +41,7 @@ test('a stuck bike counts as a crash and never hangs forever', () => {
 
 test('own tracks survive the way through their code', () => {
   for (const [k] of PIECES) for (const size of [0, 1, 2]) { const m = { world: 3, pieces: [['g', 1], [k, size]], par: 12.3 }, d = decode(encode(m)); assert.deepEqual([d.world, d.pieces, d.par], [m.world, m.pieces, m.par]); assert.ok(guessPar(buildOwn(m.pieces, 3)) > 0); }
-  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-12-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
+  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-16-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
 });
 
 test('damaged saved data is dropped piece by piece, good data stays', async () => {
@@ -126,4 +126,12 @@ test('the ceiling of a cave stops the helmet but leaves room to ride', () => {
   const t = new Track(5).straight(10).cave(q => q.straight(40), 3.8, 0.9, 7).straight(12).finish(); t.gravity = 10.6; const r = t.roofs[0];
   assert.ok(Math.min(...r.line.map(p => p.y)) > 5 + 2.6); const s = settled(t); run(s, 12, { gas: 1, brake: 0, lean: 0 }); assert.equal(s.state, 'done');
   const f = settled(t, 'frosch'); f.bike.setTransform({ x: 30, y: 5.6 }, 0); run(f, 1.5, { gas: 0, brake: 0, lean: 0, hop: true }); assert.ok(f.bike.getPosition().y < 9, 'nobody gets through the rock');
+});
+
+test('an endless ride goes on at the same place later', () => {
+  const a = new Endless(31); for (let x = 0; x < 4000; x += 5) a.advance(x, 99);
+  const b = new Endless(31, 0, a.here.start.x); assert.deepEqual(b.start, a.here.start); assert.equal(b.first, a.here.world); assert.equal(b.gravity, a.here.g);
+  const s = settled(b, 'flitzer'); for (let i = 0; i < 240; i++) s.step({ gas: 1, brake: 0, lean: 0 }); assert.ok(s.far > b.start.x + 3, 'rides on from there');
+  for (let x = 4000; x < 5000; x += 5) { a.advance(x, 99); b.advance(x, 99); } assert.deepEqual(b.here.strips, a.here.strips); assert.deepEqual(b.here.gate, a.here.gate);
+  const seeds = new Set(Array.from({ length: 50 }, () => new Endless().seed)); assert.ok(seeds.size > 48, 'every new ride is another track');
 });

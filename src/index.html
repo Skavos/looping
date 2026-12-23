@@ -16,7 +16,7 @@
 
   <section class="screen" id="home">
     <h1>Looping</h1>
-    <p class="stars-all" id="total"></p>
+    <button class="stars-all" id="total" aria-label="Fortschritt"></button>
     <nav class="post">
       <button class="sign main" id="go"><b>Fahren</b><span id="go-where"></span></button>
       <button class="sign" id="to-endless">Endlos<span id="far"></span></button>
@@ -51,13 +51,13 @@
   <section class="screen" id="play">
     <button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
     <button class="round" id="again" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
-    <div id="clock"><b id="time">0,00</b><span id="aim"></span></div>
+    <div id="clock"><b id="time">0,00</b><span id="aim"></span><i id="way"></i></div>
     <p id="hint"></p><p id="pop"></p>
   </section>
 
   <section class="screen" id="result">
     <figure id="photo"><canvas width="420" height="252"></canvas><figcaption id="strip"></figcaption></figure>
-    <div class="sum"><div id="won"></div><p id="mark"></p><b id="final"></b><p id="next-aim"></p>
+    <div class="sum"><div id="won"></div><p id="mark"></p><b id="final"></b><p id="next-aim"></p><div id="reach"></div><dl id="facts"></dl>
       <button class="sign main" id="next">Weiter</button><div class="two"><button class="sign" id="retry">Nochmal</button><button class="sign" id="leave">Strecken</button></div></div>
   </section>
 

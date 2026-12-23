@@ -14,6 +14,10 @@ export const WORLDS = [
   { id: 'jahrmarkt', name: 'Jahrmarkt' },
   { id: 'wasser', name: 'Unterwasser', gravity: 0.78 },
   { id: 'wolken', name: 'Wolken' },
+  { id: 'spuk', name: 'Spukschloss' },
+  { id: 'zucker', name: 'Zuckerland' },
+  { id: 'bau', name: 'Baustelle' },
+  { id: 'suedsee', name: 'Südsee' },
 ];
 
 const T = h => new Track(h);
@@ -141,6 +145,42 @@ export const LEVELS = [
       .boost(3).to(60, 7).straight(5).to(0, 6).straight(6).kick(14, 8).gap(11, -8, -42).straight(6).to(0, 10).straight(8).finish() },
   { world: 11, name: 'Regenbogen', build: () => T(6).straight(9).boost(3).to(48, 9).to(-48, 9).straight(3).to(0, 8).straight(4).loop(4).straight(9).boost(4).kick(38, 9).gap(24, 0.4, -28).straight(9).to(0, 10).straight(7)
       .spring(12).straight(1).gap(12, 3.4).straight(15).boost(3).loop(6).straight(13).loop(3).straight(8).kick(30, 7).gap(10, -1.6, -16).straight(4).to(0, 8).straight(7).finish() },
+  // ceilings, darkness, drops you cannot see the end of
+  { world: 12, name: 'Friedhof', build: () => T(5).straight(11).waves(3, 8, 1.4).straight(4).dark(t => t.straight(3).waves(5, 4.4, 0.7).straight(3).slope(2.6, 28, 6).straight(3).waves(2, 10, 2)).straight(5)
+    .kick(22, 7).gap(8, 0).straight(9).finish() },
+  { world: 12, name: 'Krypta', build: () => T(10).straight(10).slope(-3.4, 32, 6).straight(3).cave(t => t.straight(4).waves(3, 8, 1.5).straight(2).slope(2.4, 30, 6).straight(3).waves(5, 3.4, 0.5).straight(4), 4.2, 0.6, 11).straight(6)
+    .loop(3.2).straight(9).finish() },
+  { world: 12, name: 'Falltür', build: () => T(28.5).straight(11).gap(5, -5.6, -38).straight(6).to(0, 10).straight(9).kick(8, 8).gap(6, -6.4, -38).straight(6).to(0, 10).straight(7).loop(3.6).straight(9).gap(4, -2).straight(8).finish() },
+  { world: 12, name: 'Geisterstunde', build: () => T(13).straight(9).dark(t => t.straight(3).to(-40, 6).straight(4).to(0, 8).straight(3).to(32, 6).to(-32, 6).to(32, 6).to(-32, 6).to(0, 7).straight(4).loop(3).straight(8).slope(3, 40, 5).straight(4)).straight(3)
+    .kick(26, 7).gap(9, -1).straight(9).finish() },
+  { world: 12, name: 'Burgturm', build: () => T(5).straight(9).boost(3).to(64, 6).straight(5).to(0, 5).straight(8).spring(11).straight(1).gap(8, 3.6).straight(14).gap(5, -9, -40).straight(6).to(0, 10).straight(6)
+    .cave(t => t.straight(4).waves(4, 6, 1.1).straight(4), 3.9, 0.7, 5).straight(7).boost(3).loop(4.4).straight(10).finish() },
+  // soft hills, bouncing, many loops
+  { world: 13, name: 'Zuckerhügel', build: () => T(5).straight(10).waves(2, 12, 2.6).straight(3).waves(3, 7, 1.3).straight(4).slope(2.4, 26, 7).straight(4).waves(2, 14, 3.4).straight(5).kick(20, 7).gap(7, 0).straight(9).finish() },
+  { world: 13, name: 'Kaugummi', build: () => T(5).straight(11).spring(9).straight(1).gap(6.5, 2).straight(12).spring(9.5).straight(1).gap(7, 2.4).straight(15).waves(2, 8, 1.2).straight(6).spring(9).straight(1).gap(6.5, 2).straight(14)
+    .to(-40, 7).straight(6).to(0, 9).straight(8).finish() },
+  { world: 13, name: 'Lakritzrollen', build: () => T(11).straight(8).slope(-5, 36, 7).boost(3).loop(4.4).straight(9.5).loop(3.8).straight(9).loop(3.2).straight(8).boost(2).loop(3.8).straight(9).loop(4.4).straight(11).finish() },
+  { world: 13, name: 'Sahnehaube', build: () => T(6).straight(9).boost(3).to(40, 8).straight(2).to(-40, 8).straight(2).to(0, 8).straight(3).boost(2).to(44, 8).straight(3).to(-44, 8).straight(3).to(0, 8).straight(4).kick(30, 8).gap(13, 0, -18).straight(4).to(0, 9).straight(8)
+    .waves(5, 5, 0.9).straight(5).finish() },
+  { world: 13, name: 'Naschkatze', build: () => T(11.5).straight(10).kick(20, 7).gap(5.4, -0.4).straight(8).kick(20, 7).gap(5.8, -0.4).straight(8).spring(10).straight(1).gap(7.5, 2.8).straight(13).loop(3.6).straight(8).to(-46, 7).straight(6).to(0, 9).boost(4)
+    .kick(32, 9).gap(16, 0.5, -24).straight(8).to(0, 10).straight(9).finish() },
+  // planks, bumps, stairs, far jumps
+  { world: 14, name: 'Bretterweg', build: () => T(7).straight(11).gap(2.8, -0.4).straight(7).gap(3, -0.6).straight(7).slope(2.4, 28, 6).straight(4).gap(3.2, -0.8).straight(6).gap(3.2, -0.8).straight(8).kick(20, 7).gap(7, 0).straight(9).finish() },
+  { world: 14, name: 'Rüttelplatte', build: () => T(5).straight(10).waves(8, 2.8, 0.36).straight(3).land(30, s => 3.2 * Math.sin(Math.PI * s) ** 2 + 0.16 * (1 - Math.cos(s * Math.PI * 20))).straight(3).waves(6, 3.6, 0.55).straight(4).land(26, s => 2.6 * Math.sin(Math.PI * s) ** 2 + 0.14 * (1 - Math.cos(s * Math.PI * 18)))
+    .straight(4).kick(22, 7).gap(8, 0).straight(9).finish() },
+  { world: 14, name: 'Rohbau', build: () => T(6).straight(10).slope(1.8, 40, 3).straight(3.4).slope(1.8, 42, 3).straight(3.4).slope(2, 44, 3).straight(5).bricks(2, 4).straight(6).straight(4).kick(22, 7).way(t => t.gap(5.4, -0.2).straight(6).boost(3).straight(16)).gap(0.7, -3.9, -32).straight(1.5).to(0, 7).straight(4).seesaw(7).straight(6).waves(3, 3.6, 0.5).to(-24, 8).straight(4).to(0, 9).straight(12).bricks(1, 5).straight(6).kick(22, 7).gap(7, 0).straight(9).finish() },
+  { world: 14, name: 'Kranflug', build: () => T(10).straight(8).boost(5).kick(34, 9).gap(20, 0, -26).straight(9).to(0, 11).straight(10).boost(4).kick(30, 9).gap(20, -1, -22).straight(10).to(0, 11).straight(12).finish() },
+  { world: 14, name: 'Abriss', build: () => T(16).straight(9).to(-54, 7).straight(6).to(0, 9).straight(3).bricks(2, 5).straight(6).cave(t => t.straight(4).slope(2.2, 32, 5).straight(3).slope(-2.2, 32, 5).straight(3).waves(5, 3.4, 0.5).straight(4), 4, 0.8, 3).straight(5)
+    .boost(4).kick(30, 8).gap(15, 0, -20).straight(5).to(0, 9).straight(7).boost(3).loop(4.6).straight(10).finish() },
+  // the way round the island, the last one very long
+  { world: 15, name: 'Strand', build: () => T(4).straight(10).waves(2, 10, 1.6).straight(4).kick(18, 7).gap(6, 0).straight(9).waves(4, 5, 0.9).straight(4).slope(2.6, 28, 6).straight(3).slope(-2.6, 28, 6).straight(4).waves(2, 12, 2.6).straight(6).finish() },
+  { world: 15, name: 'Felsgrotte', build: () => T(11).straight(9).to(-36, 6).straight(4).to(0, 8).straight(2).cave(t => t.dark(q => q.straight(5).waves(2, 9, 1.8).straight(3).slope(2.4, 34, 5).straight(3).waves(4, 4.6, 0.8).straight(3).slope(-2.4, 30, 6).straight(5)), 4.1, 0.7, 21).straight(5)
+    .kick(24, 7).gap(8, 0).straight(9).finish() },
+  { world: 15, name: 'Klippensprung', build: () => T(29).straight(11).kick(10, 8).gap(7, -7, -40).straight(6).to(0, 10).straight(9).waves(2, 9, 1.8).straight(3).kick(12, 8).gap(8, -8, -40).straight(6).to(0, 10).straight(8).kick(22, 7).gap(8, 0).straight(9).finish() },
+  { world: 15, name: 'Wellenritt', build: () => T(6).straight(9).boost(2).waves(2, 16, 5).straight(3).waves(3, 9, 2).straight(3).boost(3).waves(2, 20, 6.4).straight(4).waves(6, 3.4, 0.5).straight(5).kick(26, 7).gap(9, 0).straight(9).finish() },
+  { world: 15, name: 'Weltreise', build: () => T(20).straight(10).waves(3, 9, 1.8).straight(4).boost(3).loop(4).straight(10).kick(22, 7).gap(8, -0.5).straight(9).to(-46, 7).straight(5).to(0, 9).straight(4).waves(6, 3.4, 0.5).straight(4).spring(11).straight(1).gap(8, 3.4).straight(14)
+    .slope(3, 40, 5).straight(4).slope(3, 44, 5).straight(6).gap(5, -7, -38).straight(6).to(0, 10).straight(4).cave(t => t.straight(4).waves(3, 7, 1.4).straight(3).slope(2, 30, 5).straight(4), 4.2, 0.6, 9).straight(5).dark(t => t.straight(3).to(30, 6).to(-30, 6).to(30, 6).to(-30, 6).to(0, 7).straight(4))
+    .boost(3).loop(4.6).straight(10).loop(3.8).straight(9).gap(4, -2).straight(7).gap(4, -2).straight(8).boost(5).kick(36, 9).gap(23, 0.5, -26).straight(9).to(0, 11).straight(6).waves(2, 12, 2.4).straight(6).finish() },
 ];
 
 const cache = new Map();

@@ -13,7 +13,7 @@ export class Sim {
   constructor(track, spec) {
     this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
     this.time = 0; this.state = 'ready'; this.events = [];
-    this.flips = 0; this.airSpin = 0; this.air = 0;
+    this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0;
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
@@ -274,7 +274,7 @@ export class Sim {
   }
 
   countFlips() {
-    if (this.grounded) { this.air = 0; this.airSpin = 0; return; }
+    const x = this.bike.getPosition().x; if (this.grounded) { if (this.air > 0.3) this.jump = Math.max(this.jump, Math.abs(x - this.off)); this.off = x; this.air = 0; this.airSpin = 0; return; }
     this.air += DT;
     this.airSpin += this.bike.getAngularVelocity() * DT;
     if (this.air > 0.12 && Math.abs(this.airSpin) > 5.6) {

@@ -2,6 +2,7 @@
 import { shade } from './bikeart.js';
 import { REGIONS as X } from './regions.js';
 import { PLACES as Y } from './places.js';
+import { REALMS as Z } from './realms.js';
 const TAU = Math.PI * 2;
 
 const box = (c, x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
@@ -157,4 +158,5 @@ export const THEMES = [
   { far: farKitchen, props: [mug, jar, lemon, carton, shaker], floor: ['#f4f1ea', '#d8402f', '#ef9c92'], pattern: 'check', track: { line: '#2456c9', top: '#dbe6ff', under: '#122f78', boost: '#e5322d' } },
   { far: farNight, props: [clock, lamp, robot, nightBooks, planet], floor: ['#151a3f', '#1d2350', '#252c62'], pattern: 'boards', night: true, track: { line: '#a8e83c', top: '#f4ffd9', under: '#3c6b0e', boost: '#ff8ad8' } },
   Y.neon, Y.jahrmarkt, Y.wasser, Y.wolken,
+  Z.spuk, Z.zucker, Z.bau, Z.suedsee,
 ];

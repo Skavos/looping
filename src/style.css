@@ -31,7 +31,7 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 
 /* start */
 #home h1{font:400 clamp(44px,15vh,84px)/.95 "Bowlby One",sans-serif;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 2px var(--ink);letter-spacing:-.01em}
-#home .stars-all{color:#fff;background:var(--ink);border-radius:8px;padding:4px 11px;width:max-content;margin-top:10px;font-size:18px}
+#home .stars-all{border:0;min-height:44px;align-content:center;flex-wrap:wrap;color:#fff;background:var(--ink);border-radius:8px;padding:4px 11px;width:max-content;margin-top:10px;font-size:18px}
 .post{position:absolute;right:calc(var(--r) + 28px);bottom:0;width:212px;display:flex;flex-direction:column;gap:7px;padding-bottom:26px}
 .post::before{content:"";position:absolute;left:82px;top:-14px;bottom:0;width:13px;background:linear-gradient(90deg,#aeb3bd 45%,#858b97 45%);border-radius:6px 6px 0 0}
 .post .sign{width:100%}.post .main{padding-block:11px}.post .main b{display:block;font:400 25px/1 "Bowlby One",sans-serif}.post .main span{display:block;font-size:15px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -86,6 +86,14 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 #pad [data-z=back]{left:max(var(--l),8%);transform:translateX(-50%);margin-left:0}#pad [data-z=back]{left:calc(max(8%,60px))}#pad [data-z=front]{left:26%;transform:translateX(-50%)}#pad [data-z=brake]{left:70%;transform:translateX(-50%)}#pad [data-z=gas]{left:90%;transform:translateX(-50%)}
 /* tilting: brake left, gas right, whole halves count; the signs fade once the ride starts */
 #pad i{transition:opacity .25s}#pad.tilt :is([data-z=back],[data-z=front]){display:none}#pad.tilt [data-z=brake]{left:calc(max(8%,60px))}#pad.tilt.away i{opacity:0}
+
+/* progress: the same bar everywhere */
+.bar-line{display:block;height:7px;border-radius:4px;background:rgba(120,120,140,.28);overflow:hidden}.bar-line i{display:block;height:100%;border-radius:4px;background:var(--yellow);transform-origin:0 0}.bar-line.grow i{animation:grow .9s cubic-bezier(.2,.7,.2,1) backwards .25s}@keyframes grow{from{transform:scaleX(0)}}
+#total .bar-line{flex:0 0 100%;height:5px;background:rgba(255,255,255,.24)}#total svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-left:auto}
+#way{display:none}#play.endless #way{display:block;height:4px;border-radius:2px;margin-top:5px;background:linear-gradient(var(--yellow),var(--yellow)) 0 0/var(--k,0%) 100% no-repeat rgba(255,255,255,.24)}
+#facts{margin:2px 0;display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}#facts:empty,#reach:empty{display:none}#facts dt{font-size:14px;line-height:1.15;opacity:.85}#facts dd{margin:0;font-weight:700;font-size:18px;line-height:1.15}#facts .new dd{color:var(--yellow)}#facts .new dt{opacity:1}#reach{display:grid;gap:5px;font-weight:600}#reach .bar-line{background:rgba(255,255,255,.24)}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:0 22px}.goal{align-content:start;display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-weight:600;padding:4px 0}.goal .bar-line{grid-column:1/-1}.goal small{grid-column:1/-1;font-size:15px}
+.told{display:grid;grid-template-columns:1fr 1fr;gap:4px 34px}.told h3{margin:0 0 3px;font-size:17px}.told p{display:flex;justify-content:space-between;gap:10px;font-weight:500;padding:2px 0}.told b{font-variant-numeric:tabular-nums}@media(max-width:480px){.stage-flat .told,.stage-flat .goals{grid-template-columns:1fr}}
 
 /* result: caught by the speed camera */
 #result{background:rgba(29,27,38,.72);display:none}body[data-screen=result] #result{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,52px)}
