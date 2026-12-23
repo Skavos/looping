@@ -5,11 +5,11 @@ const STEP = 0.22;
 const RAD = Math.PI / 180;
 
 export class Track {
-  constructor(height = 3) {
-    this.x = 0; this.y = height; this.a = 0;
-    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = []; this.darks = []; this.ways = []; this.roofs = [];
+  constructor(height = 3, x = 0) { // x: where it begins, for tracks that lead to the left as well
+    this.x = x; this.y = height; this.a = 0;
+    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = []; this.darks = []; this.ways = []; this.roofs = []; this.thorns = []; this.discs = []; this.pegs = []; this.lines = [];
     this.cur = null; this.slick = 0;
-    this.start = { x: 3, y: height };
+    this.start = { x: x + 3, y: height };
     this.straight(6);
   }
   open() {
@@ -30,7 +30,7 @@ export class Track {
   // turn to an absolute heading in degrees along a curve of radius r
   to(deg, r = 5) {
     this.open();
-    const target = deg * RAD, diff = target - this.a;
+    const target = deg * RAD, diff = Math.atan2(Math.sin(target - this.a), Math.cos(target - this.a)); // the short way round
     const len = Math.abs(diff) * r, n = Math.max(1, Math.ceil(len / STEP));
     const da = diff / n, d = 2 * r * Math.sin(Math.abs(da) / 2);
     for (let i = 0; i < n; i++) {
@@ -122,6 +122,27 @@ export class Track {
   }
   // a second way that begins here; afterwards the pen is back at the fork
   way(build) { const { x, y, a } = this; build(this); this.ways.push({ x0: x, x1: this.x }); this.cur = null; this.x = x; this.y = y; this.a = a; return this; }
+  // ---- what hurts, seen from the pen: thorns are triangles, discs are circles with teeth. Everybody crashes on them, ghosts as well ----
+  thorn(dx, dy, size = 0.7, deg = 0) { this.thorns.push({ x: this.x + dx, y: this.y + dy, s: size, a: deg * RAD }); return this; }
+  row(n, size = 0.6) { this.open(); for (let i = 0; i < n; i++) { const d = (i + 0.5) * size, c = Math.cos(this.a), s = Math.sin(this.a); this.thorns.push({ x: this.x + c * d, y: this.y + s * d, s: size, a: this.a }); } return this.straight(n * size); }
+  disc(dx, dy, r = 0.8) { this.discs.push({ x: this.x + dx, y: this.y + dy, r }); return this; }
+  // a round bumper in the air: one bounces off it, whatever part touches it
+  peg(dx, dy, r = 0.6) { this.pegs.push({ x: this.x + dx, y: this.y + dy, r }); return this; }
+  // a ball lying there, light enough to push
+  ball(dx, dy, r = 0.5) { this.blocks.push({ x: this.x + dx, y: this.y + dy + r, s: r * 2, k: this.blocks.length % 4, round: true }); return this; }
+  // a line through points, seen from the pen; soft: with round corners. Whatever a finger can draw
+  curve(points, soft = true) {
+    this.open(); const x0 = this.x, y0 = this.y, P = [[0, 0], ...points], at = i => P[Math.max(0, Math.min(P.length - 1, i))]; let last = [x0, y0], before = last;
+    const go = (x, y) => { if (Math.hypot(x - last[0], y - last[1]) < STEP * 0.6) return; before = last; last = [x, y]; this.x = x; this.y = y; this.put(-1, 0); };
+    for (let i = 0; i < P.length - 1; i++) {
+      const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], n = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / STEP));
+      for (let k = 1; k <= n; k++) { const t = k / n, f = j => soft ? 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) : b[j] + (c[j] - b[j]) * t; go(x0 + f(0), y0 + f(1)); }
+    }
+    this.a = Math.atan2(last[1] - before[1], last[0] - before[0]); return this;
+  }
+  sketch(points, soft = true) { // thin strokes that belong to the picture, nobody rides on them
+    const t = new Track(0); t.strips = []; t.cur = null; t.x = this.x + points[0][0]; t.y = this.y + points[0][1]; t.curve(points.slice(1).map(p => [p[0] - points[0][0], p[1] - points[0][1]]), soft); this.lines.push(t.strips[0]); return this;
+  }
   // free ground: rise(0..1) is the height above here, flat at both ends
   land(len, rise) {
     this.open();
@@ -151,7 +172,10 @@ export class Track {
     this.straight(9).to(30, 5);
     let floor = Infinity;
     for (const s of this.strips) for (const p of s) floor = Math.min(floor, p.y);
-    this.low = floor;
+    this.low = floor; this.right = Math.max(...this.strips.flat().map(p => p.x));
     return this;
+  }
+  flag() { // the goal is right here, from whichever side one comes
+    this.goal = true; this.end = { x: this.x, y: this.y }; this.low = Math.min(...this.strips.flat().map(p => p.y)); this.right = Math.max(...this.strips.flat().map(p => p.x)); return this;
   }
 }

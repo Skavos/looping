@@ -76,11 +76,17 @@ function wheel(c, spec, x, y, a, rim, tyre = '#1f2126') {
 // Finished pictures, drawn once and then only copied: riding must not paint a hundred shapes per frame.
 const kept = new Map();
 export const forget = () => kept.clear();
-function stamp(c, key, res, [x0, y0, x1, y1], paint) {
+const EDGE = 0.034; // a thin contour, so that the vehicle stands out in every world
+export function contour(cv, res, col) { // the same picture with a line of this colour all around it
+  const flat = document.createElement('canvas'), out = document.createElement('canvas'), k = flat.getContext('2d'), o = out.getContext('2d'); flat.width = out.width = cv.width; flat.height = out.height = cv.height;
+  k.drawImage(cv, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < 16; i++) o.drawImage(flat, Math.cos(i / 16 * TAU) * EDGE * res, Math.sin(i / 16 * TAU) * EDGE * res); o.drawImage(cv, 0, 0); return out;
+}
+function stamp(c, key, res, [x0, y0, x1, y1], paint, edge) {
   let p = kept.get(key);
   if (!p) {
     const cv = document.createElement('canvas'), k = cv.getContext('2d'); cv.width = Math.ceil((x1 - x0) * res); cv.height = Math.ceil((y1 - y0) * res);
-    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = cv; if (kept.size > 40) kept.delete(kept.keys().next().value); kept.set(key, p);
+    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = edge ? contour(cv, res, edge) : cv; if (kept.size > 90) kept.delete(kept.keys().next().value); kept.set(key, p);
   }
   c.save(); c.scale(1, -1); c.drawImage(p, x0, -y1, p.width / res, p.height / res); c.restore();
 }
@@ -123,7 +129,7 @@ function space(c, col) { // round glass with a golden shine
 
 // pose: { x, y, a, rear:{x,y,a}, front:{x,y,a} } in world metres; ctx already scaled to metres, y up
 // res: pixels per metre for the kept pictures; without it every shape is painted (menus, icons)
-export function drawBike(c, pose, { bike, design, rider = true, night = false, res = 0 }) {
+export function drawBike(c, pose, { bike, design, rider = true, night = false, res = 0, edge = '' }) {
   const spec = bikeById(bike), id = spec.id, sh = shapes(id), look = designOf(id, design), { rim, suit } = look, col = Array.isArray(look.body) ? look.body[1] : look.body;
   const cos = Math.cos(pose.a), sin = Math.sin(pose.a), is = (...all) => all.includes(id);
   const local = w => { const dx = w.x - pose.x, dy = w.y - pose.y; return { x: dx * cos + dy * sin, y: -dx * sin + dy * cos, a: w.a - pose.a }; };
@@ -147,10 +153,10 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   if (is('krebs', 'magnet')) limb(c, [-0.36, 0.3, rear.x, rear.y], 0.07, metal);
   if (id === 'chopper') limb(c, [0.26, 0.5, front.x, front.y], 0.06, metal); else if (!is('feder', 'mond', 'holz')) limb(c, [0.36, id === 'bmx' ? 0.2 : 0.42, front.x, front.y], is('brocken', 'buggy') ? 0.11 : id === 'bmx' ? 0.055 : 0.075, id === 'bmx' ? col : metal);
   if (is('chopper', 'bmx')) limb(c, [id === 'bmx' ? 0.34 : 0.28, id === 'bmx' ? 0.26 : 0.46, bar[0] + 0.02, bar[1] - 0.02], 0.04, metal); else if (!sits) limb(c, [bar[0] - 0.06, bar[1] + 0.03, id === 'mond' ? 0.36 : 0.44, id === 'mond' ? 0.16 : 0.3], 0.05, dark);
-  const tyre = ghost ? shade(rim, -0.28) : undefined, R = spec.r + 0.04;
+  const tyre = ghost ? shade(rim, -0.28) : undefined, R = spec.r + 0.07;
   for (const w of [rear, front]) {
     if (!res) { wheel(c, spec, w.x, w.y, w.a, rim, tyre); continue; }
-    c.save(); c.translate(w.x, w.y); c.rotate(w.a); stamp(c, `wheel ${id} ${rim} ${res}`, res, [-R, -R, R, R], k => wheel(k, spec, 0, 0, 0, rim, tyre)); c.restore();
+    c.save(); c.translate(w.x, w.y); c.rotate(w.a); stamp(c, `wheel ${id} ${rim} ${res} ${edge}`, res, [-R, -R, R, R], k => { if (edge) { k.fillStyle = edge; k.beginPath(); k.arc(0, 0, spec.r + EDGE * 0.9, 0, TAU); k.arc(0, 0, spec.r - 0.03, 0, TAU, true); k.fill(); } wheel(k, spec, 0, 0, 0, rim, tyre); }); c.restore();
   }
 
   if (id === 'feder') for (const [w, s] of [[rear, -0.52], [front, 0.52]]) coil(c, s, 0.04, w.x, w.y, '#eef1f5');
@@ -178,7 +184,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
       else limb(c, low ? [-0.1, -0.2, -0.42, -0.1, -0.82, 0.18] : [-0.1, -0.22, -0.5, -0.2, -0.86, -0.12], 0.08, metal);
     }
     if (id === 'libelle') { // four clear wings
-      c.fillStyle = 'rgba(214,244,250,.7)'; c.strokeStyle = 'rgba(40,90,110,.55)'; c.lineWidth = 0.025;
+      c.fillStyle = '#d3eff5'; c.strokeStyle = '#86b9c6'; c.lineWidth = 0.025;
       for (const [a, l] of [[2.45, 1.25], [2.05, 1.1]]) { c.save(); c.translate(-0.12, 0.3); c.rotate(a); c.beginPath(); c.ellipse(l / 2, 0, l / 2, 0.17, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, 0); c.lineTo(l * 0.85, 0); c.stroke(); c.restore(); }
     }
     const eye = (x, y, s, look = 0.03) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); c.fillStyle = '#1b1d22'; c.beginPath(); c.arc(x + look, y, s * 0.48, 0, TAU); c.fill(); };
@@ -186,7 +192,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
 
     // body
     let fill = look.body; if (Array.isArray(fill)) { fill = c.createLinearGradient(0, 0.5, 0.1, -0.24); fill.addColorStop(0, look.body[0]); fill.addColorStop(1, look.body[1]); }
-    if (look.glow) { c.strokeStyle = look.glow; c.lineJoin = 'round'; for (const [w, a] of [[0.24, 0.12], [0.15, 0.2], [0.09, 0.4]]) { c.save(); c.globalAlpha *= a; c.lineWidth = w; c.stroke(sh.shell); c.restore(); } }
+    if (look.glow && !edge) { c.strokeStyle = look.glow; c.lineJoin = 'round'; for (const [w, a] of [[0.24, 0.12], [0.15, 0.2], [0.09, 0.4]]) { c.save(); c.globalAlpha *= a; c.lineWidth = w; c.stroke(sh.shell); c.restore(); } }
     if (id === 'bmx') { c.strokeStyle = fill; c.lineWidth = 0.075; c.lineJoin = 'round'; c.stroke(sh.shell); c.beginPath(); c.moveTo(-0.17, 0.17); c.lineTo(-0.2, 0.26); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 0.018; c.stroke(sh.shell); c.strokeStyle = metal; c.lineWidth = 0.03; c.beginPath(); c.arc(-0.02, -0.3, 0.09, 0, TAU); c.stroke(); limb(c, [-0.02, -0.3, foot[0] + 0.02, foot[1] - 0.06], 0.035, metal); }
     else {
       c.fillStyle = fill; c.fill(sh.shell);
@@ -225,7 +231,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
     }
     if (sits) { c.save(); c.clip(BELOW); c.fillStyle = fill; c.fill(sh.shell); c.clip(sh.shell); decorate(c, look.decal, 'rgba(0,0,0,.2)'); c.restore(); limb(c, [-0.62, 0.34, -0.46, 0.86, 0.2, 0.84, 0.5, 0.28], 0.06, shade(col, -0.35)); limb(c, [-0.46, 0.86, -0.1, 0.12], 0.04, shade(col, -0.35)); lamp(0.16, 0.93, 0.055); lamp(0.02, 0.93, 0.055); }
   };
-  if (res) stamp(c, `frame ${id} ${look.id} ${rider} ${night} ${res}`, res, [-1.5, -0.6, 1.35, 1.5], frame); else frame(c);
+  if (res) stamp(c, `frame ${id} ${look.id} ${rider} ${night} ${res} ${edge}`, res, [-1.55, -0.6, 1.4, 1.55], frame, edge && look.glow || edge); else frame(c);
   c.globalAlpha = alpha;
   c.restore();
 }

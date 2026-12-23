@@ -16,16 +16,22 @@ export const INKS = [ // from dark to light, one row a world
   ['#5a1f47', '#25817f', '#ee6389', '#f8a3ab', '#fbd9c0', '#fff8e8'], // candy land
   ['#2b2a40', '#8b402d', '#dd6b2f', '#f3ae40', '#d5dcc9', '#fbf3dc'], // building site
   ['#16314c', '#1f7088', '#41b1a5', '#f18b5b', '#fbd07d', '#fff5d6'], // south sea
+  ['#22304f', '#3f66a8', '#e2674a', '#f0b94c', '#d3dee6', '#fbf7ea'], // sketchbook
+  ['#14213f', '#1f4f74', '#c9353f', '#f08a3a', '#ffcf55', '#fff2cf'], // pinball
+  ['#12291f', '#1f4b3c', '#2f6a54', '#5d9c86', '#b9dccb', '#f7f4e6'], // blackboard
 ];
 // how light becomes ink: weight of red, green, blue, then the darkest and the brightest tone of the painting
 export const TONES = [
   [0.3, 0.59, 0.11, 0.08, 1.09], [0.3, 0.59, 0.11, 0.05, 0.98], [0.8, 0.2, 0, 0.2, 1], [0.45, 0.45, 0.1, 0.02, 0.72], [0.35, 0.45, 0.2, 0.0, 0.72], [0.5, 0.5, 0, 0.0, 1.02],
   [0.3, 0.59, 0.11, 0.1, 1], [0.3, 0.4, 0.3, 0.03, 0.62], [0.4, 0.4, 0.2, 0.03, 0.85], [0.3, 0.59, 0.11, 0.1, 1], [0.3, 0.59, 0.11, 0.08, 1], [0.85, 0.15, 0, 0.28, 1.13],
   [0.35, 0.35, 0.3, 0.04, 0.62], [0.05, 0.95, 0, 0.26, 1.08], [0, 0.55, 0.45, 0.1, 1.12], [0.6, 0.4, 0, 0.1, 1.1],
+  [0.3, 0.59, 0.11, 0, 1], [0.3, 0.59, 0.11, 0, 1], [0.3, 0.59, 0.11, 0, 1],
 ];
 export const DEEP = { far: 0.05, mid: -0.05, prop: -0.03, floor: 0 }; // near things are printed darker than far ones
-// the air of every world: which ink the distance fades into, how much far behind and how much nearer
-export const HAZE = [
-  [4, 0.4, 0.12], [3, 0.35, 0.12], [3, 0.35, 0.1], [1, 0.45, 0.15], [1, 0.4, 0.12], [2, 0.4, 0.1], [4, 0.4, 0.1], [1, 0.4, 0.12],
-  [1, 0.4, 0.15], [4, 0.4, 0.12], [2, 0.4, 0.15], [4, 0.35, 0.1], [1, 0.4, 0.12], [4, 0.35, 0.1], [4, 0.4, 0.12], [3, 0.3, 0.1],
+// the air of every world: all scenery fades into it. Only what one can ride on or hit keeps its full colour.
+export const AIR = [
+  '#f9d192', '#e3ebae', '#cfe6ee', '#341a3e', '#1f2756', '#4fa79d', '#fbe09a', '#222661',
+  '#371660', '#fbcfae', '#0f5a75', '#e6e2f2', '#29244f', '#fddfd3', '#dbe2d0', '#ffdcb4',
+  '#fbf7ea', '#1c4a70', '#1f4b3c',
 ];
+export const PALE = { far: 0.62, mid: 0.58, prop: 0.45, floor: 0.45 }; // how much of it, the farther the more

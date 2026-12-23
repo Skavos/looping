@@ -1,5 +1,7 @@
 import { Track } from './track.js';
 import { GRAVITY } from './bikes.js';
+import * as D from './drawn.js';
+import { HAZARDS } from './hazards.js';
 
 export const WORLDS = [
   { id: 'canyon', name: 'Canyon' },
@@ -18,6 +20,9 @@ export const WORLDS = [
   { id: 'zucker', name: 'Zuckerland' },
   { id: 'bau', name: 'Baustelle' },
   { id: 'suedsee', name: 'Südsee' },
+  { id: 'block', name: 'Zeichenblock' },
+  { id: 'flipper', name: 'Flipper' },
+  { id: 'tafel', name: 'Schultafel' },
 ];
 
 const T = h => new Track(h);
@@ -181,12 +186,17 @@ export const LEVELS = [
   { world: 15, name: 'Weltreise', rev: 1, build: () => T(23).straight(10).waves(3, 9, 1.8).straight(4).straight(3).stones(3, 4, 2.6).straight(10).kick(22, 7).gap(8, -0.5).straight(9).to(-46, 7).straight(5).to(0, 9).straight(4).waves(6, 3.4, 0.5).straight(4).spring(11).straight(1).gap(8, 3.4).straight(14)
     .slope(3, 40, 5).straight(4).slope(3, 44, 5).straight(6).gap(5, -7, -38).straight(6).to(0, 10).straight(4).cave(t => t.straight(4).waves(3, 7, 1.4).straight(3).slope(2, 30, 5).straight(4), 4.2, 0.6, 9).straight(5).dark(t => t.straight(3).to(30, 6).to(-30, 6).to(30, 6).to(-30, 6).to(0, 7).straight(4))
     .boost(3).pit(48, 8, 4, 10).straight(10).hops(21, 5.6, 2, 11).straight(9).gap(4, -2).straight(7).gap(4, -2).straight(8).boost(5).kick(36, 9).gap(23, 0.5, -26).straight(9).to(0, 11).straight(6).waves(2, 12, 2.4).straight(6).finish() },
+  // drawn by hand: up and back, down through bumpers, and what only few can do
+  ...[['Kehrtwende', D.kehrtwende], ['Walfahrt', D.walfahrt], ['Murmelbahn', D.murmelbahn], ['Hoch hinaus', D.turm], ['Tiefer Schacht', D.schacht]].map(([name, build]) => ({ world: 16, name, build })),
+  ...[['Kreisregen', D.kreisregen], ['Lange Rutsche', D.rutsche], ['Bällebad', D.ballbad], ['Trichter', D.trichter], ['Großer Sturz', D.grossersturz]].map(([name, build]) => ({ world: 17, name, build })),
+  ...[['Nadelöhr', D.nadeloehr], ['Rückspiegel', D.rueckspiegel], ['Herzschlag', D.herzschlag], ['Hüpfkasten', D.huepfkasten], ['Meisterstück', D.meisterstueck]].map(([name, build]) => ({ world: 18, name, build })),
 ];
 
 const cache = new Map();
 export const gravityOf = world => GRAVITY * (WORLDS[world].gravity || 1);
 export function trackOf(i) {
-  if (!cache.has(i)) { const t = LEVELS[i].build(); t.gravity = gravityOf(LEVELS[i].world); cache.set(i, t); }
+  if (!cache.has(i)) { const t = LEVELS[i].build(), sharp = HAZARDS[LEVELS[i].id]; t.gravity = gravityOf(LEVELS[i].world); cache.set(i, t);
+    if (sharp) { for (const [x, y, n] of sharp.beds) { for (let k = 0; k < n; k++) t.thorns.push({ x: x + k * 0.62, y, s: 0.62, a: 0 }); t.lines.push([{ x: x - 0.4, y }, { x: x + n * 0.62 - 0.22, y }]); } for (const [x, y, r] of sharp.saws) t.discs.push({ x, y, r }); } }
   return cache.get(i);
 }
 LEVELS.forEach((l, i) => { l.id = WORLDS[l.world].id + (i % 5 + 1); });
@@ -206,7 +216,19 @@ export const PIECES = [
   ['p', 'Wippe', (t, n) => t.straight(1).seesaw([5, 7, 9][n]).straight(3)],
   ['i', 'Eis', (t, n) => t.ice(q => q.straight([6, 11, 18][n]))],
   ['x', 'Lücke', (t, n) => t.gap([2, 3.2, 4.4][n], [-0.4, -0.9, -1.4][n]).straight(3)],
+  ['d', 'Dornen', (t, n) => { const dx = [2.8, 4, 5.4][n], m = [2, 4, 6][n]; t.straight(2).kick([16, 20, 24][n], 7); t.way(q => { q.gap(0.25, -1.15).straight(0.3); for (let i = 0; i < m; i++) q.thorn((dx - 0.9 - (m - 1) * 0.62) / 2 + i * 0.62 + 0.15, 0, 0.62); q.straight(dx - 0.8); }); t.ways.pop(); t.gap(dx, -0.2, -10).straight(1.5).to(0, 8).straight(4); }],
+  ['a', 'Säge', (t, n) => { const r = [0.7, 1, 1.4][n], w = [8, 10, 13][n], h = [0.5, 0.8, 1.2][n]; t.disc(w / 2, h + 2.9 + r, r); t.waves(1, w, h); }],
+  ['o', 'Kreise', (t, n) => { const deep = [5, 9, 14][n], w = 9; t.straight(3); for (let y = 0.5; y < deep - 3; y += 1.5) t.peg(w, -y, 0.72); for (let y = 2.8, odd = 0; y < deep - 3; y += 3, odd ^= 1) for (const x of odd ? [3, 6.6] : [1.4, 4.9]) t.peg(x, -y, 0.6); t.gap(-5, 2.6 - deep, -72).to(-12, 5).straight(w + 5).to(0, 9).straight(3); }],
+  ['z', 'Gezeichnet', (t, n, d) => { const v = [...(d || '')].map(c => parseInt(c, 36)), gx = v[0] * 0.4, gy = (v[1] - 17) * 0.4, p = []; let x = 0, y = 0; if (gx || gy) t.gap(gx, gy); for (let i = 2; i + 1 < v.length; i += 2) p.push([x += v[i] / 10, y += (v[i + 1] - 17) / 10]); if (!gx && !gy) t.to(Math.atan2(p[0][1], p[0][0]) * 57.3, 3.5); t.curve(p); }], // without a gap it bends softly into the line
 ];
+export const DRAWN = /^[0-9a-z]{2}([1-9a-z][0-9a-z]){2,240}$/; // a line drawn with the finger: how far from the last end it begins, then steps to the right and up in tenths of a metre
+export function drawn(points, from) { // finger positions in metres become such a line, smoothed; null if it is too short
+  let p = []; for (const q of points) if (!p.length || q.x > p[p.length - 1].x + 0.05) { const l = p[p.length - 1]; p.push(l && (q.y - l.y) / (q.x - l.x) > 5 ? { x: q.x, y: l.y + (q.x - l.x) * 5 } : l && (q.y - l.y) / (q.x - l.x) < -5 ? { x: q.x, y: l.y - (q.x - l.x) * 5 } : q); }
+  if (p.length < 3 || p[p.length - 1].x - p[0].x < 1.5) return null; const even = (l, step) => { const out = [l[0]]; let need = step; for (let i = 1; i < l.length; i++) { let a = l[i - 1], d = Math.hypot(l[i].x - a.x, l[i].y - a.y); while (d >= need) { const k = need / d; a = { x: a.x + (l[i].x - a.x) * k, y: a.y + (l[i].y - a.y) * k }; out.push(a); d -= need; need = step; } need -= d; } return out; };
+  p = even(p, 0.4); for (let r = 0; r < 5; r++) p = p.map((q, i) => i && i < p.length - 1 ? { x: (p[i - 1].x + q.x * 2 + p[i + 1].x) / 4, y: (p[i - 1].y + q.y * 2 + p[i + 1].y) / 4 } : q); p = even(p, 1.2); if (p.length < 3) return null;
+  const c = v => Math.max(0, Math.min(35, v)).toString(36), s = p[0]; let gx = Math.round((s.x - from.x) / 0.4), gy = Math.round((s.y - from.y) / 0.4); if (gx < 3) gx = gy = 0; // begun close to the end: it goes on from there
+  let text = c(gx) + c(gy + 17), x = s.x, y = s.y; for (const q of p.slice(1, 240)) { const u = Math.max(1, Math.min(35, Math.round((q.x - x) * 10))), v = Math.max(-17, Math.min(18, Math.round((q.y - y) * 10))); text += c(u) + c(v + 17); x += u / 10; y += v / 10; } return DRAWN.test(text) ? text : null;
+}
 const pieceMap = new Map(PIECES.map(p => [p[0], p]));
 
 // A track must stay above the floor, so the start height follows from its lowest point.
@@ -214,19 +236,19 @@ export function buildOwn(pieces, world = 0) {
   const make = h => {
     const t = new Track(h), marks = [];
     t.straight(5);
-    for (const [k, n] of pieces) { const x0 = t.x, y0 = t.y; pieceMap.get(k)[2](t, n); marks.push({ x0, y0, x1: t.x, y1: t.y }); }
-    t.finish(); t.marks = marks; t.gravity = gravityOf(world);
+    let free = false; for (const [k, n, d] of pieces) { if (free && k !== 'z') t.to(0, 5); free = k === 'z'; const x0 = t.x, y0 = t.y; pieceMap.get(k)[2](t, n, d); marks.push({ x0, y0, x1: t.x, y1: t.y }); }
+    if (free) t.to(0, 5); t.finish(); t.marks = marks; t.gravity = gravityOf(world);
     return t;
   };
   const probe = make(0);
   return make(Math.max(3, 2.6 - probe.low));
 }
-export const encode = m => `LOOP1-${m.world}-${m.pieces.map(([k, n]) => k + n).join('')}-${m.par ? Math.round(m.par * 10) : 0}`;
+export const encode = m => `LOOP1-${m.world}-${m.pieces.map(([k, n, d]) => k + n + (d ? `(${d})` : '')).join('')}-${m.par ? Math.round(m.par * 10) : 0}`;
 export function decode(text) {
-  const m = /LOOP1-(\d{1,2})-((?:[a-z][0-2]){1,120})-(\d{1,4})/.exec(text || '');
+  const m = /LOOP1-(\d{1,2})-((?:[a-y][0-2]|z[0-2]\([0-9a-z]+\)){1,120})-(\d{1,4})/.exec(text || '');
   if (!m || +m[1] >= WORLDS.length) return null;
-  const pieces = m[2].match(/../g).map(s => [s[0], +s[1]]);
-  if (!pieces.every(([k]) => pieceMap.has(k))) return null;
+  const pieces = m[2].match(/[a-y]\d|z\d\([^)]+\)/g).map(s => s[0] === 'z' ? ['z', +s[1], s.slice(3, -1)] : [s[0], +s[1]]);
+  if (!pieces.every(([k, , d]) => pieceMap.has(k) && (k !== 'z' || DRAWN.test(d)))) return null;
   return { world: +m[1], pieces, par: +m[3] / 10 || 0 };
 }
 export const guessPar = track => Math.round((track.end.x / 11.8 + 1.2) * 10) / 10;

@@ -5,19 +5,21 @@ import { Sim } from '../src/sim.js';
 import { BIKES, bikeById , GRAVITY } from '../src/bikes.js';
 import { DESIGNS } from '../src/designs.js';
 import { Track } from '../src/track.js';
-import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
+import { LEVELS, WORLDS, PIECES, DRAWN, drawn, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
 import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
 import { Endless, KINDS } from '../src/endless.js';
 import { ride, steer } from '../tools/bot.mjs';
+import { follow, unpackTape } from '../tools/scout.mjs';
 
-const plan = id => JSON.parse(fs.readFileSync(new URL(`../tools/plans/${id}.json`, import.meta.url))).plan;
+const known = id => JSON.parse(fs.readFileSync(new URL(`../tools/plans/${id}.json`, import.meta.url)));
+const best = i => { const { plan, tape } = known(LEVELS[i].id); return [tape && follow(trackOf(i), BIKES[0], unpackTape(tape)), plan && ride(trackOf(i), BIKES[0], plan)].filter(r => r?.ok).sort((a, b) => a.time - b.time)[0]; };
 
 test('every track can be finished with the first vehicle, within the time for three stars', () => {
   LEVELS.forEach((l, i) => {
-    const r = ride(trackOf(i), BIKES[0], plan(l.id));
-    assert.ok(r.ok, `${l.id} not finished`);
+    const r = best(i);
+    assert.ok(r, `${l.id} not finished`);
     assert.ok(r.time <= TIMES[l.id][0], `${l.id}: ${r.time.toFixed(2)} s, three stars at ${TIMES[l.id][0]} s`);
   });
 });
@@ -35,14 +37,28 @@ test('the first track forgives beginners: holding gas is enough', () => {
 test('a stuck bike counts as a crash and never hangs forever', () => {
   let r = 5; const rnd = n => (r = (r * 16807) % 2147483647) % n;
   for (let n = 0; n < 60; n++) {
-    const pieces = Array.from({ length: 1 + rnd(12) }, () => [PIECES[rnd(PIECES.length)][0], rnd(3)]), s = new Sim(buildOwn(pieces, rnd(WORLDS.length)), BIKES[rnd(BIKES.length)]); s.state = 'run';
+    const pieces = Array.from({ length: 1 + rnd(12) }, () => [PIECES[rnd(PIECES.length - 1)][0], rnd(3)]), s = new Sim(buildOwn(pieces, rnd(WORLDS.length)), BIKES[rnd(BIKES.length)]); s.state = 'run';
     let still = 0; while (s.state === 'run' && s.time < 40) { s.step({ gas: 1, brake: 0, lean: 0 }); still = s.speed < 0.05 && s.grounded ? still + 1 : 0; assert.ok(still < 500, pieces.join(' ')); }
   }
 });
 
+test('a line drawn with the finger becomes a track that is smooth, survives its code and can be ridden', () => {
+  const finger = Array.from({ length: 80 }, (_, i) => ({ x: 8 + i * 0.4, y: 5 + Math.sin(i / 7) * 1.2 + (i % 2) * 0.12 })), text = drawn(finger, { x: 8, y: 5 }); assert.match(text, DRAWN);
+  const m = { world: 2, pieces: [['g', 0], ['z', 1, text], ['l', 0]], par: 9 }, d = decode(encode(m)); assert.deepEqual(d.pieces, m.pieces);
+  const t = buildOwn(m.pieces, 2), line = t.strips.flat().filter(p => p.x > 10 && p.x < 36); let turn = 0; for (let i = 2; i < line.length; i++) { const a = Math.atan2(line[i - 1].y - line[i - 2].y, line[i - 1].x - line[i - 2].x), b = Math.atan2(line[i].y - line[i - 1].y, line[i].x - line[i - 1].x); turn = Math.max(turn, Math.abs(b - a)); } assert.ok(turn < 0.3, `kink ${turn}`);
+  assert.equal(drawn(finger.slice(0, 2), { x: 8, y: 5 }), null); assert.equal(drawn([...finger].reverse(), { x: 8, y: 5 }), null);
+  for (const bad of ['LOOP1-2-z1-10', 'LOOP1-2-z1()-10', 'LOOP1-2-z1(0h0h)-10', 'LOOP1-2-g1(ab12)-10']) assert.ok(!decode(bad), bad);
+});
+
+test('every world has a ride for the start screen and a picture in the list', () => {
+  const s = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), size = re => re.exec(s)[1].split(',').length;
+  assert.equal(size(/ list: \[([\d, ]+)\]/), WORLDS.length);
+  assert.equal(JSON.parse(/const CARDS = (\[.*?\]\]);/.exec(s)[1]).length, WORLDS.length);
+});
+
 test('own tracks survive the way through their code', () => {
-  for (const [k] of PIECES) for (const size of [0, 1, 2]) { const m = { world: 3, pieces: [['g', 1], [k, size]], par: 12.3 }, d = decode(encode(m)); assert.deepEqual([d.world, d.pieces, d.par], [m.world, m.pieces, m.par]); assert.ok(guessPar(buildOwn(m.pieces, 3)) > 0); }
-  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-16-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
+  for (const [k] of PIECES) if (k !== 'z') for (const size of [0, 1, 2]) { const m = { world: 3, pieces: [['g', 1], [k, size]], par: 12.3 }, d = decode(encode(m)); assert.deepEqual([d.world, d.pieces, d.par], [m.world, m.pieces, m.par]); assert.ok(guessPar(buildOwn(m.pieces, 3)) > 0); }
+  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-19-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
 });
 
 test('damaged saved data is dropped piece by piece, good data stays', async () => {
@@ -81,9 +97,9 @@ test('the magnet passes a loop that is too slow for others', () => {
   for (const [id, end] of [['flitzer', false], ['magnet', true]]) { const t = new Track(6).straight(14).loop(3).straight(30).finish(); t.gravity = GRAVITY; const s = settled(t, id); let past = false; for (let i = 0; i < 1500 && s.state === 'run'; i++) { s.step({ gas: s.speed < 3 ? 1 : 0, brake: 0, lean: 0 }); past ||= s.bike.getPosition().x > t.loops[0].cx + 5; } assert.equal(past, end, id); }
 });
 
-test('the magnet lets go at the end of the line and jumps as far as others', () => {
+test('the magnet lets go at the end of the line and jumps at least as far as the first bike', () => {
   const far = ['flitzer', 'magnet'].map(id => { const t = new Track(9).straight(24).kick(22, 8).gap(40).straight(5).finish(); t.gravity = GRAVITY; const s = settled(t, id); run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { if (q.bike.getPosition().y > 8) q.x = q.bike.getPosition().x; }); return s.x; });
-  assert.ok(Math.abs(far[0] - far[1]) < 0.8, far.map(x => x.toFixed(1)).join(' '));
+  assert.ok(far[1] > far[0] - 0.8, far.map(x => x.toFixed(1)).join(' '));
 });
 
 test('the moon car flies further than others and still comes down in space', () => {

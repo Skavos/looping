@@ -2,7 +2,7 @@
 import { World, Vec2, Chain, Circle, Polygon, Box, Edge, WheelJoint, RevoluteJoint } from 'planck';
 
 export const DT = 1 / 120;
-const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64, ROOF = 128;
+const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64, ROOF = 128, SHARP = 256;
 
 const v = (x, y) => new Vec2(x, y);
 const clamp = x => Math.max(-1, Math.min(1, x));
@@ -30,6 +30,7 @@ export class Sim {
       const n = imp.normalImpulses[0];
       if (a === 'wheel' || b === 'wheel') this.bite += Math.abs(imp.tangentImpulses[0]) / DT;
       if (n > 0.55 && (a === 'wheel' || b === 'wheel')) this.events.push({ type: 'land', force: n });
+      if (n > 0.3 && (a === 'peg' || b === 'peg')) this.events.push({ type: 'peg', force: n });
       if (n > 0.03 && (a === 'block' || b === 'block')) this.events.push({ type: 'knock', force: n });
     });
   }
@@ -61,15 +62,21 @@ export class Sim {
   buildTrack(w, t) {
     const ground = w.createBody(); this.lay(ground, t.strips); this.roof(ground, t.roofs);
     const floor = w.createBody();
-    floor.createFixture(new Edge(v(-60, 0), v(t.end.x + 80, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
-    ground.createFixture(new Edge(v(0, t.start.y), v(0, t.start.y + 6)), { friction: 0, userData: 'wall', filterCategoryBits: TRACK });
+    floor.createFixture(new Edge(v(-60, 0), v(t.right + 80, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
+    ground.createFixture(new Edge(v(t.start.x - 3, t.start.y), v(t.start.x - 3, t.start.y + (t.fence || 6))), { friction: 0, userData: 'wall', filterCategoryBits: TRACK });
 
-    this.blocks = t.blocks.map(b => this.block(w, b)); this.seesaws = t.seesaws.map(s => this.seesaw(w, s, ground));
+    this.sharp(ground, t); this.blocks = t.blocks.map(b => this.block(w, b)); this.seesaws = t.seesaws.map(s => this.seesaw(w, s, ground));
+  }
+  sharp(ground, t) { // a little smaller than drawn: what looks like a miss is one
+    const opt = { friction: 0, userData: 'sharp', filterCategoryBits: SHARP };
+    for (const { x, y, s, a } of t.thorns) { const c = Math.cos(a), q = Math.sin(a), at = (u, h) => v(x + c * u - q * h, y + q * u + c * h); ground.createFixture(new Polygon([at(-s * 0.36, 0), at(s * 0.36, 0), at(0, s * 0.85)]), opt); }
+    for (const d of t.discs) ground.createFixture(new Circle(v(d.x, d.y), d.r * 0.9), opt);
+    for (const d of t.pegs) ground.createFixture(new Circle(v(d.x, d.y), d.r), { friction: 0.15, restitution: 0.45, userData: 'peg', filterCategoryBits: TRACK });
   }
   block(w, b) {
-    const body = w.createDynamicBody({ position: v(b.x, b.y) });
-    body.createFixture(new Box(b.s / 2, b.s / 2), { density: 0.12, friction: 0.5, restitution: 0.1, userData: 'block', filterCategoryBits: BLOCK, filterMaskBits: TRACK | FLOOR | BIKE | BLOCK });
-    return { body, s: b.s, k: b.k };
+    const body = w.createDynamicBody({ position: v(b.x, b.y), angularDamping: b.round ? 0.3 : 0 });
+    body.createFixture(b.round ? new Circle(b.s / 2) : new Box(b.s / 2, b.s / 2), { density: 0.12, friction: 0.5, restitution: 0.1, userData: 'block', filterCategoryBits: BLOCK, filterMaskBits: TRACK | FLOOR | BIKE | BLOCK });
+    return { body, s: b.s, k: b.k, round: b.round };
   }
   seesaw(w, s, ground) {
     const body = w.createDynamicBody({ position: v(s.x, s.y - 0.06), angularDamping: 1.2 });
@@ -91,7 +98,7 @@ export class Sim {
   }
   *adding(c, q) {
     const w = this.world; q.ground = w.createBody(); q.ground.createFixture(new Edge(v(c.x0 - 40, 0), v(c.x1 + 40, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
-    yield* this.laying(q.ground, c.strips, c.before, c.after, 40); this.roof(q.ground, c.roofs); yield;
+    yield* this.laying(q.ground, c.strips, c.before, c.after, 40); this.roof(q.ground, c.roofs); this.sharp(q.ground, c); yield;
     q.saws = c.seesaws.map(s => this.seesaw(w, s, q.ground)); q.blocks = c.blocks.map(b => this.block(w, b)); this.seesaws = [...this.seesaws, ...q.saws]; this.blocks = [...this.blocks, ...q.blocks]; this.turns++;
   }
   *clearing(q) {
@@ -101,7 +108,8 @@ export class Sim {
   }
   travel() { // new ground ahead, and the gates into other worlds with their own gravity
     const t = this.track, p = this.bike.getPosition(); this.far = Math.max(this.far, p.x);
-    for (const q of t.gates) if (p.x > q.x && !this.seen.has(q)) { this.seen.add(q); const c = t.chunks.find(c => c.gate === q); this.pull(c.g); t.here = c; this.events.push({ type: 'gate', world: q.world, x: q.x }); }
+    for (const q of t.gates) if (p.x > q.x && !this.seen.has(q)) { this.seen.add(q); const c = t.chunks.find(c => c.gate === q); this.pull(c.g); t.here = c; this.events.push({ type: 'gate', world: q.world, mode: q.mode, x: q.x }); }
+    for (const q of t.finds) if (p.x > q.x - 3 && !q.got) { q.got = true; this.events.push({ type: 'find', id: q.id }); }
     const c = t.chunks.findIndex(c => p.x < c.x1), low = Math.min(t.chunks[c]?.low ?? 0, t.chunks[c + 1]?.low ?? 99); if (p.y < low - 9) this.crash('floor'); // no long fall into nothing
     if (t.advance(p.x, p.y)) this.sync(); if (this.jobs.length && this.jobs[0].next().done) this.jobs.shift();
   }
@@ -135,8 +143,8 @@ export class Sim {
   }
 
   maskFor(part, up) {
-    if (part !== 'wheel' && this.spec.ghost) return FLOOR;
-    return TRACK | FLOOR | ROOF | (up ? UP : DOWN) | (part === 'head' ? 0 : this.solid);
+    if (part !== 'wheel' && this.spec.ghost) return FLOOR | SHARP;
+    return TRACK | FLOOR | ROOF | SHARP | (up ? UP : DOWN) | (part === 'head' ? 0 : this.solid);
   }
 
   contact(c, d) {
@@ -146,7 +154,7 @@ export class Sim {
       const body = (a === 'wheel' ? fa : fb).getBody();
       this.grounds.set(body, (this.grounds.get(body) || 0) + d);
     }
-    if (d < 0 || this.state !== 'run') return;
+    if (d < 0 || this.state !== 'run') return; if (a === 'sharp' || b === 'sharp') return this.crash('sharp');
     if ((pair('head', 'track') || pair('head', 'roof')) && !this.spec.cage) this.crash('head');
     else if (a === 'floor' || b === 'floor') {
       const o = a === 'floor' ? b : a;
@@ -196,7 +204,7 @@ export class Sim {
     if (this.state === 'run') {
       this.countFlips(); if (this.track.endless) this.travel();
       const p = this.bike.getPosition();
-      if (p.x > this.track.end.x && p.y > this.track.end.y - 1) { this.state = 'done'; this.events.push({ type: 'done' }); }
+      const e = this.track.end; if (this.track.goal ? Math.abs(p.x - e.x) < 0.8 && p.y > e.y - 0.4 && p.y < e.y + 3.4 : p.x > e.x && p.y > e.y - 1) { this.state = 'done'; this.events.push({ type: 'done' }); }
     }
   }
 
