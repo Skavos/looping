@@ -22,10 +22,11 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Was es gibt
 
-- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Höhlen, Dunkelheit, Abgründen, zwei Wegen und wechselnden Welten. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
+- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Höhlen, Dunkelheit, Lücken, Abgründen, zwei Wegen und wechselnden Welten. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Marken und Rekorde in Endlos, alles auf einen Blick hinter dem Sternezähler auf dem Start
 - 80 Strecken in 16 Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
-- 19 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
+- 20 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
+- Motorsound je Fahrzeug, eigene Musik je Welt
 - Editor für eigene Strecken, Teilen per Code
 - Spielstand nur auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
 
@@ -42,8 +43,9 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 
 - **Zeiten für Sterne** stehen in `src/times.js`, je Strecke `[3 Sterne, 2 Sterne]` in Sekunden. Einfach ändern.
 - **Fahrgefühl:** Schwerkraft und Fahrzeuge in `src/bikes.js`, Physik in `src/sim.js`.
-- **Designs** in `src/designs.js`, Welten in `src/regions.js`, `src/places.js`, `src/realms.js` und `src/themes.js`, der gedruckte Look in `src/print.js`.
-- **Strecken** in `src/levels.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/times.mjs <Nummer ab 0> 400`, dann `node tools/record.mjs`. Achtung: `record.mjs` schreibt `src/times.js` neu.
+- **Designs** in `src/designs.js`, Welten in `src/regions.js`, `src/places.js`, `src/realms.js` und `src/themes.js`, der gedruckte Look in `src/print.js`, seine Farben in `src/inks.js`.
+- **Sound:** Motoren in `src/motor.js`, Musik in `src/music.js`, alles andere in `src/sound.js`. Keine Dateien, alles wird berechnet.
+- **Strecken** in `src/levels.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/times.mjs <Nummer ab 0> 400`, dann `node tools/record.mjs`. `record.mjs` schreibt `src/times.js` neu, macht Ziele dabei aber nie strenger.
 - **Endlos** in `src/endless.js`, jede Art von Abschnitt ist ein Eintrag in `KINDS`. Prüfen: `node tools/endless.mjs 20 0 1` (jede Art einzeln) und `node tools/journey.mjs 5 2500 1` (lange Fahrten mit Stürzen)
 - **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
 

@@ -38,6 +38,11 @@ export const KINDS = {
   // ---- jumps ----
   sprung: { make(D, G) { const a = D.of(18, 30), dx = D.of(5, 8.5) * Math.pow(G, 0.8), dy = D.of(-1.4, 0.7), land2 = D.of(-16, 0), r = D.of(6, 8); return t => t.boost(2).kick(a, r).gap(dx, dy, land2).straight(4).to(0, 9).straight(13 * G); } },
   inseln: { make(D, G, v) { const n = D.int(2, 4), a = D.of(19, 25), dx = D.of(4.4, 5.8) * G, l = D.of(9, 11) * G, dy = D.of(-1.1, 0.1), g = D.of(-0.1, 0.1); return t => { for (let i = 0; i < n; i++) t.kick(a, 7, 0.2).gap(dx * (1 + g * i), dy).straight(l); t.straight(6); }; } },
+  loecher: { make(D, G, v) { const n = D.int(3, 5), r = Math.pow(G, 0.6), holes = Array.from({ length: n }, () => [D.of(1.9, 2.5 + v * 0.5) * r, -D.of(0.25, 0.45), D.of(6, 11) * r, D.pick([0, 0, 0.5, -0.5]) * D.of(0.6, 1.4)]); return t => { t.straight(4); for (const [dx, dy, l, h] of holes) t.gap(dx, dy).straight(2.5).land(l, s => h * Math.sin(Math.PI * s) ** 2).straight(2); t.straight(8 * G); }; } }, // the line has crumbled away: roll over it fast or drop through
+  doppel: { make(D, G, v) { const n = D.int(2, 4), r = Math.pow(G, 0.8), hops = Array.from({ length: n }, () => [D.of(15, 22), D.of(3.4, 4.8 + v * 0.8) * r, D.of(-0.7, 0), D.of(8, 11) * r]); return t => { for (const [a, dx, dy, l] of hops) t.kick(a, 7).gap(dx, dy, -a * 0.7).straight(1.2).to(0, 8).straight(l); t.straight(5 * G); }; } }, // up one hill, down the next, nothing between
+  tritte: { make(D, G, v) { const n = D.int(1, 1 + Math.round(v)), a = D.of(22, 26), k = Math.sin(a * Math.PI / 90) / 10.6 * G, one = k * D.of(66, 76), l = k * D.of(74, 82) + (1 - v) * 1.4, two = k * D.of(98, 106), dy = D.of(-0.5, 0); return t => { t.straight(8); for (let i = 0; i <= n; i++) t.kick(a, 6, 0.2).gap(i ? two : one, i ? -0.3 : dy).straight(i < n ? l : 15 * G); }; } }, // stepping stones: whoever comes too fast flies past them
+  anlauf: { make(D, G, v) { const a = D.of(24, 32), dx = D.of(8.6, 9.8 + v * 1.2) * Math.pow(G, 0.8), dy = D.of(-0.8, 0.2), l = D.of(12, 16) * Math.sqrt(G); return t => t.straight(l).kick(a, 8).gap(dx, dy, -18).straight(6).to(0, 10).straight(13 * G); } }, // no turbo: only a good run-up carries over it
+  bruch: { down: 1, make(D, G) { const len = D.of(18, 28), h = D.of(0.8, 1.6), n = D.int(1, 2), all = Array.from({ length: D.int(1, 2) }, () => { const d = D.of(1.2, 3); return [D.of(6.5, 8.6) * Math.sqrt(d * G / 5.3) + 0.3, d, D.of(10, 14) * G]; }); return t => { land(t, len, 0, s => h * Math.sin(Math.PI * n * s) ** 2, 0.6); t.straight(5); for (const [dx, d, l] of all) t.gap(dx, -d, -14).straight(4).to(0, 9).straight(l); }; } }, // the ground simply ends
   weitsprung: { big: 1, make(D, G, v) { const a = D.of(28, 37), dx = D.of(13, 14.5 + (a - 28) * 0.35 + Math.min(1, v) * 4) * Math.pow(G, 0.8), dy = D.of(-3, 0.5); return t => t.boost(5).kick(a, 9).gap(dx, dy, -26).straight(10).to(0, 11).straight(14 * G); } },
   schanze: { down: 1, big: 1, make(D, G) { const h = D.of(5, 9), a = D.of(30, 40), b = D.of(28, 38), dx = D.of(8, 12) * Math.sqrt(G); return t => t.slope(-h, a, 9).straight(4).boost(3).kick(b, 8).gap(dx, 0, -20).straight(6).to(0, 10).straight(13 * G); } },
   wellenloch: { make(D, G) { const n = D.int(3, 5), w = D.of(6, 9), h = D.of(0.8, 1.5), dx = D.of(2.2, 3) * Math.sqrt(G); return t => { for (let i = 0; i < n; i++) t.waves(1, w, h).straight(4).gap(dx, -0.5).straight(4.5); t.straight(9); }; } },
@@ -63,15 +68,16 @@ export const KINDS = {
   hoehle: { make(D, G, v) { if (G > 1.4) return null; const parts = Array.from({ length: D.int(2, 3) }, () => KINDS[D.pick(['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'treppe', 'anstieg', 'abfahrt'])].make(D, G, v * 0.4)), high = (D.of(4.4, 5.2) - Math.min(1, v) * 0.5) * (0.4 + 0.6 * G), spikes = D.of(0.3, 0.9) / G, seed = D.int(1, 9999), night = D.yes(0.2 + v * 0.3), all = q => { q.straight(3); for (const p of parts) p(q); }; return t => t.cave(night ? q => q.dark(all) : all, high, spikes, seed).straight(4); } },
   dunkel: { make(D, G, v) { const parts = Array.from({ length: D.int(2, 3) }, () => KINDS[D.pick(['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'treppe', 'steilhang', 'abfahrt'])].make(D, G, v * 0.5)); return t => t.dark(q => { q.straight(2); for (const p of parts) p(q); }); } },
 };
-const ALL = Object.keys(KINDS), BIG = ALL.filter(k => KINDS[k].big), SMALL = ALL.filter(k => !KINDS[k].big), FIRST = ['wildes', 'sprung', 'looping', 'abgrund', 'gabel', 'turbo', 'treppe', 'huckel', 'abfahrt', 'trampolin', 'zacken', 'dunkel', 'steilhang'];
+const ALL = Object.keys(KINDS), BIG = ALL.filter(k => KINDS[k].big), SMALL = ALL.filter(k => !KINDS[k].big), FIRST = ['wildes', 'sprung', 'looping', 'abgrund', 'gabel', 'turbo', 'treppe', 'huckel', 'abfahrt', 'trampolin', 'zacken', 'dunkel', 'steilhang', 'loecher', 'doppel'];
+const HOLES = ['tritte', 'anlauf', 'tritte', 'anlauf', 'loecher', 'doppel', 'bruch', 'sprung', 'inseln', 'abgrund', 'wellenloch', 'stufen', 'weitsprung'], OPEN = 95; // so many metres at most without a hole in the ground: a ghost can only fall
 const OFTEN = { huckel: 1.6, huegel: 1.6, wildes: 1.6, berg: 2, abgrund: 2.2, dunkel: 2.2, hoehle: 2.6, gabel: 3, sprung: 1.4, zacken: 1.4 }, HARD = ['weitsprung', 'wellenloch', 'hoehle', 'turm', 'trampolin', 'schanze', 'inseln', 'wildes', 'zacken', 'abgrund', 'steilhang', 'loopings'], LISTS = ['strips', 'loops', 'boosts', 'blocks', 'seesaws', 'springs', 'darks', 'roofs', 'ways'];
-const FLOW = ['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'abfahrt', 'abgrund', 'steilhang', 'berg'];
+const FLOW = ['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'abfahrt', 'abgrund', 'steilhang', 'berg', 'loecher', 'bruch'];
 const pen = (x, y) => { const t = new Track(y); t.strips = []; t.cur = null; t.x = x; t.y = y; return t; };
 
 export class Endless {
   constructor(seed = Math.floor(Math.random() * 2 ** 31), from = 0, x = 0) { // a new number every time; from: begin as far on as this many worlds, x: go on here
     this.endless = true; this.seed = seed; this.D = dice(seed); this.start = { x: 3, y: 13 }; this.end = { x: Infinity, y: 0 }; this.version = 0;
-    this.chunks = []; this.recent = []; this.order = []; this.plan = []; this.stage = from - 1; this.x = 0; this.y = 13; this.made = ['start'];
+    this.chunks = []; this.recent = []; this.order = []; this.plan = []; this.stage = from - 1; this.x = this.hole = 0; this.y = 13; this.made = ['start'];
     this.enter(); this.gravity = this.g; this.first = this.world;
     const t = pen(0, 13); t.straight(16); this.close(t, 3); this.here = this.chunks[0]; if (x > 20) this.goOn(x); else this.grow(150);
   }
@@ -91,13 +97,17 @@ export class Endless {
     while (this.x < x) {
       const t = pen(this.x, this.y); let gate = null; if (this.plan.length > 1 && this.x - this.since > 270) this.plan = this.plan.slice(-1); // the scenery reaches 480 m
       if (!this.plan.length) { this.enter(); gate = { x: t.x + 2, y: t.y, world: this.world }; t.straight(4); }
-      this.lead(t); this.part(t, this.plan.shift()); this.more(t); t.straight(1); // often one thing runs straight into the next
+      this.lead(t); const next = this.plan.shift(), due = t.x - this.holed(t) > OPEN * (1 - this.late * 0.35); this.part(t, due ? this.D.pick(next === 'big' ? ['weitsprung', 'schanze', 'turm'] : HOLES.filter(k => !this.recent.includes(k))) : next); this.more(t); t.straight(1); this.holed(t); // often one thing runs straight into the next
       this.close(t, gate ? 4 : 2.5, gate);
     }
   }
   more(t) {
     const D = this.D, l = this.late;
     for (const chance of [0.45 + l * 0.45, l * 0.6]) { if (t.x - this.since > 330 || ['kloetze', 'wippe'].includes(this.recent[this.recent.length - 1]) || !D.yes(chance)) return; if (['weitsprung', 'schanze', 'turm', 'trampolin'].includes(this.recent[this.recent.length - 1])) t.straight(7); const x0 = t.x; this.part(t, D.pick(FLOW), true); if (t.x > x0 + 12 && !t.darks.some(d => d.x1 > x0) && D.yes(l * 0.35)) t.darks.push({ x0, x1: t.x }); }
+  }
+  holed(t) { // where the last real hole was: under the high road of a fork there is still ground
+    const s = t.strips; for (let i = 1; i < s.length; i++) { const x = s[i][0].x, x0 = s[i - 1][s[i - 1].length - 1].x; if (x - x0 > 1.7 && !t.ways.some(q => x > q.x0 - 1 && x < q.x1)) this.hole = Math.max(this.hole, x); }
+    return this.hole;
   }
   lead(t) { // the run-up: never the same, always enough to get going again from here
     const D = this.D, k = D.int(0, 4);
