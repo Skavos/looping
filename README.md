@@ -22,7 +22,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Was es gibt
 
-- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Höhlen, Dunkelheit, Lücken, Abgründen, zwei Wegen Stürzen durch Kreise, ruhigen Strecken und wechselnden Welten. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
+- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit steilen Abfahrten, Schalen, Kuppeln, Höhlen, Dunkelheit, Lücken, Abgründen, zwei Wegen, Stürzen durch Kreise, ruhigen Strecken und wechselnden Welten. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Marken, Rekorde und Entdeckungen in Endlos, alles auf einen Blick hinter dem Sternezähler auf dem Start
 - 95 Strecken in 19 Welten, darunter drei gezeichnete mit Kehren, Türmen, Schächten, Kreisen, Dornen und Sägen (Zeichenblock, Flipper, Schultafel), je drei Sterne nach Zeit, dazu ein Geist als Gegner
 - 20 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
@@ -50,6 +50,7 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 - **Strecken** in `src/levels.js`, die gezeichneten in `src/drawn.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/scout.mjs <Nummern ab 0, mit Komma> 45`, dann `node tools/record.mjs`. `record.mjs` schreibt `src/times.js` neu, macht Ziele dabei aber nie strenger, außer mit `neu`.
 - **Sägen und Dornen** auf den älteren Strecken stehen in `src/hazards.js`, gesetzt von `node tools/sharp.mjs`. Entdeckungen: `src/rare.js` (wie selten), `src/finds.js` (Bilder).
 - **Fahrzeuge vergleichen:** `node tools/race.mjs 0 1 9`
+- **Tempo:** Die Strecke wird in Quadraten vorab gemalt (`src/cells.js`, `src/trace.js`), beim Fahren wird nur noch kopiert.
 - **Endlos** in `src/endless.js`, jede Art von Abschnitt ist ein Eintrag in `KINDS`. Prüfen: `node tools/endless.mjs 20 0 1` (jede Art einzeln) und `node tools/journey.mjs 5 2500 1` (lange Fahrten mit Stürzen)
 - **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
 

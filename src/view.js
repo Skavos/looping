@@ -87,7 +87,7 @@ export class View {
     if (track.finds) for (const q of track.finds) { const img = this.sky.get(q.id); if (img && q.x + HALF[0] > left && q.x - HALF[0] < right) { c.scale(1, -1); c.drawImage(img, q.x - HALF[0] * AWAY, -q.y - HALF[1] * AWAY, HALF[0] * 2 * AWAY, HALF[1] * 2 * AWAY); c.scale(1, -1); } }
     if (end) this.gate(1); if (track.endless) for (const q of track.gates) if (q.x > left - 1 && q.x < right + 1) this.portal(q, 1);
     if (f.flag > left && f.flag < right) this.flag(f.flag);
-    if (this.cells && kept && S > this.res * 0.45) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, this.world, left, low, S, W, H); if (was) { c.globalAlpha = k; this.cells.draw(c, was.world, left, low, S, W, H, true); } c.restore(); }
+    if (this.cells && kept && S > this.res * 0.45 && this.cells.lacks(this.world, left, low, left + W / S, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, this.world, left, low, S, W, H); if (was) { c.globalAlpha = k; this.cells.draw(c, was.world, left, low, S, W, H, true); } c.restore(); }
     else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, this.world, g); }
     for (const s of f.seesaws || track.seesaws.map(q => ({ x: q.x, y: q.y - 0.06, a: 0.3, len: q.len }))) if (s.x + s.len > left && s.x - s.len < right) this.seesaw(s);
     for (const b of f.blocks || track.blocks.map(q => ({ ...q, a: 0 }))) if (b.x > left - 1 && b.x < right + 1) this.block(b);

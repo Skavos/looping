@@ -31,6 +31,9 @@ export class Cells {
     if (!q) { const i = this.fresh.findIndex(m => m.key === key), p = this.asked.get(key) || this.plan(world, ix, iy); this.asked.delete(key); if (i >= 0) q = this.keep(key, p, this.fresh.splice(i, 1)[0].img); else if (p) { this.late++; q = this.keep(key, p, paintCell(sheet(p.w, p.h), undefined, p)); } else this.map.set(key, q = NONE); }
     q.used = this.tick; return q;
   }
+  lacks(world, x0, y0, x1, y1) { // how many squares of this view are not painted yet. Right after a start nothing is, then the view draws the line itself for a few pictures
+    const w = this.w; let n = 0; for (let ix = Math.floor(x0 / w); ix * w < x1; ix++) for (let iy = Math.floor(y0 / w); iy * w < y1; iy++) { const key = id(world, ix, iy); if (this.map.has(key) || this.fresh.some(m => m.key === key)) continue; if (this.asked.has(key) || this.plan(world, ix, iy)) n++; else this.map.set(key, NONE); } return n;
+  }
   take(m) { if (m.turn === this.turn && this.asked.has(m.key)) this.fresh.push(m); else m.img.close(); }
   // Once a picture: one new square is shown to the browser, one more is ordered. places: [world, x0, y0, x1, y1], the most urgent first
   ahead(show, places) {
