@@ -1,1 +1,44 @@
-# looping
+# Looping
+
+Motorradspiel fürs Handy: Gas geben, neigen, Loopings fahren, Bestzeiten schlagen. Läuft im Browser und lässt sich als App installieren.
+
+**Spielen:** https://skavos.github.io/looping/
+
+## Steuerung
+
+| | Handy | Computer |
+|---|---|---|
+| Gas | rechte Hälfte halten | Pfeil hoch |
+| Bremse, rückwärts | linke Hälfte halten | Pfeil runter |
+| Lehnen und drehen | Handy neigen | Pfeil links, rechts |
+
+Antwortet der Neigungssensor nicht, erscheinen Knöpfe. Wer lieber mit Knöpfen fährt, stellt das in den Einstellungen um.
+
+## Installieren (Android)
+
+Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach startet das Spiel im Vollbild, quer und ohne Internet.
+
+## Was es gibt
+
+- 40 Strecken in acht Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
+- 10 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, frei lackierbar
+- Editor für eigene Strecken, Teilen per Code
+- Spielstand nur auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
+
+## Entwickeln
+
+```
+npm ci
+npm test             # Strecken fahrbar, Zeiten, Codes, Spielstand
+npm run build        # eine einzelne Seite in dist/index.html
+npm run build:pages  # dazu Symbole, Manifest und Offline-Start
+```
+
+Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
+
+- **Zeiten für Sterne** stehen in `src/times.js`, je Strecke `[3 Sterne, 2 Sterne]` in Sekunden. Einfach ändern.
+- **Fahrgefühl:** Schwerkraft und Fahrzeuge in `src/bikes.js`, Physik in `src/sim.js`.
+- **Strecken** in `src/levels.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/times.mjs <Nummer ab 0> 400`, dann `node tools/record.mjs`. Achtung: `record.mjs` schreibt `src/times.js` neu.
+- **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
+
+Physik: [planck.js](https://github.com/piqnt/planck.js) (MIT). Schriften: Bowlby One und Barlow Semi Condensed (SIL Open Font License).

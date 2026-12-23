@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Looping</title>
+<meta name="claude:search" content="Motorradspiel in Seitenansicht: Gas und Bremse per Daumen, Lage durch Neigen des Handys. Vierzig Strecken in acht Welten wie Canyon, Dschungel, Antarktis, Höhle und Weltall, mit Loopings, Sprüngen, Sternen, Bestzeiten und Geist. Dazu eine Garage mit zehn Fahrzeugen und ein Streckeneditor. Ähnlich wie Bike Race.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d1b26">
+<!--HEAD-->
+<style>/*CSS*/</style>
+</head>
+<body data-screen="home">
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="pad" aria-hidden="true"><i data-z="back">Nach hinten</i><i data-z="front">Nach vorn</i><i data-z="brake">Bremse</i><i data-z="gas">Gas</i></div>
+
+  <section class="screen" id="home">
+    <h1>Looping</h1>
+    <p class="stars-all" id="total"></p>
+    <nav class="post">
+      <button class="sign main" id="go"><b>Fahren</b><span id="go-where"></span></button>
+      <button class="sign" id="to-tracks">Strecken</button>
+      <button class="sign" id="to-garage">Garage</button>
+      <button class="sign blue" id="to-editor">Editor</button>
+    </nav>
+    <button class="round corner" id="to-settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
+  </section>
+
+  <section class="screen solid" id="tracks">
+    <header><button class="round back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Strecken</h2><p class="stars-all" id="total2"></p></header>
+    <div class="cards" id="cards"></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section class="screen" id="garage">
+    <header><button class="round back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="bike-name"></h2></header>
+    <p id="bike-note"></p>
+    <div id="traits"></div>
+    <div id="paint"></div>
+    <div class="shelf" id="shelf"></div>
+  </section>
+
+  <section class="screen" id="editor">
+    <header><button class="round back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="map-name" maxlength="18" aria-label="Name der Strecke" autocomplete="off">
+      <button class="chip" id="map-world"></button><button class="chip" id="map-par"></button><span class="gap"></span><button class="chip" id="map-share">Teilen</button><button class="sign small main" id="map-test">Testen</button></header>
+    <div class="tools" id="tools"></div>
+    <div class="pieces" id="pieces"></div>
+  </section>
+
+  <section class="screen" id="play">
+    <button class="round" id="quit" aria-label="Beenden"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="round" id="again" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
+    <div id="clock"><b id="time">0,00</b><span id="aim"></span></div>
+    <p id="hint"></p><p id="pop"></p>
+  </section>
+
+  <section class="screen" id="result">
+    <figure id="photo"><canvas width="420" height="252"></canvas><figcaption id="strip"></figcaption></figure>
+    <div class="sum"><div id="won"></div><p id="mark"></p><b id="final"></b><p id="next-aim"></p>
+      <button class="sign main" id="next">Weiter</button><div class="two"><button class="sign" id="retry">Nochmal</button><button class="sign" id="leave">Strecken</button></div></div>
+  </section>
+
+  <div id="flash"></div>
+  <dialog id="dialog"></dialog>
+  <p id="toast" role="status"></p>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>

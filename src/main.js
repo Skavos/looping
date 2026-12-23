@@ -1,0 +1,331 @@
+import { Sim, DT } from './sim.js';
+import { View } from './view.js';
+import { drawBike, restPose } from './bikeart.js';
+import { BIKES, bikeById, COLORS, PATTERNS } from './bikes.js';
+import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar, gravityOf } from './levels.js';
+import { Track } from './track.js';
+import { TIMES } from './times.js';
+import { RUNS } from './runs.js';
+import { store, save, look, paintOf, pack, unpack, at, RATE, goodMap, goodPaint } from './store.js';
+import { input, listen, read, release, usesTilt, watchTilt, askForMotion, pressed } from './input.js';
+import * as snd from './sound.js';
+
+const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('view');
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const secs = t => (Math.floor(t * 100 + 1e-6) / 100).toFixed(2).replace('.', ',');
+const short = t => t.toFixed(1).replace('.', ',');
+const STAR = '<i class="star"></i>', stars = (n, of = 3) => Array.from({ length: of }, (_, i) => `<i class="star${i < n ? '' : ' off'}"></i>`).join('');
+const view = new View(canvas);
+let W = 0, H = 0, screenNow = 'home';
+
+// ---------- layout: always landscape; a phone held upright gets the picture turned ----------
+function layout() {
+  const w = innerWidth, h = innerHeight, turned = matchMedia('(pointer: coarse)').matches && h > w;
+  input.turned = turned; stage.classList.toggle('turned', turned);
+  W = turned ? h : w; H = turned ? w : h;
+  stage.style.width = turned ? W + 'px' : ''; stage.style.height = turned ? H + 'px' : '';
+  view.size(W, H, Math.min(devicePixelRatio || 1, 2));
+}
+const shareX = e => input.turned ? e.clientY / innerHeight : e.clientX / innerWidth;
+addEventListener('resize', layout);
+
+let toastTimer;
+const toast = (text, undo) => {
+  const t = $('toast'), hide = () => t.classList.remove('on', 'act'); t.textContent = text; t.classList.add('on'); t.classList.toggle('act', !!undo);
+  if (undo) { const b = el('button', 'chip'); b.textContent = 'Rückgängig'; b.onclick = () => { hide(); undo(); }; t.append(b); }
+  clearTimeout(toastTimer); toastTimer = setTimeout(hide, undo ? 5000 : 2400);
+};
+const sum = () => LEVELS.reduce((n, l) => n + (store.best[l.id]?.s || 0), 0);
+const open = i => i % 5 === 0 || !!store.best[LEVELS[i].id] || !!store.best[LEVELS[i - 1].id];
+
+const drawPad = () => { const p = $('pad'); p.classList.toggle('on', screenNow === 'play'); p.classList.toggle('tilt', usesTilt()); };
+const hintText = () => usesTilt() ? 'Rechts halten: Gas. Links halten: Bremse. Neigen dreht das Motorrad.' : matchMedia('(pointer: coarse)').matches ? `${input.silent && store.control === 'neigen' ? input.silent + ' ' : ''}Halte Gas. Links lehnst du dich nach hinten oder vorn.` : 'Pfeil hoch: Gas. Links und rechts: lehnen.';
+function show(name) {
+  if (name !== screenNow) $('toast').classList.remove('on', 'act'); // a message belongs to its page
+  screenNow = document.body.dataset.screen = name; release(); $('hint').textContent = '';
+  if (name !== 'play') snd.stopEngine();
+  drawPad();
+  if (name === 'home') { drawHome(); demo.start(); snd.playSong(demo.world); }
+}
+
+// ---------- start screen: a recorded ride through the worlds ----------
+const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin(a), w = d => ({ x: x + c * d - s * spec.ay, y: y + s * d + c * spec.ay, a: -x / spec.r }); return { x, y, a, rear: w(-spec.ax), front: w(spec.ax) }; };
+const demo = {
+  i: 0, t: 0, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39],
+  start() { this.i = this.list[LEVELS[Math.min(store.last, 39)].world]; this.load(); },
+  load() { this.world = LEVELS[this.i].world; this.run = unpack(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world, this.i); this.snap = true; },
+  frame(dt) {
+    this.t += dt; const end = this.run.length / RATE;
+    if (this.t > end) { this.i = this.list[(this.world + 1) % 8]; this.load(); if (screenNow === 'home') snd.playSong(this.world); }
+    const q = at(this.run, this.t), p = at(this.run, this.t + 0.1), vx = (p[0] - q[0]) * 10, vy = (p[1] - q[1]) * 10;
+    view.follow(q[0] + 2.5, q[1], vx, vy, dt, this.snap); this.snap = false;
+    view.draw({ bikes: [{ pose: poseOf(q, bikeById(store.bike)), look: look() }] }, dt);
+  },
+};
+function drawHome() {
+  $('total').innerHTML = `${STAR}${sum()} von ${LEVELS.length * 3}`;
+  const i = nextTrack(); $('go-where').textContent = `${WORLDS[LEVELS[i].world].name}: ${LEVELS[i].name}`;
+}
+const nextTrack = () => { const l = Math.min(store.last, LEVELS.length - 1); if (!store.best[LEVELS[l].id]) return l; for (let k = l + 1; k < LEVELS.length; k++) if (!store.best[LEVELS[k].id]) return k; return l; };
+
+// ---------- riding ----------
+let race = null;
+function begin(def) { // def: { track, world, id, name, par, index?, map?, from }
+  race = { def }; view.load(def.track, def.world, def.index ?? 3); show('play'); restart(true);
+  snd.playSong(def.world);
+  if (def.index != null) { store.last = def.index; save(); }
+}
+const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: l.world, id: l.id, name: l.name, par: TIMES[l.id], index: i }; };
+const mapDef = (m, from) => ({ track: buildOwn(m.pieces, m.world), world: m.world, id: 'map-' + m.id, name: m.name, par: [m.par, Math.round(m.par * 12.5) / 10], map: m, from });
+function ghostFor(def) {
+  if (store.ghost === 'aus') return null;
+  const b = store.best[def.id];
+  if (store.ghost === 'beste' && b?.run) return { run: unpack(b.run), spec: bikeById(b.bike), look: look(b.bike), k: 1 };
+  const r = RUNS[def.id]; if (!r) return b?.run ? { run: unpack(b.run), spec: bikeById(b.bike), look: look(b.bike), k: 1 } : null;
+  return { run: unpack(r[1]), spec: BIKES[0], look: { bike: 'flitzer', paint: ['#f4f1ea', '#f4f1ea', 'ohne', '#f4f1ea'] }, k: r[0] / def.par[0] }; // rides exactly the time for three stars
+}
+function restart(snap = true) {
+  const d = race.def, spec = bikeById(store.bike), sim = new Sim(d.track, spec);
+  for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
+  Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, ghost: ghostFor(d), best: store.best[d.id]?.t, prev: null });
+  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.bits = []; input.lean = 0;
+  $('time').textContent = '0,00'; $('aim').textContent = [d.par && (store.best[d.id]?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
+  $('hint').textContent = store.seen.includes('gas') ? '' : hintText();
+  snd.startEngine(spec.id);
+}
+const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
+const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front), blocks: s.blocks.map(b => body(b.body)), saws: s.seesaws.map(b => body(b.body)), debris: (s.debris || []).map(d => body(d.body)) });
+const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, a: p.a + (q.a - p.a) * k });
+const many = (p, q, k) => q.map((b, i) => p[i] ? mix(p[i], b, k) : b);
+
+function ride(dt) {
+  const { sim, spec } = race, cmd = read(dt), going = sim.state === 'run';
+  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; $('hint').textContent = ''; if (!store.seen.includes('gas')) { store.seen.push('gas'); save(); } }
+  race.left = Math.min(race.left + dt, 0.1);
+  while (race.left >= DT) {
+    race.left -= DT; race.prev = race.now; sim.step(cmd); race.now = grab(sim);
+    if (sim.state === 'run' && race.rec.length / RATE <= sim.time) race.rec.push([race.now.bike.x, race.now.bike.y, race.now.bike.a]);
+    for (const e of sim.events) happen(e);
+  }
+  const k = race.left / DT, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k) }, v = sim.bike.getLinearVelocity();
+  const crashed = sim.state === 'crashed', bikes = [];
+  if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: 0.34, ghost: true }); }
+  bikes.push({ pose, look: race.look, rider: !crashed });
+  const eye = crashed && n.debris.length ? n.debris[0] : pose;
+  view.follow(eye.x, eye.y, crashed ? 0 : v.x, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
+  view.draw({ bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, col: race.look.paint[0], suit: race.look.paint[3] })) }, dt);
+  if (going) $('time').textContent = secs(sim.time);
+  snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / 18), going ? cmd.gas : 0);
+  watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
+  if (crashed) { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; restart(true); } }
+  if (sim.state === 'done') { race.over += dt; if (race.over > 0.75 && screenNow === 'play') finish(); }
+}
+function happen(e) {
+  if (e.type === 'land') { snd.play.land(e.force); if (e.force > 2) buzz(12); }
+  else if (e.type === 'knock') snd.play.knock();
+  else if (e.type === 'boost') snd.play.boost();
+  else if (e.type === 'flip') { pop(race.sim.flips > 1 ? `Salto ${race.sim.flips}` : 'Salto'); snd.play.flip(race.sim.flips); }
+  else if (e.type === 'crash') { snd.play.crash(); buzz(60); snd.stopEngine(); race.free = false; }
+  else if (e.type === 'done') { snapshot(); snd.play.shutter(); restartAnim($('flash')); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
+}
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* no motor */ } };
+const restartAnim = e => { e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
+const pop = text => { $('pop').textContent = text; restartAnim($('pop')); };
+
+function snapshot() { // the speed camera at the finish
+  const pc = $('photo').firstElementChild, c = pc.getContext('2d'), sw = Math.min(canvas.width, canvas.height * 1.667) * 0.62, sh = sw / 1.667, S = canvas.height / view.cam.h, b = race.now.bike;
+  const x = (b.x - (view.cam.x - canvas.width / S / 2)) * S - sw * 0.45, y = canvas.height - (b.y - (view.cam.y - view.cam.h / 2)) * S - sh * 0.6;
+  c.filter = 'grayscale(1) contrast(1.15)'; c.drawImage(canvas, Math.max(0, Math.min(canvas.width - sw, x)), Math.max(0, Math.min(canvas.height - sh, y)), sw, sh, 0, 0, pc.width, pc.height); c.filter = 'none';
+  race.kmh = Math.round(race.sim.speed * 3.6);
+}
+const starsFor = (t, par) => par ? 1 + (t <= par[1] + 1e-6) + (t <= par[0] + 1e-6) : 0;
+
+function finish() {
+  const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), old = store.best[def.id], before = sum();
+  const record = !old || t < old.t;
+  if (record) store.best[def.id] = { t, s: Math.max(s, old?.s || 0), bike: race.spec.id, run: pack(race.rec) };
+  const kept = save(), got = BIKES.find(b => b.stars > before && b.stars <= sum());
+  $('final').textContent = secs(t) + ' s';
+  $('strip').innerHTML = ''; for (const x of [new Date().toLocaleDateString('de-DE'), race.kmh + ' km/h', secs(t) + ' s']) { const q = el('span'); q.textContent = x; $('strip').append(q); }
+  $('won').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="star ${i < s ? 'hit' : 'off'}" style="animation-delay:${0.35 + i * 0.28}s"></i>`).join('');
+  for (let i = 0; i < s; i++) setTimeout(() => { if (screenNow === 'result') snd.play.star(i); }, 370 + i * 280);
+  $('mark').textContent = got ? `Neu in der Garage: ${got.name}` : old && record ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
+  if (old && record) setTimeout(() => screenNow === 'result' && snd.play.record(), 500 + s * 280);
+  $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : s < 3 && def.par ? `${s + 1} Sterne bis ${short(def.par[2 - s])} s` : !record ? `Beste ${secs(old.t)} s` : '';
+  $('next').textContent = def.map ? (def.from === 'editor' ? 'Zum Editor' : 'Eigene Strecken') : def.index + 1 < LEVELS.length ? 'Weiter' : 'Strecken'; $('leave').hidden = !!def.map; $('retry').parentElement.style.gridTemplateColumns = def.map ? '1fr' : '';
+  show('result');
+}
+function leave() { const d = race?.def; snd.stopEngine(); if (d?.from === 'editor') openEditor(d.map); else openTracks(d?.map ? 8 : d ? d.world : undefined); }
+
+// ---------- track list ----------
+let world = 0;
+const line = (track, w = 100, h = 34) => { // the track as a pictogram
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const all = [...track.strips, ...track.seesaws.map(s => [{ x: s.x - s.len / 2, y: s.y }, { x: s.x + s.len / 2, y: s.y }])];
+  for (const s of all) for (const p of s) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const kx = (w - 4) / (x1 - x0), ky = Math.min(kx * 2.4, (h - 5) / Math.max(1, y1 - y0)), d = all.map(s => s.filter((_, i) => i % 3 === 0 || i === s.length - 1).map((p, i) => `${i ? 'L' : 'M'}${(2 + (p.x - x0) * kx).toFixed(1)} ${(h - 2.5 - (p.y - y0) * ky).toFixed(1)}`).join('')).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
+};
+let cardsReady = false;
+function openTracks(w = LEVELS[Math.min(store.last, 39)].world) {
+  world = w; show('tracks'); snd.playSong(Math.min(w, 7)); $('total2').innerHTML = `${STAR}${sum()}`;
+  const box = $('cards');
+  if (!cardsReady) {
+    cardsReady = true;
+    [...WORLDS, { name: 'Eigene' }].forEach((q, i) => {
+      const b = el('button', 'card', i < 8 ? '<canvas width="352" height="198"></canvas><span></span>' : `<div class="own"><svg viewBox="0 0 100 40"><path d="M4 32h30c26 0 26-28 10-28s-16 28 10 28h42M75 20v24M63 32h24"/></svg></div><span></span>`);
+      b.onclick = () => { snd.play.tap(); world = i; fillTracks(); snd.playSong(Math.min(i, 7)); }; box.append(b);
+    });
+    const paint = i => { if (i >= 8) return; const v = new View(box.children[i].firstElementChild); v.size(352, 198, 1); const k = [1, 2, 4, 2, 1, 1, 4, 3][i], n = i * 5 + k, run = unpack(RUNS[LEVELS[n].id][1]), q = at(run, [2.9, 5.2, 3.6, 5.6, 4.9, 4.6, 5.2, 4.8][i]); v.load(trackOf(n), i, n); v.follow(q[0], q[1], 8, 0, 1, true); v.draw({ bikes: [{ pose: poseOf(q, BIKES[0]), look: look() }] }, 0); setTimeout(paint, 20, i + 1); };
+    setTimeout(paint, 60, 0);
+  }
+  fillTracks();
+  box.children[world].scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+function fillTracks() {
+  [...$('cards').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === world); const n = i < 8 ? LEVELS.filter(l => l.world === i).reduce((a, l) => a + (store.best[l.id]?.s || 0), 0) : 0; b.lastElementChild.innerHTML = `<span style="padding:0"></span>${i < 8 ? `<span style="padding:0">${STAR}${n}</span>` : ''}`; b.lastElementChild.firstElementChild.textContent = i < 8 ? WORLDS[i].name : 'Eigene'; });
+  const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
+  const tile = (name, track, best, par, go, now) => {
+    const b = el('button', 'track', `<span class="n"></span>${line(track)}<small></small>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
+    b.lastElementChild.innerHTML = `<span class="row">${stars(best?.s || 0)}</span>${best ? `<b>${secs(best.t)}</b>` : par ? `Ziel ${short(par[0])}` : ''}`;
+    b.onclick = () => { snd.wake(); snd.play.tap(); go(); }; list.append(b); return b;
+  };
+  if (world < 8) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, trackOf(i), store.best[l.id], TIMES[l.id], ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); return; }
+  const plus = el('button', 'track plus', 'Neue Strecke'); plus.onclick = () => { snd.play.tap(); openEditor(); }; list.append(plus);
+  for (const m of store.maps) tile(m.name, buildOwn(m.pieces, m.world), store.best['map-' + m.id], [m.par], () => ownMenu(m));
+  const code = el('button', 'track plus', 'Code einfügen'); code.onclick = pasteCode; list.append(code);
+}
+function start(def) { goWide(); askForMotion().finally(() => { if (screenNow !== 'play') begin(def); else if (race?.def !== def) begin(def); }); }
+function goWide() { // full screen and locked, so that tilting does not turn the page
+  if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches) return;
+  try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* stays in the browser */ }
+}
+
+// ---------- garage ----------
+let part = 0, room = null;
+const flat = new Track(4).straight(60).finish(); flat.gravity = gravityOf(0);
+function openGarage() { show('garage'); room = { x: 24, w: LEVELS[Math.min(store.last, 39)].world, pick: store.bike }; view.load(flat, room.w, 9); fillGarage(); const s = $('shelf').querySelector('[aria-pressed=true]'); s?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+function fillGarage() {
+  const b = bikeById(room.pick), have = sum() >= b.stars, p = paintOf(b.id), bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${b.stars - sum()} Sterne`;
+  $('traits').innerHTML = `Tempo${bar(b.top > 17 ? 4 : b.pull > 13 ? 3 : 2)}Drehung${bar(b.spin > 9 ? 4 : b.spin < 6 ? 1 : 2)}Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`;
+  const box = $('paint'); box.hidden = !have; box.innerHTML = '<div class="tabs"></div><div></div>'; const [tabs, area] = box.children;
+  ['Lack', 'Felgen', 'Muster', 'Anzug'].forEach((n, i) => { const t = el('button', '', n); t.setAttribute('aria-pressed', i === part); t.onclick = () => { part = i; snd.play.tap(); fillGarage(); }; tabs.append(t); });
+  const choose = v => { const q = [...p]; q[part] = v; store.paint[b.id] = q; save(); snd.play.put(); fillGarage(); };
+  if (part === 2) { area.className = 'pats'; for (const [id, name] of PATTERNS) { const t = el('button', '', name); t.setAttribute('aria-pressed', p[2] === id); t.onclick = () => { if (id === 'nummer' && p[2] === id) { store.number = store.number % 99 + 1; } choose(id); }; if (id === 'nummer' && p[2] === id) t.textContent = `Nummer ${store.number}`; area.append(t); } }
+  else { area.className = 'pots'; for (const col of COLORS) { const t = el('button'); t.style.background = col; t.setAttribute('aria-label', col); t.setAttribute('aria-pressed', p[part] === col); t.onclick = () => choose(col); area.append(t); } }
+  const shelf = $('shelf'), left = shelf.scrollLeft; shelf.replaceChildren();
+  for (const q of BIKES) {
+    const ok = sum() >= q.stars, s = el('button', 'spot' + (ok ? '' : ' locked'), '<canvas width="200" height="108"></canvas><span></span>'); s.setAttribute('aria-pressed', q.id === room.pick);
+    const c = s.firstElementChild.getContext('2d'); c.setTransform(58, 0, 0, -58, 100, 102); drawBike(c, restPose(q.id), look(q.id));
+    s.lastElementChild.textContent = q.name; if (!ok) s.append(el('em', '', `${STAR}${q.stars}`));
+    s.onclick = () => { room.pick = q.id; if (ok) { store.bike = q.id; save(); } snd.play.tap(); fillGarage(); }; shelf.append(s);
+  }
+  shelf.scrollLeft = left;
+}
+function garageFrame(dt) {
+  const s = bikeById(room.pick); room.spin = (room.spin || 0) - dt * 5; view.cam.h = 4.6; view.cam.x = room.x + 0.25 + (W / H > 1.6 ? 0 : 0.4); view.cam.y = 4.72;
+  view.draw({ bikes: [{ pose: restPose(s.id, room.x, 4, room.spin), look: look(s.id) }] }, dt);
+}
+
+// ---------- editor ----------
+const ICON = { g: 'M4 22h48', h: 'M4 26h12c14 0 12-20 24-20h12', r: 'M4 6h12c14 0 12 20 24 20h12', w: 'M4 24c8 0 8-14 16-14s8 14 16 14 8-14 16-14', b: 'M4 20q3-8 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0', s: 'M4 26h10q9 0 14-9M42 24h10', l: 'M4 27h22a11 11 0 1 1 5 0h21', t: 'M4 25h48M14 10l6 5-6 5M25 10l6 5-6 5M36 10l6 5-6 5', k: 'M4 27h48M24 18h8v8h-8zM24 9h8v8h-8z', p: 'M10 22L46 12M28 17l-6 11h12z', x: 'M4 18h16M36 23h16' };
+let ed = null;
+function openEditor(m) {
+  if (!m) { m = { id: Date.now().toString(36), name: `Strecke ${store.maps.length + 1}`, world: Math.min(world, 7), pieces: [['g', 1], ['s', 1], ['l', 1]], par: 0 }; m.par = guessPar(buildOwn(m.pieces, m.world)); m.auto = true; }
+  ed = { m, sel: m.pieces.length - 1, undo: [] }; show('editor'); snd.playSong(m.world); $('map-name').value = m.name; rebuild(); center();
+}
+const keep = () => { const m = ed.m, i = store.maps.findIndex(q => q.id === m.id); if (i < 0) store.maps.unshift(m); else store.maps[i] = m; if (!save()) toast('Speichern geht in diesem Browser nicht'); };
+function change(fn) { ed.undo.push(JSON.stringify([ed.m.pieces, ed.sel])); if (ed.undo.length > 60) ed.undo.shift(); fn(ed.m.pieces); dropBest(); ed.sel = Math.max(0, Math.min(ed.m.pieces.length - 1, ed.sel)); rebuild(); keep(); }
+const dropBest = () => { const id = 'map-' + ed.m.id; if (store.best[id]) { delete store.best[id]; toast('Strecke geändert, die Bestzeit beginnt neu'); } };
+function rebuild() {
+  const m = ed.m; ed.track = buildOwn(m.pieces, m.world); if (m.auto) m.par = guessPar(ed.track); view.load(ed.track, m.world, 4);
+  $('map-world').textContent = WORLDS[m.world].name; $('map-par').textContent = `Ziel ${short(m.par)} s`;
+  const t = $('tools'), p = m.pieces[ed.sel]; t.replaceChildren(); const add = (html, label, fn, on) => { const b = el('button', 'chip', html); if (label) b.setAttribute('aria-label', label); if (on != null) b.setAttribute('aria-pressed', on); b.onclick = fn; t.append(b); return b; };
+  if (p) {
+    t.append(el('b', '', PIECES.find(q => q[0] === p[0])[1])); ['S', 'M', 'L'].forEach((n, i) => add(n, `Größe ${n}`, () => { snd.play.put(); change(ps => { ps[ed.sel] = [p[0], i]; }); }, p[1] === i));
+    add('<svg viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>', 'Nach links schieben', () => ed.sel > 0 && (change(ps => { [ps[ed.sel - 1], ps[ed.sel]] = [ps[ed.sel], ps[ed.sel - 1]]; ed.sel--; }), center()));
+    add('<svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>', 'Nach rechts schieben', () => ed.sel < m.pieces.length - 1 && (change(ps => { [ps[ed.sel + 1], ps[ed.sel]] = [ps[ed.sel], ps[ed.sel + 1]]; ed.sel++; }), center()));
+    add('<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>', 'Löschen', () => { snd.play.tap(); change(ps => ps.splice(ed.sel, 1)); center(); });
+  }
+  if (ed.undo.length) add('<svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg>', 'Rückgängig', () => { const [ps, sel] = JSON.parse(ed.undo.pop()); ed.m.pieces = ps; ed.sel = sel; rebuild(); keep(); center(); });
+}
+const center = () => { const k = ed.track.marks[ed.sel]; ed.to = k ? { x: (k.x0 + k.x1) / 2, y: (k.y0 + k.y1) / 2 } : { x: 6, y: ed.track.start.y }; };
+function editorFrame(dt) {
+  view.cam.h += (15 - view.cam.h) * Math.min(1, dt * 6); if (ed.to) { const k = Math.min(1, dt * 8); view.cam.x += (ed.to.x - view.cam.x) * k; view.cam.y += (Math.max(6, ed.to.y + 0.6) - view.cam.y) * k; }
+  const m = ed.track.marks[ed.sel], p = ed.m.pieces[ed.sel], up = p && p[0] === 'l' ? [5.2, 6.4, 8.4][p[1]] : p && p[0] === 'k' ? [2.2, 2.2, 3.4][p[1]] : 1.3;
+  view.draw({ bikes: [{ pose: restPose(store.bike, ed.track.start.x, ed.track.start.y), look: look() }], marks: m && { ...m, up } }, dt);
+}
+for (const [k, name] of PIECES) { const b = el('button', 'piece', `<svg viewBox="0 0 56 32"><path d="${ICON[k]}"/></svg>${name}`); b.onclick = () => { if (ed.m.pieces.length >= 80) { toast('Mehr als 80 Teile gehen nicht'); return; } snd.wake(); snd.play.put(); change(ps => { ps.splice(ed.sel + 1, 0, [k, 1]); ed.sel = ps.length === 1 ? 0 : ed.sel + 1; }); center(); }; $('pieces').append(b); }
+$('map-name').oninput = e => { ed.m.name = e.target.value.trim() || 'Ohne Namen'; keep(); };
+$('map-world').onclick = () => ask('Welt', d => { const box = el('div', 'foot'); box.style.justifyContent = 'flex-start'; WORLDS.forEach((w, i) => { const b = el('button', 'chip', w.name); b.setAttribute('aria-pressed', ed.m.world === i); b.onclick = () => { d.close(); ed.m.world = i; dropBest(); rebuild(); keep(); snd.playSong(i); }; box.append(b); }); d.append(box); });
+$('map-par').onclick = () => ask('Ziel für 3 Sterne', d => { const row = el('div', 'set', '<button class="chip">1 s weniger</button><button class="chip">0,1 weniger</button><b style="font-size:26px"></b><button class="chip">0,1 mehr</button><button class="chip">1 s mehr</button>'), out = row.querySelector('b'), put = v => { ed.m.par = Math.max(2, Math.round(v * 10) / 10); out.textContent = short(ed.m.par) + ' s'; const b = store.best['map-' + ed.m.id]; if (b) b.s = starsFor(b.t, [ed.m.par, ed.m.par * 1.25]); rebuild(); keep(); }; [-1, -0.1, 0.1, 1].forEach((n, i) => { row.querySelectorAll('button')[i].onclick = () => { ed.m.auto = false; put(ed.m.par + n); }; }); out.textContent = short(ed.m.par) + ' s'; const f = el('div', 'foot', '<button class="chip">Automatisch</button>'); f.firstChild.onclick = () => { ed.m.auto = true; put(guessPar(ed.track)); }; d.append(row, f); });
+$('map-share').onclick = () => share(ed.m);
+$('map-test').onclick = () => { keep(); start(mapDef(ed.m, 'editor')); };
+let drag = null;
+canvas.addEventListener('pointerdown', e => { if (screenNow === 'editor') { drag = { x: shareX(e), sx: view.cam.x, moved: false }; canvas.setPointerCapture(e.pointerId); document.activeElement?.blur?.(); } });
+canvas.addEventListener('pointermove', e => { if (!drag || screenNow !== 'editor') return; const d = shareX(e) - drag.x; if (Math.abs(d) > 0.012) { drag.moved = true; ed.to = null; } if (drag.moved) view.cam.x = Math.max(0, Math.min(ed.track.end.x + 6, drag.sx - d * view.cam.h * W / H)); });
+canvas.addEventListener('pointerup', e => { if (drag && !drag.moved && screenNow === 'editor') { const x = view.cam.x + (shareX(e) - 0.5) * view.cam.h * W / H, i = ed.track.marks.findIndex(m => x >= m.x0 && x <= m.x1); if (i >= 0) { ed.sel = i; snd.play.tap(); rebuild(); center(); } } drag = null; });
+
+// ---------- dialogs ----------
+function ask(title, fill) { const d = $('dialog'); d.replaceChildren(); const h = el('h2'); h.textContent = title; d.append(h); fill(d); if (!d.open) d.showModal ? place(d) : d.setAttribute('open', ''); return d; }
+const place = d => { input.turned ? d.show() : d.showModal(); };
+$('dialog').addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close(); } });
+const foot = (d, ...items) => { const f = el('div', 'foot'); for (const [name, fn, main] of items) { const b = el('button', main ? 'sign small main' : 'chip', ''); b.textContent = name; b.onclick = () => { snd.play.tap(); d.close(); fn?.(); }; f.append(b); } d.append(f); };
+function ownMenu(m) { ask(m.name, d => foot(d, ['Löschen', () => { const i = store.maps.indexOf(m); store.maps.splice(i, 1); save(); fillTracks(); toast('Strecke gelöscht', () => { store.maps.splice(i, 0, m); save(); if (screenNow === 'tracks') fillTracks(); }); }], ['Teilen', () => share(m)], ['Bearbeiten', () => openEditor(m)], ['Fahren', () => start(mapDef(m)), true])); }
+const share = m => copyOut(encode(m), 'Code der Strecke', 'Code kopiert');
+function pasteCode() { ask('Code einfügen', d => { const i = el('input'); i.id = 'paste-code'; i.placeholder = 'LOOP1'; i.autocomplete = 'off'; d.append(i); foot(d, ['Abbrechen'], ['Übernehmen', () => { const m = decode(i.value); if (!m) { toast('Das ist kein Streckencode'); return; } store.maps.unshift({ id: Date.now().toString(36), name: `Strecke ${store.maps.length + 1}`, ...m, par: m.par || guessPar(buildOwn(m.pieces, m.world)) }); save(); fillTracks(); }, true]); }); }
+function settings() {
+  ask('Einstellungen', d => {
+    let box = d; const row = (name, key, opts, after) => { const r = el('div', 'set', '<span></span><div></div>'); r.firstChild.textContent = name; for (const [v, t] of opts) { const b = el('button', 'chip'); b.textContent = t; b.setAttribute('aria-pressed', store[key] === v); b.onclick = () => { store[key] = v; save(); for (const q of r.lastChild.children) q.setAttribute('aria-pressed', q === b); after?.(); snd.play.tap(); }; r.lastChild.append(b); } box.append(r); };
+    row('Steuerung', 'control', [['neigen', 'Neigen'], ['knoepfe', 'Knöpfe']], askForMotion);
+    row('Neigung', 'tilt', [['sanft', 'Sanft'], ['normal', 'Normal'], ['stark', 'Stark']]);
+    row('Gegner', 'ghost', [['beste', 'Beste'], ['sterne', 'Ziel'], ['aus', 'Aus']]);
+    d.append(box = el('div', 'pair')); row('Geräusche', 'sound', [[true, 'An'], [false, 'Aus']]);
+    row('Musik', 'music', [[true, 'An'], [false, 'Aus']], () => snd.playSong(demo.world ?? 0));
+    foot(d, ['Spielstand kopieren', copyGame], ['Spielstand einfügen', pasteGame], ['Fertig', null, true]);
+  });
+}
+const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };
+// best times, stars, vehicles and own tracks; recorded rides would make the text far too long
+const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
+function pasteGame() {
+  ask('Spielstand einfügen', d => { const i = el('input'); i.id = 'paste-game'; i.autocomplete = 'off'; i.placeholder = 'LOOPING1'; d.append(i); const n = el('p'); n.style.marginTop = '8px'; n.textContent = 'Bessere Zeiten und eigene Strecken bleiben erhalten.'; d.append(n);
+    foot(d, ['Abbrechen'], ['Einfügen', () => {
+      let g; try { g = JSON.parse(i.value.trim().replace(/^LOOPING1/, '')); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
+      for (const [k, b] of Object.entries(g.best)) { const o = store.best[k]; if (b?.t > 0 && (!o || b.t < o.t)) store.best[k] = { t: b.t, s: Math.min(3, Math.max(b.s | 0, o?.s || 0)), bike: bikeById(b.bike).id }; else if (o) o.s = Math.min(3, Math.max(o.s, b?.s | 0)); }
+      for (const m of g.maps) if (goodMap(m) && !store.maps.some(q => q.id === m.id)) store.maps.push({ id: String(m.id), name: String(m.name).slice(0, 18), world: m.world, pieces: m.pieces, par: m.par, auto: m.auto === true });
+      for (const [k, q] of Object.entries(g.paint || {})) if (!store.paint[k] && goodPaint(q)) store.paint[k] = q;
+      save(); drawHome(); toast('Spielstand übernommen');
+    }, true]); });
+}
+
+// ---------- wiring ----------
+$('go').onclick = () => start(trackDef(nextTrack()));
+$('to-tracks').onclick = () => { snd.play.tap(); openTracks(); };
+$('to-garage').onclick = () => { snd.play.tap(); openGarage(); };
+$('to-editor').onclick = () => { snd.play.tap(); if (store.maps.length) openTracks(8); else openEditor(); };
+$('to-settings').onclick = () => { snd.play.tap(); settings(); };
+for (const b of document.querySelectorAll('.back')) b.onclick = () => { snd.play.tap(); stepBack(); };
+$('quit').onclick = leave; $('leave').onclick = leave; $('again').onclick = () => restart(true);
+$('retry').onclick = () => { show('play'); restart(true); };
+$('next').onclick = () => { const d = race.def; snd.play.tap(); if (d.map) leave(); else if (d.index + 1 < LEVELS.length) begin(trackDef(d.index + 1)); else leave(); };
+addEventListener('pointerdown', () => { snd.wake(); if (screenNow === 'home') snd.playSong(demo.world); }, { capture: true });
+addEventListener('keydown', e => { snd.wake(); if ($('dialog').open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (screenNow === 'play') { if (e.code === 'KeyR') restart(true); if (e.code === 'Escape') leave(); } else if (screenNow === 'result' && e.code === 'Enter') { e.preventDefault(); $('next').click(); } });
+const stepBack = () => { if ($('dialog').open) $('dialog').close(); else if (screenNow === 'play' || screenNow === 'result') leave(); else if (screenNow === 'editor') { keep(); openTracks(8); } else if (screenNow !== 'home') show('home'); };
+if (!window.claude) { history.replaceState(0, ''); history.pushState(1, ''); addEventListener('popstate', () => { if (screenNow === 'home' && !$('dialog').open) { history.back(); return; } stepBack(); history.pushState(1, ''); }); }
+navigator.storage?.persist?.().catch(() => {});
+listen(canvas, shareX);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (screenNow === 'play' && race?.sim.state === 'run') { restart(true); } } });
+
+let last = performance.now(), wasTilt = false;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (screenNow === 'play' || screenNow === 'result') { if (race) ride(dt); }
+  else if (screenNow === 'garage') garageFrame(dt); else if (screenNow === 'editor') editorFrame(dt); else if (screenNow === 'home') demo.frame(dt);
+  if (usesTilt() !== wasTilt) { wasTilt = usesTilt(); drawPad(); if (screenNow === 'play' && race?.sim.state === 'ready') $('hint').textContent = hintText(); }
+}
+layout(); show('home'); requestAnimationFrame(frame);
+document.fonts?.ready.then(() => { if (screenNow === 'home') demo.load(); });
+if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__looping = { get race() { return race; }, begin: i => begin(trackDef(i)), input, store, view };

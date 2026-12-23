@@ -1,0 +1,20 @@
+{
+  "name": "looping",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motorradspiel mit Neigen für das Handy",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build.mjs",
+    "build:pages": "node tools/build.mjs --pages"
+  },
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/bowlby-one": "^5.3.1",
+    "planck": "^1.4.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

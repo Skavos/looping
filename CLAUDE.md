@@ -1,0 +1,27 @@
+# CLAUDE.md – Looping
+
+Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. Oberfläche deutsch, Code und Kommentare englisch, Commits deutsch. Bedienung und Befehle: `README.md`.
+
+## Vor jeder Änderung: lohnt sie sich?
+Gilt für jede Änderung an der App, auch wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist. Vor dem Bauen prüfen:
+1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
+2. **Risiko:** Was könnte dabei kaputtgehen (Daten, Bedienung, Offline, Updates)?
+3. **Aufwand:** Lohnt sie sich, obwohl die App dadurch komplexer wird? Geht es einfacher oder ganz ohne?
+
+Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
+
+## Mit dem Nutzer abgestimmt
+- **Mechanik wie Bike Race**, nicht wie Hill Climb Racing. Das Fahrgefühl (Flugzeit, Schwerkraft, Drehung) geht vor allem anderen.
+- **Steuerung:** Neigen, links Bremse, rechts Gas. Knöpfe zum Lehnen nur, wenn der Sensor schweigt oder in den Einstellungen gewählt.
+- **Die Strecke ist eine Linie**, nie eine gefüllte Fläche. Sonst passen die Geist-Fahrzeuge nicht, die nur mit den Rädern aufliegen.
+- **Fahrzeuge:** Super = schneller, dreht schneller, Geist. Akrobat = dreht schneller. Geist = nur Geist. Ninja = dreht schneller und Geist. Kein Zombie.
+- **Ruhig beim Fahren:** Nur die Räder drehen sich. Animationen nur in der Oberfläche, wenn man etwas geschafft hat.
+- Das Spiel steht im Vordergrund: wenig Text, alltägliche Wörter, Gleiches sieht gleich aus. Eine gelbe Hauptaktion pro Seite.
+- Wörter: Ziel = Zeit für 3 Sterne, Beste = eigene Bestzeit, Gegner = Geist auf der Strecke.
+
+## Technik
+- Reines JavaScript, planck.js, Canvas, esbuild. Keine weiteren Abhängigkeiten ohne Grund.
+- Physik läuft fest mit 120 Schritten je Sekunde, unabhängig vom Bild.
+- `localStorage`-Schlüssel `looping` und die Codes `LOOP1` und `LOOPING1` nie ändern. Alle Apps unter `skavos.github.io` teilen sich Speicher und Cache: nur Eigenes anfassen.
+- `id` der Strecken nie ändern, daran hängen die Bestzeiten.
+- Vor jedem Commit: `npm test`, `npm run build:pages`. Nach Änderungen an Strecken oder Physik auch `tools/check.mjs`.
