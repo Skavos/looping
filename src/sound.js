@@ -31,6 +31,7 @@ export const play = {
   knock() { if (on()) { const f = 700 + Math.random() * 500; tone(f, 0.06, { vol: 0.13, to: f * 0.7 }); } },
   crash() { if (!on()) return; hiss(0.4, 1800, 0.5, { to: 200, q: 0.6 }); tone(220, 0.35, { type: 'square', vol: 0.14, to: 45 }); tone(900, 0.09, { vol: 0.14, wait: 0.12, to: 500 }); tone(740, 0.08, { vol: 0.1, wait: 0.27, to: 420 }); },
   boost() { if (on()) { hiss(0.5, 500, 0.35, { to: 3800, q: 1.4 }); tone(180, 0.45, { type: 'sawtooth', vol: 0.09, to: 720 }); } },
+  spring() { if (on()) { tone(150, 0.32, { type: 'triangle', vol: 0.3, to: 620 }); tone(300, 0.2, { type: 'sine', vol: 0.1, to: 900, wait: 0.03 }); } },
   flip(n) { if (on()) { tone(520 + n * 60, 0.1, { vol: 0.16 }); tone(780 + n * 60, 0.16, { vol: 0.16, wait: 0.07 }); } },
   shutter() { if (on()) { hiss(0.05, 5000, 0.4); hiss(0.05, 3500, 0.3, { wait: 0.09 }); } },
   star(i) { if (on()) { const f = [523, 659, 784][i]; tone(f, 0.4, { vol: 0.24 }); tone(f * 2, 0.5, { type: 'sine', vol: 0.12, wait: 0.02 }); } },
@@ -39,7 +40,7 @@ export const play = {
   put() { if (on()) { tone(300, 0.05, { vol: 0.14, to: 190 }); hiss(0.03, 2500, 0.15); } },
 };
 
-const VOICE = { flitzer: [58, 'sawtooth'], retro: [40, 'square'], akrobat: [84, 'sawtooth'], geist: [120, 'sine'], krebs: [52, 'square'], blitz: [66, 'sawtooth'], libelle: [104, 'triangle'], brocken: [32, 'sawtooth'], ninja: [74, 'sawtooth'], super: [70, 'sawtooth'] };
+const VOICE = { flitzer: [58, 'sawtooth'], retro: [40, 'square'], akrobat: [84, 'sawtooth'], geist: [120, 'sine'], krebs: [52, 'square'], blitz: [66, 'sawtooth'], libelle: [104, 'triangle'], brocken: [32, 'sawtooth'], ninja: [74, 'sawtooth'], super: [70, 'sawtooth'], roller: [92, 'square'], buggy: [38, 'sawtooth'], bmx: [150, 'sine'], chopper: [30, 'square'], frosch: [62, 'square'], magnet: [88, 'triangle'], rakete: [80, 'sawtooth'] };
 export function startEngine(id) {
   stopEngine(); if (!on()) return;
   const [f, type] = VOICE[id], a = ac.createOscillator(), b = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
@@ -63,6 +64,10 @@ const SONGS = [
   { bpm: 120, root: 262, type: 'triangle', chords: [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 21], [5, 9, 12, 17]], pick: '0.12.1.30.12.3..' },
   { bpm: 116, root: 233, type: 'square', chords: [[0, 4, 7, 9], [2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 12]], pick: '0..1.2..3..1.2..' },
   { bpm: 80, root: 165, type: 'sine', chords: [[0, 3, 7, 14], [-4, 3, 8, 12], [3, 7, 10, 15], [-2, 5, 10, 14]], pick: '0..1..2..3..2.1.' },
+  { bpm: 108, root: 185, type: 'sawtooth', chords: [[0, 3, 7, 10], [-4, 0, 3, 7], [3, 7, 10, 14], [-2, 2, 5, 9]], pick: '0.1.2.1.3.1.2.1.' },
+  { bpm: 126, root: 233, type: 'triangle', chords: [[0, 4, 7, 12], [0, 4, 7, 12], [7, 11, 14, 17], [0, 4, 7, 16]], pick: '0.3.2.3.1.3.2.3.' },
+  { bpm: 78, root: 208, type: 'sine', chords: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]], pick: '0..1..2...3..1..' },
+  { bpm: 100, root: 247, type: 'triangle', chords: [[0, 4, 7, 14], [5, 9, 12, 19], [-3, 0, 4, 12], [7, 11, 14, 16]], pick: '0..2.3..1..3.2..' },
 ];
 export function playSong(world) {
   if (!ac || !store.music) { stopSong(); return; } if (song === SONGS[world] && timer) return;

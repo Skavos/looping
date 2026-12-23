@@ -20,8 +20,8 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Was es gibt
 
-- 40 Strecken in acht Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
-- 10 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, frei lackierbar
+- 60 Strecken in zwölf Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
+- 17 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
 - Editor für eigene Strecken, Teilen per Code
 - Spielstand nur auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
 
@@ -38,6 +38,7 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 
 - **Zeiten für Sterne** stehen in `src/times.js`, je Strecke `[3 Sterne, 2 Sterne]` in Sekunden. Einfach ändern.
 - **Fahrgefühl:** Schwerkraft und Fahrzeuge in `src/bikes.js`, Physik in `src/sim.js`.
+- **Designs** in `src/designs.js`, Welten in `src/regions.js`, `src/places.js` und `src/themes.js`.
 - **Strecken** in `src/levels.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/times.mjs <Nummer ab 0> 400`, dann `node tools/record.mjs`. Achtung: `record.mjs` schreibt `src/times.js` neu.
 - **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
 

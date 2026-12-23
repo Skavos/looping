@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Sim } from '../src/sim.js';
-import { BIKES } from '../src/bikes.js';
-import { LEVELS, PIECES, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
+import { BIKES, bikeById } from '../src/bikes.js';
+import { DESIGNS } from '../src/designs.js';
+import { Track } from '../src/track.js';
+import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
 import { ride } from '../tools/bot.mjs';
@@ -31,20 +33,55 @@ test('the first track forgives beginners: holding gas is enough', () => {
 test('a stuck bike counts as a crash and never hangs forever', () => {
   let r = 5; const rnd = n => (r = (r * 16807) % 2147483647) % n;
   for (let n = 0; n < 60; n++) {
-    const pieces = Array.from({ length: 1 + rnd(12) }, () => [PIECES[rnd(PIECES.length)][0], rnd(3)]), s = new Sim(buildOwn(pieces, rnd(8)), BIKES[rnd(BIKES.length)]); s.state = 'run';
+    const pieces = Array.from({ length: 1 + rnd(12) }, () => [PIECES[rnd(PIECES.length)][0], rnd(3)]), s = new Sim(buildOwn(pieces, rnd(WORLDS.length)), BIKES[rnd(BIKES.length)]); s.state = 'run';
     let still = 0; while (s.state === 'run' && s.time < 40) { s.step({ gas: 1, brake: 0, lean: 0 }); still = s.speed < 0.05 && s.grounded ? still + 1 : 0; assert.ok(still < 500, pieces.join(' ')); }
   }
 });
 
 test('own tracks survive the way through their code', () => {
   for (const [k] of PIECES) for (const size of [0, 1, 2]) { const m = { world: 3, pieces: [['g', 1], [k, size]], par: 12.3 }, d = decode(encode(m)); assert.deepEqual([d.world, d.pieces, d.par], [m.world, m.pieces, m.par]); assert.ok(guessPar(buildOwn(m.pieces, 3)) > 0); }
-  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-9-g1-10']) assert.ok(!decode(bad), bad);
+  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-12-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
 });
 
 test('damaged saved data is dropped piece by piece, good data stays', async () => {
-  const box = { looping: JSON.stringify({ best: { canyon1: { t: 12, s: 3, bike: 'flitzer' }, canyon2: { t: 'x' } }, maps: [{ id: 'a' }, { id: 'b', name: 'Meine', world: 1, pieces: [['g', 1]], par: 5 }], bike: 'weg', last: 999, paint: [] }) };
+  const box = { looping: JSON.stringify({ best: { canyon1: { t: 12, s: 3, bike: 'flitzer' }, canyon2: { t: 'x' } }, maps: [{ id: 'a' }, { id: 'b', name: 'Meine', world: 1, pieces: [['g', 1]], par: 5 }], bike: 'weg', last: 999, design: { flitzer: 'hai', retro: 'weg', weg: 'hai' } }) };
   globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
   const { store, save } = await import('../src/store.js');
-  assert.deepEqual(Object.keys(store.best), ['canyon1']); assert.deepEqual(store.maps.map(m => m.id), ['b']); assert.equal(store.bike, 'flitzer'); assert.equal(store.last, 0);
+  assert.deepEqual(Object.keys(store.best), ['canyon1']); assert.deepEqual(store.design, { flitzer: 'hai' }); assert.deepEqual(store.maps.map(m => m.id), ['b']); assert.equal(store.bike, 'flitzer'); assert.equal(store.last, 0);
   assert.ok(save()); assert.equal(JSON.parse(box.looping).best.canyon1.t, 12);
+});
+
+const flat = () => { const t = new Track(6).straight(80).finish(); t.gravity = 10.6; return t; };
+const settled = (track, id) => { const s = new Sim(track, bikeById(id)); for (let i = 0; i < 60; i++) s.step({ gas: 0, brake: 0, lean: 0 }); s.state = 'run'; return s; };
+const run = (s, seconds, cmd, each) => { for (let i = 0; i < seconds * 120 && s.state === 'run'; i++) { s.step(cmd); each?.(s); } return s; };
+const upside = (s, height) => { const V = s.bike.getPosition().constructor, p = s.bike.getPosition(); for (const b of [s.rear, s.front]) { const q = b.getPosition(); b.setTransform(new V(2 * p.x - q.x, 2 * p.y - q.y + height), 0); } s.bike.setTransform(new V(p.x, p.y + height), Math.PI); };
+
+test('every vehicle has four designs with names of their own', () => {
+  assert.deepEqual(Object.keys(DESIGNS).sort(), BIKES.map(b => b.id).sort());
+  for (const [k, all] of Object.entries(DESIGNS)) { assert.equal(all.length, 4, k); assert.equal(new Set(all.map(d => d.id)).size, 4, k); }
+});
+
+test('the cage: landing on the roof is a crash for others, the buggy gets back on its wheels', () => {
+  for (const [id, end] of [['flitzer', 'crashed'], ['buggy', 'run']]) { const s = settled(flat(), id); upside(s, 1.6); run(s, 1, { gas: 0, brake: 0, lean: 0 }); assert.equal(s.state, end, id); if (id === 'buggy') { run(s, 1.5, { gas: 0, brake: 0, lean: 1 }, q => { if (Math.cos(q.bike.getAngle()) > 0.8) q.up = true; }); assert.ok(s.up, 'stands again'); } }
+  const s = settled(flat(), 'buggy'); upside(s, 1.6); run(s, 6, { gas: 0, brake: 0, lean: 0 }); assert.equal(s.state, 'crashed', 'does not lie there forever');
+});
+
+test('the magnet passes a loop that is too slow for others', () => {
+  for (const [id, end] of [['flitzer', false], ['magnet', true]]) { const t = new Track(6).straight(14).loop(3).straight(30).finish(); t.gravity = 10.6; const s = settled(t, id); let past = false; for (let i = 0; i < 1500 && s.state === 'run'; i++) { s.step({ gas: s.speed < 4 ? 1 : 0, brake: 0, lean: 0 }); past ||= s.bike.getPosition().x > t.loops[0].cx + 5; } assert.equal(past, end, id); }
+});
+
+test('the magnet lets go at the end of the line and jumps as far as others', () => {
+  const far = ['flitzer', 'magnet'].map(id => { const t = new Track(9).straight(24).kick(22, 8).gap(40).straight(5).finish(); t.gravity = 10.6; const s = settled(t, id); run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { if (q.bike.getPosition().y > 8) q.x = q.bike.getPosition().x; }); return s.x; });
+  assert.ok(Math.abs(far[0] - far[1]) < 0.25, far.map(x => x.toFixed(1)).join(' '));
+});
+
+test('the frog jumps once per press and only from the ground', () => {
+  const s = settled(flat(), 'frosch'), y0 = s.bike.getPosition().y; let top = 0, jumps = 0; run(s, 3, { gas: 1, brake: 0, lean: 0, hop: true }, q => { top = Math.max(top, q.bike.getPosition().y - y0); jumps += q.events.filter(e => e.type === 'spring').length; });
+  assert.equal(jumps, 1); assert.ok(top > 1.5 && top < 2.6, `${top.toFixed(2)} m`); assert.equal(s.state, 'run');
+  const f = settled(flat(), 'flitzer'); run(f, 1, { gas: 0, brake: 0, lean: 0, hop: true }, q => assert.ok(!q.events.length, 'others do not jump'));
+});
+
+test('the trampoline throws every vehicle up, the rocket flies further than the first vehicle', () => {
+  const far = {}; for (const b of BIKES) { const t = new Track(6).straight(12).spring(9.5).straight(90).finish(); t.gravity = 10.6; const s = settled(t, b.id); let top = 0, x0 = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition(); if (!x0 && q.events.some(e => e.type === 'spring')) x0 = p.x; if (x0 && !far[b.id] && q.air > 0.2) q.fly = true; if (q.fly && q.grounded && !far[b.id]) far[b.id] = p.x - x0; top = Math.max(top, p.y - 6); }); assert.ok(top > 3.6 && top < 7.5, `${b.id} ${top.toFixed(1)} m`); }
+  assert.ok(far.rakete > far.flitzer + 3, JSON.stringify(far));
 });

@@ -14,7 +14,8 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 - **Mechanik wie Bike Race**, nicht wie Hill Climb Racing. Das Fahrgefühl (Flugzeit, Schwerkraft, Drehung) geht vor allem anderen.
 - **Steuerung:** Neigen, links Bremse, rechts Gas. Knöpfe zum Lehnen nur, wenn der Sensor schweigt oder in den Einstellungen gewählt.
 - **Die Strecke ist eine Linie**, nie eine gefüllte Fläche. Sonst passen die Geist-Fahrzeuge nicht, die nur mit den Rädern aufliegen.
-- **Fahrzeuge:** Super = schneller, dreht schneller, Geist. Akrobat = dreht schneller. Geist = nur Geist. Ninja = dreht schneller und Geist. Kein Zombie.
+- **Fahrzeuge:** Super = schneller, dreht schneller, Geist. Akrobat = dreht schneller. Geist = nur Geist. Ninja = dreht schneller und Geist. Kein Zombie. Die übrigen haben je eine eigene Fähigkeit, die in einem Satz in der Garage steht (`note`) und bei der ersten Fahrt einmal als Hinweis kommt.
+- **Designs statt Farbkasten:** Jedes Fahrzeug hat vier fertige, passende Designs zum Antippen (`designs.js`). Keine Wahl von Lack, Felgen oder Mustern.
 - **Ruhig beim Fahren:** Nur die Räder drehen sich. Animationen nur in der Oberfläche, wenn man etwas geschafft hat.
 - Das Spiel steht im Vordergrund: wenig Text, alltägliche Wörter, Gleiches sieht gleich aus. Eine gelbe Hauptaktion pro Seite.
 - Wörter: Ziel = Zeit für 3 Sterne, Beste = eigene Bestzeit, Gegner = Geist auf der Strecke.
@@ -25,5 +26,5 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 - **Flüssig auf dem Handy:** Beim Fahren werden nur fertige Bilder kopiert (`stamp` in `bikeart.js`, `ready` in `view.js`) und wenige Linien gezogen, rund 25 Zeichenbefehle je Bild. Neues immer vorab malen. Ist das Handy zu langsam, wird das Bild zwischen zwei Fahrten gröber (`ease`).
 - **Neigen:** Gezählt wird der Winkel, um den man das Handy wie ein Lenkrad dreht, egal wie schräg man es hält (`input.js`). Volle Lage bei 32, 42 oder 54 Grad (Stark, Normal, Sanft); auf Wunsch ruhig, 22 Grad war zu empfindlich.
 - `localStorage`-Schlüssel `looping` und die Codes `LOOP1` und `LOOPING1` nie ändern. Alle Apps unter `skavos.github.io` teilen sich Speicher und Cache: nur Eigenes anfassen.
-- `id` der Strecken nie ändern, daran hängen die Bestzeiten.
+- `id` der Strecken nie ändern, daran hängen die Bestzeiten. Neue Welten nur hinten anfügen, eigene Strecken merken sich die Nummer der Welt. Auch Form und Höhe fertiger Strecken bleiben, sonst passen aufgezeichnete Fahrten nicht mehr.
 - Vor jedem Commit: `npm test`, `npm run build:pages`. Nach Änderungen an Strecken oder Physik auch `tools/check.mjs`.

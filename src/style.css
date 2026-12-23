@@ -60,10 +60,7 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 #garage header,#bike-note,#traits{width:max-content;max-width:46%}#garage h2,#bike-note{color:#fff;text-shadow:0 1px 0 var(--ink),0 0 5px var(--ink)}#garage h2{font-size:30px}
 #bike-note{font-weight:600;margin-top:6px}#traits{display:grid;grid-template-columns:auto auto;gap:4px 9px;align-items:center;margin-top:9px;background:var(--ink);color:#fff;border-radius:8px;padding:8px 12px;font-weight:600;font-size:16px}
 .bar{display:flex;gap:3px}.bar i{width:16px;height:8px;background:rgba(255,255,255,.24)}.bar i.on{background:var(--yellow)}
-#paint{position:absolute;right:var(--r);top:var(--t);background:#fff;border-radius:9px;padding:10px 12px;width:236px;display:grid;gap:7px}
-#paint .tabs{display:flex;gap:4px}#paint .tabs button{flex:1;border:0;background:#e8eaee;border-radius:6px;min-height:38px;padding:0 4px;font-weight:600;font-size:16px}#paint .tabs [aria-pressed=true]{background:var(--ink);color:#fff}
-.pots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.pots button{aspect-ratio:1;border:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(29,27,38,.28)}.pots [aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
-.pats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pats button{border:0;border-radius:6px;background:#e8eaee;min-height:42px;font-weight:600}.pats [aria-pressed=true]{background:var(--ink);color:#fff}
+#designs{position:absolute;right:var(--r);top:var(--t);display:grid;grid-template-columns:1fr 1fr;gap:7px}#designs button{border:0;background:#fff;border-radius:9px;padding:3px 5px 5px;display:block}#designs canvas{display:block;width:clamp(78px,24vh,102px);height:auto}#designs [aria-pressed=true]{background:var(--yellow)}
 .shelf{position:absolute;left:0;right:0;bottom:0;margin:0;padding-bottom:var(--b)}
 .spot{flex:none;width:112px;border:0;background:#fff;border-radius:9px;padding:4px 6px 7px;font-weight:700;display:flex;flex-direction:column;align-items:center}.spot canvas{width:100px;height:54px}
 .spot[aria-pressed=true]{background:var(--yellow)}.spot.locked{background:var(--ink);color:#fff}.spot.locked canvas{filter:brightness(0) invert(.42)}.spot{position:relative}.spot em{position:absolute;left:8px;top:6px;font-style:normal;font-size:16px;display:flex;gap:3px;align-items:center}

@@ -2,7 +2,7 @@
 import { store } from './store.js';
 
 const RANGE = { sanft: 54, normal: 42, stark: 32 }; // degrees for full lean
-export const input = { gas: 0, brake: 0, lean: 0, tiltSeen: false, silent: '', turned: false };
+export const input = { gas: 0, brake: 0, lean: 0, hop: false, tiltSeen: false, silent: '', turned: false };
 const touch = () => matchMedia('(pointer: coarse)').matches;
 const keys = new Set(), touches = new Map();
 let seen = 0, angle = 0, rate = 0;
@@ -57,8 +57,9 @@ addEventListener('blur', () => { keys.clear(); touches.clear(); });
 
 export const pressed = z => keys.has(z) || [...touches.values()].includes(z);
 export const release = () => { touches.clear(); keys.clear(); input.lean = 0; };
-export function read(dt) {
-  input.brake = pressed('brake') ? 1 : 0; input.gas = pressed('gas') && !input.brake ? 1 : 0;
+export function read(dt, spec) {
+  input.hop = !!spec?.hop && pressed('gas') && pressed('brake'); // both thumbs
+  input.brake = pressed('brake') && !input.hop ? 1 : 0; input.gas = pressed('gas') && !input.brake ? 1 : 0;
   const side = (pressed('front') ? 1 : 0) - (pressed('back') ? 1 : 0);
   if (side || !usesTilt()) input.lean += Math.max(-dt * 9, Math.min(dt * 9, side - input.lean));
   else { const tilt = tiltNow(), d = Math.abs(tilt) < 0.8 ? 0 : tilt - Math.sign(tilt) * 0.8; input.lean = Math.max(-1, Math.min(1, d / RANGE[store.tilt])); }

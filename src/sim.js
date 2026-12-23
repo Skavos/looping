@@ -7,6 +7,8 @@ const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64
 const v = (x, y) => new Vec2(x, y);
 const clamp = x => Math.max(-1, Math.min(1, x));
 
+const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
+
 export class Sim {
   constructor(track, spec) {
     this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
@@ -70,8 +72,8 @@ export class Sim {
     const opt = { filterCategoryBits: BIKE, filterMaskBits: this.maskFor('wheel', true) };
     const shell = { filterCategoryBits: BIKE, filterMaskBits: this.maskFor('frame', true) };
     this.bike = w.createDynamicBody({ position: p, allowSleep: false, bullet: true, angularDamping: 0.1 });
-    this.bike.createFixture(new Polygon([v(-0.5, -0.12), v(0.25, -0.2), v(0.55, 0.1), v(0.4, 0.32), v(-0.5, 0.24)]), { density: 1.9, friction: 0.25, userData: 'frame', ...shell });
-    this.head = this.bike.createFixture(new Circle(v(0.02, 0.93), 0.19), { density: 0.05, userData: 'head', filterCategoryBits: BIKE, filterMaskBits: this.maskFor('head', true) });
+    this.bike.createFixture(new Polygon((this.spec.hull || HULL).map(p => v(...p))), { density: this.spec.hull ? 1 : 1.9, friction: this.spec.cage ? 0.05 : 0.25, userData: 'frame', ...shell });
+    this.head = this.bike.createFixture(new Circle(v(...this.spec.head), this.spec.cage ? 0.05 : 0.19), { density: 0.05, userData: 'head', filterCategoryBits: BIKE, filterMaskBits: this.maskFor('head', true) });
     const wheel = x => {
       const b = w.createDynamicBody({ position: v(p.x + x, p.y + ay), allowSleep: false, bullet: true });
       b.createFixture(new Circle(r), { density: 0.55 * (0.34 / r) ** 2, friction: grip, restitution: 0.05, userData: 'wheel', ...opt });
@@ -99,7 +101,7 @@ export class Sim {
       this.grounds.set(body, (this.grounds.get(body) || 0) + d);
     }
     if (d < 0 || this.state !== 'run') return;
-    if (pair('head', 'track')) this.crash('head');
+    if (pair('head', 'track') && !this.spec.cage) this.crash('head');
     else if (a === 'floor' || b === 'floor') {
       const o = a === 'floor' ? b : a;
       if (o === 'wheel' || o === 'frame' || o === 'head') this.crash('floor');
@@ -151,7 +153,7 @@ export class Sim {
     }
   }
 
-  drive({ gas, brake, lean }) {
+  drive({ gas, brake, lean, hop }) {
     const { r, pull, spin, twist } = this.spec;
     const g = this.grounded, spinR = -this.rear.getAngularVelocity(), top = this.spec.top / r;
     const m = this.mass;
@@ -171,12 +173,24 @@ export class Sim {
       const d = (on ? -lean * spin : 0) - omega, easing = Math.sign(d) !== Math.sign(omega) && Math.abs(omega) > 0.2;
       this.bike.applyTorque(clamp(d / 1.4) * I * twist * (easing ? 0.7 : 1), true);
     }
+    if (this.spec.hop) { // one jump per press and landing
+      if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
+      if (!hop) this.jumped = false;
+    }
+    if (this.spec.magnet) for (const b of [this.rear, this.front]) for (let e = b.getContactList(); e; e = e.next) {
+      const q = e.contact, w = q.isTouching() && q.getWorldManifold(null); if (!w || (q.getFixtureA().getUserData() !== 'track' && q.getFixtureB().getUserData() !== 'track')) continue;
+      const p = b.getPosition(), x = w.points[0].x - p.x, y = w.points[0].y - p.y, l = Math.hypot(x, y) || 1, f = m * this.g * this.spec.magnet / 2;
+      if (this.track.strips.some(s => [s[0], s[s.length - 1]].some(e => Math.hypot(e.x - w.points[0].x, e.y - w.points[0].y) < 0.1))) break; // lets go at the end of the line, or it would pull the wheel around it
+      b.applyForceToCenter(v(x / l * f, y / l * f), true); break;
+    }
+    if (this.spec.thrust && !g && gas && this.speed < 21) { const n = this.bike.getWorldVector(v(1, 0)); this.bike.applyForceToCenter(v(n.x * m * this.spec.thrust, n.y * m * this.spec.thrust), true); }
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
     // the engine alone should lift the nose a little, not flip the bike
     if (gas && g & 1) this.bike.applyTorque(-m * pull * r * 0.45 * gas, true);
 
     if (g && this.state === 'run') {
       const p = this.bike.getPosition();
+      for (const q of this.track.springs) if (p.x > q.x0 && p.x < q.x1 && p.y > q.y - 0.2 && p.y < q.y + 2 && !(this.sprung > this.time)) { this.sprung = this.time + 0.4; this.throwUp(v(0, 1), q.power); this.events.push({ type: 'spring' }); }
       for (const b of this.track.boosts) if (p.x > b.x0 && p.x < b.x1 && Math.abs(p.y - (b.y0 + b.y1) / 2) < 2 + Math.abs(b.y1 - b.y0) / 2) {
         const f = m * 26, vel = this.speed;
         if (vel < 21) this.bike.applyForceToCenter(v(Math.cos(b.a) * f, Math.sin(b.a) * f), true);
@@ -187,9 +201,9 @@ export class Sim {
 
   // a bike caught on the end of the line, one wheel above and one below, never gets free again
   checkHung({ gas }) {
-    if (this.speed > 0.3 || !this.grounded) { this.hung = this.still = 0; return; }
-    this.hung = this.above(this.rear) * this.above(this.front) < 0 ? (this.hung || 0) + DT : 0;
-    this.still = gas ? (this.still || 0) + DT : 0;
+    if (this.speed > 0.3) { this.hung = this.still = 0; return; }
+    this.hung = this.grounded && this.above(this.rear) * this.above(this.front) < 0 ? (this.hung || 0) + DT : 0;
+    this.still = gas || !this.grounded ? (this.still || 0) + DT : 0; // also lying on the roof
     if (this.hung > 0.4 || this.still > 3) this.crash('hung');
   }
   above(wheel) { // 1: rests on the line, -1: hangs below it, 0: touches nothing
@@ -199,6 +213,12 @@ export class Sim {
       if (m && (a.getUserData() === 'track' || b.getUserData() === 'track')) n += wheel.getPosition().y > m.points[0].y ? 1 : -1;
     }
     return Math.sign(n);
+  }
+
+  // sets the speed along n; add: on top of what is there
+  throwUp(n, speed, add) {
+    const u = this.bike.getLinearVelocity(), d = speed - (add ? Math.min(0, u.x * n.x + u.y * n.y) : u.x * n.x + u.y * n.y);
+    for (const b of this.bodies) { const q = b.getLinearVelocity(); b.setLinearVelocity(v(q.x + n.x * d, q.y + n.y * d)); }
   }
 
   countFlips() {
@@ -220,7 +240,7 @@ export class Sim {
       b.setAngularVelocity(omega + 5);
       return { body: b, k };
     };
-    this.debris = [mk(0.02, 0.93, new Circle(0.2), 'helmet'), mk(-0.12, 0.52, new Box(0.14, 0.26), 'torso')];
+    this.debris = [mk(...this.spec.head, new Circle(0.2), 'helmet'), mk(this.spec.head[0] - 0.14, this.spec.head[1] - 0.41, new Box(0.14, 0.26), 'torso')];
     this.bike.destroyFixture(this.head);
   }
 }

@@ -7,7 +7,7 @@ const RAD = Math.PI / 180;
 export class Track {
   constructor(height = 3) {
     this.x = 0; this.y = height; this.a = 0;
-    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = [];
+    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = [];
     this.cur = null;
     this.start = { x: 3, y: height };
     this.straight(6);
@@ -85,6 +85,12 @@ export class Track {
     const x0 = this.x, y0 = this.y;
     this.straight(len);
     this.boosts.push({ x0, y0, x1: this.x, y1: this.y, a: this.a });
+    return this;
+  }
+  // a trampoline: throws the bike straight up, the speed forward stays
+  spring(power = 10, len = 2.4) {
+    const x0 = this.x; this.straight(len);
+    this.springs.push({ x0, x1: this.x, y: this.y, power });
     return this;
   }
   // toy bricks on the track, cols wide and rows high

@@ -10,11 +10,15 @@ export const WORLDS = [
   { id: 'zimmer', name: 'Kinderzimmer' },
   { id: 'kueche', name: 'Küche' },
   { id: 'nacht', name: 'Licht aus' },
+  { id: 'neon', name: 'Neonstadt' },
+  { id: 'jahrmarkt', name: 'Jahrmarkt' },
+  { id: 'wasser', name: 'Unterwasser', gravity: 0.78 },
+  { id: 'wolken', name: 'Wolken' },
 ];
 
 const T = h => new Track(h);
 
-// Eight worlds, five tracks each. Heights are metres in toy scale, one bike is about two long.
+// Five tracks per world; new worlds only at the end, own tracks remember their number. Heights are metres in toy scale, one bike is about two long.
 export const LEVELS = [
   { world: 0, name: 'Anrollen', build: () => T(4).straight(10).waves(3, 9, 1).slope(2.4, 20).straight(5)
       .kick(12, 7).gap(3.5, -1).straight(10).waves(2, 9, 0.9).slope(-3, 20).straight(7).slope(2, 16).straight(5)
@@ -98,6 +102,45 @@ export const LEVELS = [
   { world: 7, name: 'Finale', build: () => T(10).straight(8).slope(-5, 38, 7).boost(3).loop(4).straight(7).kick(34, 8).gap(11, 0.6, -14).straight(3).to(0, 8).straight(5).seesaw(7).straight(5)
       .bricks(2, 5).slope(3, 45, 4).straight(3).kick(20, 6).gap(5, -1).straight(7).gap(3.2, -1.2).straight(7).boost(3).loop(3.4).straight(7)
       .boost(3).kick(32, 8).gap(20, 0, -18).straight(4).to(0, 8).straight(6).bricks(3, 4).slope(-3, 40, 5).straight(3).loop(2.6).straight(9).loop(3.4).straight(7).finish() },
+  { world: 8, name: 'Dächer', build: () => T(9).straight(11).gap(3.6, -0.8).straight(9).kick(18, 7).gap(7, 0.4).straight(9).gap(4.2, -1.6).straight(9).slope(3, 34).straight(4)
+      .kick(24, 7).gap(9, 0.2).straight(9).gap(3.4, -1).straight(5).gap(3.4, -1).straight(8).kick(26, 7).gap(10, -1.4, -12).straight(3).to(0, 8).straight(7).finish() },
+  { world: 8, name: 'Hochhaus', build: () => T(4).straight(9).boost(3).to(66, 7).straight(7).to(0, 5).straight(7).spring(10.5).straight(1).gap(9, 3.6).straight(14)
+      .kick(10, 8).gap(9, -7, -36).straight(5).to(0, 9).straight(7).loop(3.8).straight(9).kick(24, 7).gap(8, 0).straight(8).finish() },
+  { world: 8, name: 'Unterführung', build: () => T(14.5).straight(8).to(-52, 6).straight(6).to(0, 7).straight(3).to(42, 7).straight(4).to(-46, 6).straight(5).to(0, 7).boost(3).loop(5).straight(10)
+      .to(32, 6).to(-32, 6).to(32, 6).to(-32, 6).to(0, 7).straight(5).loop(3).straight(9).kick(26, 7).gap(9, 0.4).straight(8).finish() },
+  { world: 8, name: 'Leuchtreklame', build: () => T(5).straight(11).spring(9).straight(1).gap(7, 2.2).straight(12).spring(9).straight(1).gap(7, 2.2).straight(12).loop(3.2).straight(9)
+      .kick(28, 7).gap(11, -2.4, -20).straight(3).to(0, 8).straight(6).boost(3).loop(4.6).straight(10).spring(11).straight(1).gap(11, 2).straight(14).finish() },
+  { world: 8, name: 'Stadtautobahn', build: () => T(12).straight(8).boost(4).kick(24, 9).gap(20, 1, -14).straight(4).to(0, 9).straight(6).loop(4.2).straight(10).loop(4.2).straight(8)
+      .boost(4).kick(34, 9).gap(25, 0, -26).straight(9).to(0, 10).straight(6).boost(3).loop(6).straight(12).kick(28, 8).gap(10, 0.4).straight(8).finish() },
+  { world: 9, name: 'Trampolin', build: () => T(4).straight(11).spring(8).straight(1).gap(5, 1.6).straight(13).spring(9.5).straight(1).gap(8, 2.4).straight(13).slope(-2.6, 24).straight(6)
+      .spring(10).straight(1).gap(11, 1.2).straight(14).waves(2, 9, 1.6).straight(5).finish() },
+  { world: 9, name: 'Wilde Maus', build: () => T(15).straight(8).to(-42, 4).straight(4).to(0, 4).straight(4).to(-42, 4).straight(4).to(0, 4).straight(3).to(36, 5).straight(2).to(-42, 5).straight(4).to(0, 6).straight(3)
+      .loop(3.2).straight(8).to(34, 5).to(-34, 5).to(34, 5).to(-34, 5).to(0, 6).straight(4).kick(22, 7).gap(7, 0).straight(8).loop(2.5).straight(7).finish() },
+  { world: 9, name: 'Riesenrad', build: () => T(10).straight(8).slope(-5, 36, 7).boost(5).loop(7.5).straight(18).kick(26, 7).gap(9, 0.4).straight(8).loop(3.2).straight(8).slope(-3, 34).boost(5).loop(6.5).straight(14).finish() },
+  { world: 9, name: 'Hau den Lukas', build: () => T(10).straight(12).spring(14).straight(1).gap(9, 6.4).straight(16).kick(8, 8).gap(9, -6, -34).straight(5).to(0, 9).straight(8)
+      .spring(12).straight(1).gap(10, 4).straight(16).loop(3).straight(9).kick(10, 8).gap(8, -4.6, -30).straight(4).to(0, 8).straight(8).finish() },
+  { world: 9, name: 'Überschlag', build: () => T(10).straight(8).slope(-5, 38, 6).straight(3).loop(4).straight(9).loop(3.4).straight(8.5).loop(2.8).straight(8).spring(12).straight(1).gap(12, 3).straight(15)
+      .boost(4).kick(36, 9).gap(21, -2, -26).straight(8).to(0, 9).straight(6).loop(5).straight(12).loop(2.6).straight(8).finish() },
+  { world: 10, name: 'Korallen', build: () => T(5).straight(10).waves(3, 11, 2.2).straight(5).kick(20, 8).gap(9, 0.4).straight(9).waves(2, 14, 3.4).straight(4).slope(3, 32, 6).straight(4)
+      .kick(22, 8).gap(10, 0).straight(9).waves(3, 7, 1.2).straight(5).finish() },
+  { world: 10, name: 'Wrack', build: () => T(7.5).straight(11).seesaw(8).straight(8).bricks(2, 4).straight(6).kick(24, 8).gap(10, 0.6).straight(9).slope(-3, 30, 7).straight(4).seesaw(7).straight(7)
+      .bricks(1, 6).straight(7).loop(3.8).straight(9).gap(5, -1.6).straight(7).gap(5, -1.6).straight(9).finish() },
+  { world: 10, name: 'Strudel', build: () => T(9).straight(8).slope(-4.4, 32, 7).straight(3).loop(5).straight(11).loop(4.2).straight(10).loop(3.4).straight(9).loop(2.6).straight(8)
+      .kick(28, 8).gap(13, 0.8, -8).straight(4).to(0, 8).straight(8).finish() },
+  { world: 10, name: 'Tiefer Graben', build: () => T(18).straight(8).to(-58, 7).straight(9).to(0, 9).straight(4).boost(3).to(54, 8).straight(5).to(0, 6).straight(5).kick(20, 8).gap(12, -5, -36).straight(6).to(0, 9).straight(6)
+      .loop(4.4).straight(10).kick(26, 8).gap(12, 0.8).straight(9).finish() },
+  { world: 10, name: 'Auftauchen', build: () => T(4).straight(10).spring(9).straight(1).gap(9, 2.4).straight(14).boost(3).to(68, 7).straight(6).to(0, 6).straight(7).spring(10).straight(1).gap(10, 3).straight(16)
+      .loop(4).straight(9).boost(3).kick(36, 9).gap(28, 1, -26).straight(10).to(0, 10).straight(8).finish() },
+  { world: 11, name: 'Ballonfahrt', build: () => T(6).straight(11).spring(8).straight(1).gap(6, 1.6).straight(12).gap(4, -1.2).straight(9).spring(8.5).straight(1).gap(7, 1.6).straight(12).gap(4, -1.2).straight(8)
+      .kick(22, 7).gap(8, 0).straight(9).waves(2, 9, 1.8).straight(5).finish() },
+  { world: 11, name: 'Himmelsleiter', build: () => T(8).straight(11).spring(9.5).straight(1).gap(6, 3).straight(12).spring(9.5).straight(1).gap(6, 3).straight(12).spring(9.5).straight(1).gap(6, 3).straight(12)
+      .to(-56, 6).straight(9).to(0, 9).straight(5).loop(4.4).straight(10).kick(26, 7).gap(9, 0.4).straight(8).finish() },
+  { world: 11, name: 'Luftlöcher', build: () => T(8).straight(11).kick(16, 7).gap(5.6, 0.4).straight(5).gap(4, -1.2).straight(5).kick(18, 7, 0.2).gap(6, 0.5).straight(5).gap(4, -1.2).straight(6).kick(24, 7).gap(9, 0.4).straight(5)
+      .gap(4.2, -1.4).straight(6).kick(20, 7, 0.2).gap(7, 0.6).straight(8).loop(3).straight(8).kick(24, 7).gap(8, 0).straight(4.5).gap(4, -1.2).straight(8).finish() },
+  { world: 11, name: 'Freier Fall', build: () => T(31).straight(10).kick(6, 8).gap(9, -7, -40).straight(6).to(0, 10).straight(7).kick(20, 8).gap(12, -6, -38).straight(6).to(0, 10).straight(7).loop(4.4).straight(10)
+      .boost(3).to(60, 7).straight(5).to(0, 6).straight(6).kick(14, 8).gap(11, -8, -42).straight(6).to(0, 10).straight(8).finish() },
+  { world: 11, name: 'Regenbogen', build: () => T(6).straight(9).boost(3).to(48, 9).to(-48, 9).straight(3).to(0, 8).straight(4).loop(4).straight(9).boost(4).kick(38, 9).gap(24, 0.4, -28).straight(9).to(0, 10).straight(7)
+      .spring(12).straight(1).gap(12, 3.4).straight(15).boost(3).loop(6).straight(13).loop(3).straight(8).kick(30, 7).gap(10, -1.6, -16).straight(4).to(0, 8).straight(7).finish() },
 ];
 
 const cache = new Map();
@@ -117,6 +160,7 @@ export const PIECES = [
   ['b', 'Waschbrett', (t, n) => t.waves([4, 7, 10][n], 2.6, 0.34)],
   ['s', 'Sprung', (t, n) => t.straight(2).kick([18, 26, 32][n], 7).gap([5, 8, 11][n], 0, [0, -8, -14][n]).straight(3).to(0, 8).straight(3)],
   ['l', 'Looping', (t, n) => t.straight(3).loop([2.4, 3, 4][n]).straight([5, 5.5, 6.5][n])],
+  ['f', 'Trampolin', (t, n) => t.straight(3).spring([7.5, 9.5, 12][n]).straight(1).gap([5, 8, 11][n], [1, 1.6, 3][n]).straight([9, 11, 13][n])],
   ['t', 'Turbo', (t, n) => t.boost([2, 3, 5][n]).straight(1)],
   ['k', 'Klötze', (t, n) => t.bricks([1, 2, 3][n], [3, 3, 5][n])],
   ['p', 'Wippe', (t, n) => t.straight(1).seesaw([5, 7, 9][n]).straight(3)],
@@ -138,8 +182,8 @@ export function buildOwn(pieces, world = 0) {
 }
 export const encode = m => `LOOP1-${m.world}-${m.pieces.map(([k, n]) => k + n).join('')}-${m.par ? Math.round(m.par * 10) : 0}`;
 export function decode(text) {
-  const m = /LOOP1-([0-7])-((?:[a-z][0-2]){1,120})-(\d{1,4})/.exec(text || '');
-  if (!m) return null;
+  const m = /LOOP1-(\d{1,2})-((?:[a-z][0-2]){1,120})-(\d{1,4})/.exec(text || '');
+  if (!m || +m[1] >= WORLDS.length) return null;
   const pieces = m[2].match(/../g).map(s => [s[0], +s[1]]);
   if (!pieces.every(([k]) => pieceMap.has(k))) return null;
   return { world: +m[1], pieces, par: +m[3] / 10 || 0 };
