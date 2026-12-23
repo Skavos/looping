@@ -29,7 +29,8 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - Sechs richtige Songs und ein aufgenommener Motor, beides einzeln abschaltbar
 - Eis in der Antarktis: kaum Halt, es zählt der Schwung
 - Editor für eigene Strecken, Teilen per Code
-- Spielstand nur auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
+- Spielstand auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
+- Ist Klarheit im selben Browser mit Nextcloud verbunden, kommt der Spielstand von selbst als Datei dorthin (`src/cloud.js`). Zurück geht es nur von Hand: „Spielstand einfügen“, „Datei laden“
 
 ## Entwickeln
 

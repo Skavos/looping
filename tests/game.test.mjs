@@ -8,6 +8,7 @@ import { Track } from '../src/track.js';
 import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
+import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
 import { Endless, KINDS } from '../src/endless.js';
 import { ride, steer } from '../tools/bot.mjs';
 
@@ -104,6 +105,20 @@ test('the frog jumps once per press and only from the ground', () => {
 test('the trampoline throws every vehicle up, the rocket flies further than the first vehicle', () => {
   const far = {}; for (const b of BIKES) { const t = new Track(6).straight(12).spring(9.5).straight(90).finish(); t.gravity = GRAVITY; const s = settled(t, b.id); let top = 0, x0 = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition(); if (!x0 && q.events.some(e => e.type === 'spring')) x0 = p.x; if (x0 && !far[b.id] && q.air > 0.2) q.fly = true; if (q.fly && q.grounded && !far[b.id]) far[b.id] = p.x - x0; top = Math.max(top, p.y - 6); }); assert.ok(top > 3.6 && top < (b.light ? 10.5 : 7.5), `${b.id} ${top.toFixed(1)} m`); }
   assert.ok(far.rakete > far.flitzer + 3, JSON.stringify(far));
+});
+
+test('the note about the backup in Nextcloud is read, and a broken one does no harm', () => {
+  const now = new Date(2026, 11, 23, 18), note = (on, at, message = '') => readCloud(JSON.stringify({ v: 1, on, apps: at ? { looping: { at } } : {}, tries: { looping: { message } } })), day = (d, h = 9, m = 5) => new Date(2026, 11, d, h, m).getTime();
+  assert.equal(cloudLine(note(true, day(23)), now), 'Spielstand in Nextcloud gesichert: heute um 9:05.');
+  assert.equal(cloudLine(note(true, day(22, 23, 59)), now), 'Spielstand in Nextcloud gesichert: gestern um 23:59.');
+  assert.equal(cloudLine(note(true, day(3), 'Kein Netz.'), now), 'Spielstand in Nextcloud gesichert: am 3. Dezember. Kein Netz.');
+  assert.match(cloudLine(note(true), now), /Nach der ersten Fahrt/);
+  for (const raw of [null, '', '{', 'null', '{"v":2}', '{"v":1,"apps":null,"tries":3}', '{"v":1,"on":"ja"}']) { assert.match(cloudLine(readCloud(raw), now), /nur auf diesem Handy/); assert.equal(cloudSign(readCloud(raw), false, true, now), null); }
+  assert.deepEqual(cloudSign(note(true, day(23)), false, true, now), ['ok', 'In Nextcloud gesichert: heute um 9:05']);
+  assert.equal(cloudSign(note(true, day(23), 'Kein Netz.'), true, true, now)[0], 'sync');
+  assert.equal(cloudSign(note(true, day(23), 'Kein Netz.'), false, true, now)[0], 'off');
+  assert.equal(cloudSign(note(true, day(23)), false, false, now)[0], 'off');
+  assert.equal(cloudSign(note(true), false, true, now), null);
 });
 
 test('the endless track never ends, never breaks off and never looks the same for long', () => {
