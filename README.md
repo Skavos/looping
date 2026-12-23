@@ -12,6 +12,8 @@ Motorradspiel fürs Handy: Gas geben, neigen, Loopings fahren, Bestzeiten schlag
 | Bremse, rückwärts | linke Hälfte halten | Pfeil runter |
 | Lehnen und drehen | Handy neigen | Pfeil links, rechts |
 
+Pause: Knopf oben links, Zurück-Geste oder Escape.
+
 Antwortet der Neigungssensor nicht, erscheinen Knöpfe. Wer lieber mit Knöpfen fährt, stellt das in den Einstellungen um.
 
 ## Installieren (Android)
@@ -20,6 +22,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Was es gibt
 
+- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Höhlen, Dunkelheit, Abgründen und wechselnden Welten. Drei Leben, es zählen die Meter
 - 60 Strecken in zwölf Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
 - 19 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
 - Editor für eigene Strecken, Teilen per Code
@@ -40,6 +43,7 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 - **Fahrgefühl:** Schwerkraft und Fahrzeuge in `src/bikes.js`, Physik in `src/sim.js`.
 - **Designs** in `src/designs.js`, Welten in `src/regions.js`, `src/places.js` und `src/themes.js`.
 - **Strecken** in `src/levels.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/times.mjs <Nummer ab 0> 400`, dann `node tools/record.mjs`. Achtung: `record.mjs` schreibt `src/times.js` neu.
+- **Endlos** in `src/endless.js`, jede Art von Abschnitt ist ein Eintrag in `KINDS`. Prüfen: `node tools/endless.mjs 20 0 1` (jede Art einzeln) und `node tools/journey.mjs 5 2500 1` (lange Fahrten mit Stürzen)
 - **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
 
 Physik: [planck.js](https://github.com/piqnt/planck.js) (MIT). Schriften: Bowlby One und Barlow Semi Condensed (SIL Open Font License).

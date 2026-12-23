@@ -1,7 +1,7 @@
 // Tilt, touch and keys end up in one place: gas, brake and lean (-1 back, 1 forward).
 import { store } from './store.js';
 
-const RANGE = { sanft: 54, normal: 42, stark: 32 }; // degrees for full lean
+const RANGE = { sanft: 62, normal: 50, stark: 36 }; // degrees for full lean
 export const input = { gas: 0, brake: 0, lean: 0, hop: false, tiltSeen: false, silent: '', turned: false };
 const touch = () => matchMedia('(pointer: coarse)').matches;
 const keys = new Set(), touches = new Map();

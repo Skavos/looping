@@ -35,7 +35,8 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 .post{position:absolute;right:calc(var(--r) + 28px);bottom:0;width:212px;display:flex;flex-direction:column;gap:7px;padding-bottom:26px}
 .post::before{content:"";position:absolute;left:82px;top:-14px;bottom:0;width:13px;background:linear-gradient(90deg,#aeb3bd 45%,#858b97 45%);border-radius:6px 6px 0 0}
 .post .sign{width:100%}.post .main{padding-block:11px}.post .main b{display:block;font:400 25px/1 "Bowlby One",sans-serif}.post .main span{display:block;font-size:15px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.post .sign:nth-child(2){width:88%}.post .sign:nth-child(3){width:80%}.post .sign:nth-child(4){width:72%}
+.post .sign:nth-child(2){width:94%}.post .sign:nth-child(3){width:86%}.post .sign:nth-child(4){width:79%}.post .sign:nth-child(5){width:72%}#to-endless span{float:right;font-size:16px;font-weight:600;line-height:23px}
+@media(max-height:365px){.post{gap:5px;padding-bottom:12px}.post .sign{min-height:44px;padding-block:7px}.post .main{padding-block:8px}}
 .corner{position:absolute;left:var(--l);bottom:var(--b)}
 
 /* tracks */
@@ -43,7 +44,7 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 #tracks{display:none;flex-direction:column;gap:9px}body[data-screen=tracks] #tracks{display:flex}
 #tracks header h2{flex:1}#total2{font-size:19px}
 .cards,.list,.shelf,.pieces{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;margin-inline:calc(var(--l)*-1) calc(var(--r)*-1);padding-inline:var(--l) var(--r);overscroll-behavior:contain}
-.turned :is(.cards,.list,.shelf,.pieces){touch-action:pan-y}
+.turned :is(.cards,.list,.shelf,.pieces),.turned dialog{touch-action:none}/* moved by slide.js */
 .cards::-webkit-scrollbar,.list::-webkit-scrollbar,.shelf::-webkit-scrollbar,.pieces::-webkit-scrollbar{display:none}
 .card{flex:none;border:0;background:#fff;border-radius:5px;padding:5px 5px 0;width:clamp(150px,41vh,215px);text-align:left;display:flex;flex-direction:column}
 .card canvas,.card .own{width:100%;aspect-ratio:16/9;display:block;border-radius:2px;background:#cfd3da}
@@ -75,6 +76,7 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 #play{display:none}body[data-screen=play] #play{display:block}
 #play .round{position:absolute;top:var(--t);left:var(--l)}#play #again{left:calc(var(--l) + 54px)}
 #clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:5px 15px 6px;text-align:center;min-width:118px;pointer-events:none}
+#aim .life{display:inline-block;width:17px;height:14px;margin:0 2px -1px;background:var(--red);clip-path:path('M8.5 14 1.4 7.2A4.1 4.1 0 0 1 8.5 2.4 4.1 4.1 0 0 1 15.6 7.2Z')}#aim .life.off{background:rgba(255,255,255,.26)}#play.endless #again{display:none}
 #clock b{display:block;font-size:27px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}#aim{display:block;font-size:15px;font-weight:600;margin-top:3px;white-space:pre}
 #hint{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);background:#fff;border-radius:9px;padding:9px 16px;font-weight:600;text-align:center;pointer-events:none;width:max-content;max-width:88%;text-wrap:balance}#hint:empty{display:none}
 #pop{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 30px/1 "Bowlby One",sans-serif;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none;opacity:0}
@@ -100,6 +102,7 @@ dialog{position:absolute;inset:0;margin:auto;border:0;border-radius:12px;padding
 dialog::backdrop{background:none}dialog h2{margin-bottom:10px;font-size:22px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-weight:600}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}@media(max-width:480px){.stage-flat .pair{grid-template-columns:1fr}}.set div:not(.pair){display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 dialog .chip{background:#e8eaee}dialog .chip[aria-pressed=true]{background:var(--ink)}dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+dialog .menu{display:grid;gap:8px;width:min(250px,100%);margin-inline:auto}dialog .menu .sign{width:100%}dialog.narrow{width:min(290px,92%)}
 dialog input{width:100%;border:0;border-radius:8px;min-height:46px;padding:4px 12px;background:#e8eaee;font-weight:600;user-select:text;-webkit-user-select:text;margin-top:8px}
 #toast{position:absolute;left:50%;top:calc(var(--t,0px) + 12px);z-index:9;transform:translate(-50%,-12px);background:var(--ink);color:#fff;font-weight:600;border-radius:9px;padding:9px 16px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%;text-align:center;box-shadow:0 0 0 2px #fff}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act{display:flex;gap:12px;align-items:center;padding-block:5px;pointer-events:none}#toast.act.on{pointer-events:auto}#toast .chip{color:var(--ink)}
 @media(max-height:330px){.piece svg{height:22px}.card{width:148px}.card span{font-size:15px;padding-inline:2px;gap:4px}}

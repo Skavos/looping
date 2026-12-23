@@ -8,7 +8,8 @@ import { Track } from '../src/track.js';
 import { LEVELS, WORLDS, PIECES, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
-import { ride } from '../tools/bot.mjs';
+import { Endless, KINDS } from '../src/endless.js';
+import { ride, steer } from '../tools/bot.mjs';
 
 const plan = id => JSON.parse(fs.readFileSync(new URL(`../tools/plans/${id}.json`, import.meta.url))).plan;
 
@@ -94,4 +95,35 @@ test('the frog jumps once per press and only from the ground', () => {
 test('the trampoline throws every vehicle up, the rocket flies further than the first vehicle', () => {
   const far = {}; for (const b of BIKES) { const t = new Track(6).straight(12).spring(9.5).straight(90).finish(); t.gravity = 10.6; const s = settled(t, b.id); let top = 0, x0 = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition(); if (!x0 && q.events.some(e => e.type === 'spring')) x0 = p.x; if (x0 && !far[b.id] && q.air > 0.2) q.fly = true; if (q.fly && q.grounded && !far[b.id]) far[b.id] = p.x - x0; top = Math.max(top, p.y - 6); }); assert.ok(top > 3.6 && top < (b.light ? 10.5 : 7.5), `${b.id} ${top.toFixed(1)} m`); }
   assert.ok(far.rakete > far.flitzer + 3, JSON.stringify(far));
+});
+
+test('the endless track never ends, never breaks off and never looks the same for long', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const t = new Endless(seed), kinds = new Set(), worlds = new Set(), seen = new Set(); let end = 0, last = '';
+    for (let x = 0; x < 6000; x += 6) {
+      t.advance(x, 99); assert.ok(t.x > x + 129, 'built ahead'); assert.ok(t.chunks.length < 9, 'forgets what is far behind');
+      for (const c of t.chunks) if (!seen.has(c)) {
+        seen.add(c); assert.ok(Math.abs(c.x0 - end) < 0.01, 'no hole between stretches'); end = c.x1; worlds.add(c.world); for (const k of c.kind.split('+')) { kinds.add(k); assert.ok(k !== last || k === 'gerade', 'no repeat'); last = k; }
+        const y = c.strips.flatMap(s => s.map(p => p.y)); assert.ok(Math.min(...y) > 2.4 && Math.max(...y) < 60 && y.every(Number.isFinite), `height ${Math.min(...y)} ${Math.max(...y)}`);
+      }
+    }
+    assert.ok(kinds.size > Object.keys(KINDS).length * 0.7, `${kinds.size} kinds`); assert.ok(worlds.size > 9, `${worlds.size} worlds`);
+  }
+  const a = new Endless(5), b = new Endless(5), c = new Endless(6); assert.deepEqual(a.strips, b.strips); assert.notDeepEqual(a.strips, c.strips);
+});
+
+test('a rider gets far on the endless track, also after falls, and through the gates into other gravity', () => {
+  const t = new Endless(12); let x = 0, falls = 0, tries = 0, gates = 0, bodies = 0, spot = null;
+  while (x < 1500 && falls < 60) {
+    const s = settled(t, 'flitzer'), limit = [13, 10, 16, 8, 30][tries % 5]; let c, i = 0; s.state = 'run';
+    while (s.state === 'run' && x < 1500 && i < 40000) { if (i++ % 3 === 0) c = steer(s, t, limit); s.step(c); x = s.bike.getPosition().x; for (const e of s.events) if (e.type === 'gate') { gates++; assert.equal(-s.world.getGravity().y, t.chunks.find(q => q.gate?.x === e.x).g); } bodies = Math.max(bodies, s.world.getBodyCount()); }
+    if (x < 1500) { falls++; tries = t.here === spot ? tries + 1 : 0; spot = t.here; t.again(); assert.ok(t.start.x <= t.here.x1 && t.start.x >= t.here.x0, 'begins again where the last stretch began'); x = 0; }
+  }
+  assert.ok(falls < 60, `${falls} falls`); assert.ok(gates > 2, `${gates} gates`); assert.ok(bodies < 60, `${bodies} bodies`);
+});
+
+test('the ceiling of a cave stops the helmet but leaves room to ride', () => {
+  const t = new Track(5).straight(10).cave(q => q.straight(40), 3.8, 0.9, 7).straight(12).finish(); t.gravity = 10.6; const r = t.roofs[0];
+  assert.ok(Math.min(...r.line.map(p => p.y)) > 5 + 2.6); const s = settled(t); run(s, 12, { gas: 1, brake: 0, lean: 0 }); assert.equal(s.state, 'done');
+  const f = settled(t, 'frosch'); f.bike.setTransform({ x: 30, y: 5.6 }, 0); run(f, 1.5, { gas: 0, brake: 0, lean: 0, hop: true }); assert.ok(f.bike.getPosition().y < 9, 'nobody gets through the rock');
 });

@@ -3,7 +3,7 @@ import { BIKES } from './bikes.js';
 import { DESIGNS } from './designs.js';
 import { LEVELS, WORLDS, PIECES } from './levels.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, music: true, ghost: 'beste' });
+const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, music: true, ghost: 'beste', far: 0 });
 // keeps what is usable and drops damaged parts, so that one bad entry never stops the game
 export const goodMap = m => !!m?.id && !!m.name && m.world >= 0 && m.world < WORLDS.length && Array.isArray(m.pieces) && m.pieces.length <= 80 && m.pieces.every(p => Array.isArray(p) && PIECES.some(q => q[0] === p[0]) && [0, 1, 2].includes(p[1])) && m.par > 0;
 export const goodDesign = (q, bike) => !!DESIGNS[bike]?.some(d => d.id === q);
@@ -12,7 +12,7 @@ function tidy(d) {
   const f = fresh(), q = {}; for (const k in f) q[k] = typeof d?.[k] === typeof f[k] && d[k] !== null ? d[k] : f[k];
   q.best = part(q.best, b => b?.t > 0 && b.s >= 0 && b.s <= 3 && BIKES.some(x => x.id === b.bike) && (b.run === undefined || /^[-\d,;]+$/.test(b.run)));
   q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
-  if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0;
+  if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;
   for (const [k, all] of [['tilt', ['sanft', 'normal', 'stark']], ['control', ['neigen', 'knoepfe']], ['ghost', ['beste', 'sterne', 'aus']]]) if (!all.includes(q[k])) q[k] = f[k];
   return q;
 }

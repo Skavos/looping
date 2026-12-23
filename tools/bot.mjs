@@ -4,8 +4,8 @@ import { Sim } from '../src/sim.js';
 const index = new WeakMap(); // plain track pieces by whole metres
 function pieces(track) {
   let m = index.get(track);
-  if (!m) {
-    m = new Map();
+  if (!m || m.version !== track.version) { // the endless track keeps growing
+    m = new Map(); m.version = track.version;
     for (const s of track.strips) for (let i = 1; i < s.length; i++) {
       const a = s[i - 1], b = s[i];
       if (a.half || b.half || b.x <= a.x) continue;
@@ -37,13 +37,23 @@ export function ride(track, spec, plan, { rec = null, limit = 60 } = {}) {
   let maxX = 0, stuck = 0, input = { gas: 1, brake: 0, lean: 0 }, n = 0;
   while (sim.state === 'run' && sim.time < limit) {
     if (n++ % 3 === 0) { // the bot thinks 40 times a second
+      const c = Math.max(0, Math.min(plan.v.length - 1, Math.floor(sim.bike.getPosition().x / CELL)));
+      input = steer(sim, track, plan.v[c], plan.a[c]);
+    }
+    sim.step(input);
+    if (rec && n % 4 === 0) rec(sim);
+    const x = sim.bike.getPosition().x;
+    if (x > maxX + 0.05) { maxX = x; stuck = 0; } else if (++stuck > 360) break;
+  }
+  return { ok: sim.state === 'done', time: sim.time, x: maxX, sim };
+}
+export function steer(sim, track, limit, bias = 0) { // one decision: keeps the bike along the ground it rides on or will land on
       const p = sim.bike.getPosition(), vel = sim.bike.getLinearVelocity(), ang = sim.bike.getAngle(), om = sim.bike.getAngularVelocity();
-      const c = Math.max(0, Math.min(plan.v.length - 1, Math.floor(p.x / CELL)));
       const inLoop = track.loops.some(l => Math.hypot(p.x - l.cx, p.y - l.cy) < l.r + 0.2);
       let lean = 0;
       if (!inLoop) {
         let want = 0;
-        if (sim.grounded) { const h = heightAt(track, p.x, p.y); want = h ? h.a + plan.a[c] : 0; }
+        if (sim.grounded) { const h = heightAt(track, p.x, p.y); want = h ? h.a + bias : 0; }
         else { // look where it will come down
           let t = 0, h = null;
           for (t = 0.05; t < 2.4; t += 0.05) {
@@ -56,15 +66,8 @@ export function ride(track, spec, plan, { rec = null, limit = 60 } = {}) {
         const e = wrap(want - ang);
         lean = Math.max(-1, Math.min(1, -(e * 3 - om * 0.35)));
       }
-      const fast = sim.speed > plan.v[c];
-      input = { gas: fast ? 0 : 1, brake: fast && sim.speed > plan.v[c] + 2 && sim.grounded ? 0.6 : 0, lean };
-    }
-    sim.step(input);
-    if (rec && n % 4 === 0) rec(sim);
-    const x = sim.bike.getPosition().x;
-    if (x > maxX + 0.05) { maxX = x; stuck = 0; } else if (++stuck > 360) break;
-  }
-  return { ok: sim.state === 'done', time: sim.time, x: maxX, sim };
+      const fast = sim.speed > limit;
+      return { gas: fast ? 0 : 1, brake: fast && sim.speed > limit + 2 && sim.grounded ? 0.6 : 0, lean };
 }
 
 export function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

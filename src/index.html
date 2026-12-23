@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Looping</title>
-<meta name="claude:search" content="Motorradspiel in Seitenansicht: Gas und Bremse per Daumen, Lage durch Neigen des Handys. Vierzig Strecken in acht Welten wie Canyon, Dschungel, Antarktis, Höhle und Weltall, mit Loopings, Sprüngen, Sternen, Bestzeiten und Geist. Dazu eine Garage mit zehn Fahrzeugen und ein Streckeneditor. Ähnlich wie Bike Race.">
+<meta name="claude:search" content="Motorradspiel in Seitenansicht: Gas und Bremse per Daumen, Lage durch Neigen des Handys. Endlose Strecke, die beim Fahren neu entsteht, und viele feste Strecken in Welten wie Canyon, Dschungel, Antarktis, Höhle und Weltall, mit Loopings, Sprüngen, Sternen, Bestzeiten und Geist. Dazu eine Garage mit Fahrzeugen und ein Streckeneditor. Ähnlich wie Bike Race.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1d1b26">
 <!--HEAD-->
@@ -19,15 +19,16 @@
     <p class="stars-all" id="total"></p>
     <nav class="post">
       <button class="sign main" id="go"><b>Fahren</b><span id="go-where"></span></button>
+      <button class="sign" id="to-endless">Endlos<span id="far"></span></button>
       <button class="sign" id="to-tracks">Strecken</button>
       <button class="sign" id="to-garage">Garage</button>
       <button class="sign blue" id="to-editor">Editor</button>
     </nav>
-    <button class="round corner" id="to-settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
+    <button class="round corner gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
   </section>
 
   <section class="screen solid" id="tracks">
-    <header><button class="round back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Strecken</h2><p class="stars-all" id="total2"></p></header>
+    <header><button class="round back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Strecken</h2><p class="stars-all" id="total2"></p><button class="round gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button></header>
     <div class="cards" id="cards"></div>
     <div class="list" id="list"></div>
   </section>
@@ -48,7 +49,7 @@
   </section>
 
   <section class="screen" id="play">
-    <button class="round" id="quit" aria-label="Beenden"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
     <button class="round" id="again" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
     <div id="clock"><b id="time">0,00</b><span id="aim"></span></div>
     <p id="hint"></p><p id="pop"></p>

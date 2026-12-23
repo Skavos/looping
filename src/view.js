@@ -19,6 +19,21 @@ function thin(p) {
   return p.filter((_, i) => keep.has(i));
 }
 
+// the line is drawn just below the surface the wheels roll on; points that change nothing are left out
+const path = pts => { const q = new Path2D(); thin(pts).forEach((p, i) => i ? q.lineTo(p.x, p.y) : q.moveTo(p.x, p.y)); return q; };
+function trace(s) {
+  const off = d => s.map((p, i) => { const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + (b.y - a.y) / l * d, y: p.y - (b.x - a.x) / l * d }; });
+  let x0 = Infinity, x1 = -Infinity; for (const p of s) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
+  return { x0: x0 - 1, x1: x1 + 1, line: path(off(LINE * 0.5)), top: path(off(LINE * 0.22)) };
+}
+function rock(r) { // the ceiling of a cave: a mass of rock with a clean edge
+  const edge = new Path2D(), mass = new Path2D(), deep = new Path2D(), l = r.line; l.forEach((p, i) => { edge[i ? 'lineTo' : 'moveTo'](p.x, p.y); mass[i ? 'lineTo' : 'moveTo'](p.x, p.y); });
+  for (let i = l.length - 1; i >= 0; i -= 3) mass.lineTo(l[i].x, l[i].y + (i < 3 || i > l.length - 4 ? 1 : 9 + Math.sin(i * 0.7) * 0.8)); mass.closePath();
+  l.forEach((p, i) => { if (i > 1 && i < l.length - 2) deep[i > 2 ? 'lineTo' : 'moveTo'](p.x, (l[i - 1].y + p.y + l[i + 1].y) / 3 + 0.95 + Math.sin(i * 1.3) * 0.22); }); deep.lineTo(l[l.length - 3].x, l[l.length - 3].y + 8.5); deep.lineTo(l[2].x, l[2].y + 8.5); deep.closePath(); return { x0: r.x0, x1: r.x1, edge, mass, deep };
+}
+const ROCK = ['#8a3f28', '#2c5a40', '#9cc3d8', '#3a2438', '#4a4f63', '#9a5a34', '#35697a', '#2b3468', '#2a1f52', '#7a3a44', '#35606c', '#93a4c9']; // ceilings, one colour a world
+const STAGE = 480; // metres of scenery painted for one world on the endless track
+
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
@@ -33,46 +48,63 @@ export class View {
   load(track, world, seed = 1) {
     const same = this.world === world && this.track && Math.abs(this.track.end.x - track.end.x) < 1;
     this.track = track; this.world = world; this.theme = THEMES[world]; this.bits = [];
-    // the line is drawn just below the surface the wheels roll on; points that change nothing are left out
-    const path = pts => { const q = new Path2D(); thin(pts).forEach((p, i) => i ? q.lineTo(p.x, p.y) : q.moveTo(p.x, p.y)); return q; };
-    this.lines = track.strips.map(s => {
-      const off = d => s.map((p, i) => { const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + (b.y - a.y) / l * d, y: p.y - (b.x - a.x) / l * d }; });
-      return { x0: Math.min(...s.map(p => p.x)) - 1, x1: Math.max(...s.map(p => p.x)) + 1, line: path(off(LINE * 0.5)), top: path(off(LINE * 0.22)) };
-    });
+    this.x0 = 0; this.coming = null; this.known = new Map(); this.kit = this.soon = null; this.version = track.version; this.best = null;
+    this.lines = track.strips.map(q => { const l = trace(q); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
+    if (track.endless) { this.sprites = new Map(); this.props = this.scatter(world, 0); if (this.w) { this.paint(); this.ready(); } this.prepare(0); return; }
     const R = rng(seed * 77 + world); this.props = [];
     let last = -1;
     for (let x = -8; x < track.end.x + 24; x += 11 + R() * 8) { let k = Math.floor(R() * 5); if (k === last) k = (k + 2) % 5; last = k; this.props.push({ x, k, s: 0.85 + R() * 0.35, seed: Math.floor(R() * 1e6) }); }
     this.sprites = new Map();
     if (this.w) { if (!same) this.paint(); this.ready(); }
   }
-  paint() {
-    for (const [name, [slow, res]] of Object.entries(LAYERS)) {
-      const fn = this.theme[name]; if (!fn) { this[name] = null; continue; }
-      const span = this.w + (this.track.end.x + 30) * this.h / 10 * slow + 40, H = this.h * (1 + slow * 2.6), k = Math.min(res * Math.min(this.dpr, 1.6), 2600 / span);
+  // ---- the endless track: the next world is painted bit by bit while riding, then everything changes at once
+  scatter(world, x0) { const R = rng(world * 77 + 3), list = []; let last = -1; for (let x = x0 - 8; x < x0 + 900; x += 11 + R() * 8) { let k = Math.floor(R() * 5); if (k === last) k = (k + 2) % 5; last = k; const two = R() < 0.5; list.push({ x, k, s: two ? 0.9 : 1.15, seed: world * 100 + k * 2 + two }); } return list; }
+  prepare(x) { this.coming = this.making(this.soon = this.track.ahead(x)); this.kit = null; this.tick = 0; }
+  *making(world) {
+    const kit = { world, theme: THEMES[world], sprites: new Map() };
+    for (const name in LAYERS) { kit[name] = this.layerOf(name, kit.theme); yield; }
+    kit.ground = this.tileOf(kit.theme, world); yield;
+    for (const p of this.scatter(world, 0)) if (!kit.sprites.has(p.seed)) { this.sprite(p, kit); yield; }
+    this.kit = kit;
+  }
+  enter(world, x) {
+    if (this.kit?.world !== world) { if (!this.coming || this.soon !== world) this.coming = this.making(world); for (const _ of this.coming); } // not ready yet: finish it now
+    Object.assign(this, this.kit); this.x0 = x - 12; this.props = this.scatter(world, this.x0 + 14); this.prepare(x);
+  }
+  keepUp() { // one small job a frame
+    const t = this.track; if (this.coming && this.tick++ % 5 === 4 && this.coming.next().done) this.coming = null;
+    if (t.version === this.version) return; const all = [...t.strips, ...t.roofs], next = all.find(q => !this.known.has(q));
+    if (next) this.known.set(next, next.line ? rock(next) : trace(next)); else { this.version = t.version; for (const q of this.known.keys()) if (!all.includes(q)) this.known.delete(q); }
+    this.lines = t.strips.map(q => this.known.get(q)).filter(Boolean); this.rocks = t.roofs.map(q => this.known.get(q)).filter(Boolean);
+  }
+
+  paint() { for (const name in LAYERS) this[name] = this.layerOf(name, this.theme); if (this.track.endless && this.soon != null) this.prepare(this.x0 + 13); }
+  layerOf(name, theme) {
+      const [slow, res] = LAYERS[name], fn = theme[name]; if (!fn) return null;
+      const span = this.w + ((this.track.endless ? STAGE : this.track.end.x) + 30) * this.h / 10 * slow + 40, H = this.h * (1 + slow * 2.6), k = Math.min(res * Math.min(this.dpr, 1.6), 2600 / span);
       const u = H / 560, put = (c, k, top) => { c.setTransform(k * u, 0, 0, k * u, 0, -top * k); fn(c, span / u, 560, rng(5)); };
       let top = 0; if (name !== 'far') { // the empty sky above the scenery need not be copied sixty times a second
         const t = document.createElement('canvas'), q = t.getContext('2d', { willReadFrequently: true }), n = 48 / H; t.width = Math.ceil(span * n); t.height = 48; put(q, n, 0);
         const d = q.getImageData(0, 0, t.width, 48).data, i = d.findIndex((v, i) => i % 4 === 3 && v); top = Math.max(0, Math.floor(i / 4 / t.width) - 1) / n;
       }
       const cv = document.createElement('canvas'); cv.width = Math.ceil(span * k); cv.height = Math.ceil((H - top) * k); put(cv.getContext('2d', { alpha: name !== 'far' }), k, top);
-      this[name] = { cv, k, slow, top, w: span, h: H };
-    }
+      return { cv, k, slow, top, w: span, h: H };
   }
-  ready() { for (const p of this.props) this.sprite(p); this.tile(); } // nothing is painted for the first time while riding
-  sprite(p) { // an object at the roadside with its shadow, cut to its real size
-    const S = Math.round(this.cv.height / 10.5 * p.s); let s = this.sprites.get(p.seed);
+  ready() { for (const p of this.props) this.sprite(p); const g = `${this.world} ${Math.round(this.cv.height / 10.5)}`; if (this.ground?.key !== g) this.ground = this.tileOf(this.theme, this.world); } // nothing is painted for the first time while riding
+  sprite(p, { theme, sprites } = this) { // an object at the roadside with its shadow, cut to its real size
+    const S = Math.round(this.cv.height / 10.5 * p.s); let s = sprites.get(p.seed);
     if (!s || s.S !== S) {
-      const paint = c => { c.fillStyle = 'rgba(20,10,20,.2)'; c.beginPath(); c.ellipse(0.3, 0, 1.8, 0.2, 0, 0, TAU); c.fill(); this.theme.props[p.k](c, rng(p.seed)); };
+      const paint = c => { c.fillStyle = 'rgba(20,10,20,.2)'; c.beginPath(); c.ellipse(0.3, 0, 1.8, 0.2, 0, 0, TAU); c.fill(); theme.props[p.k](c, rng(p.seed)); };
       const t = document.createElement('canvas'), q = t.getContext('2d', { willReadFrequently: true }); t.width = 120; t.height = 80; q.setTransform(10, 0, 0, -10, 60, 70); paint(q);
       const d = q.getImageData(0, 0, 120, 80).data; let x0 = 120, x1 = 0, y0 = 80, y1 = 0; for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i]) { const x = n % 120, y = n / 120 | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const X = (x0 - 61) / 10, Y = (71 - y0) / 10, w = (x1 - x0 + 3) / 10, h = (y1 - y0 + 3) / 10, cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = Math.ceil(w * S); cv.height = Math.ceil(h * S); c.setTransform(S, 0, 0, -S, -X * S, Y * S); paint(c);
-      s = { cv, S, x: X * p.s, y: Y * p.s, w: w * p.s, h: h * p.s }; this.sprites.set(p.seed, s);
+      s = { cv, S, x: X * p.s, y: Y * p.s, w: w * p.s, h: h * p.s }; sprites.set(p.seed, s);
     }
     return s;
   }
-  tile() { // the floor repeats, so one piece of it is enough
-    const S = Math.round(this.cv.height / 10.5), wide = { check: 20, rug: 21 }[this.theme.pattern] || 20, key = `${this.world} ${S}`; if (this.ground?.key === key) return;
-    const cv = document.createElement('canvas'), c = cv.getContext('2d', { alpha: false }); cv.width = wide * S; cv.height = 3.2 * S | 0; c.setTransform(S, 0, 0, -S, 0, 1.25 * S); this.floor(c, 0, wide, 1.25 - cv.height / S); this.ground = { key, cv, w: wide, h: cv.height / S };
+  tileOf(theme, world) { // the floor repeats, so one piece of it is enough
+    const S = Math.round(this.cv.height / 10.5), wide = { check: 20, rug: 21 }[theme.pattern] || 20, key = `${world} ${S}`;
+    const cv = document.createElement('canvas'), c = cv.getContext('2d', { alpha: false }); cv.width = wide * S; cv.height = 3.2 * S | 0; c.setTransform(S, 0, 0, -S, 0, 1.25 * S); this.floor(c, 0, wide, 1.25 - cv.height / S, theme); return { key, cv, w: wide, h: cv.height / S };
   }
 
   follow(x, y, vx, vy, dt, snap) { // camera: glides, looks ahead, opens up with speed
@@ -89,6 +121,7 @@ export class View {
 
   // f: { bikes: [{pose, look, alpha, rider, ghost}], blocks, seesaws, debris, marks }
   draw(f, dt) {
+    if (this.track.endless && dt) this.keepUp();
     const { c, theme, track } = this, W = this.cv.width, H = this.cv.height, S = H / this.cam.h;
     const left = this.cam.x - W / S / 2, low = this.cam.y - this.cam.h / 2, right = left + W / S;
     c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true;
@@ -99,7 +132,9 @@ export class View {
     for (const p of this.props) { const s = this.sprite(p), x = p.x + s.x, y = 0.75 + s.y; if (x + s.w > left && x < right && y > low) c.drawImage(s.cv, x, -y, s.w, s.h); }
     c.scale(1, -1);
     const end = track.end.x > left - 2 && track.end.x < right + 2, res = Math.round(H / 9.8), kept = S < res * 1.3 ? res : 0;
-    if (end) this.gate(1);
+    for (const r of this.rocks) if (r.x1 > left && r.x0 < right) { const k = ROCK[this.world] || '#4a3a3a'; c.fillStyle = k; c.fill(r.mass); c.fillStyle = shade(k, -0.22); c.fill(r.deep); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = theme.track.under; c.lineWidth = 0.2; c.stroke(r.edge); }
+    if (end) this.gate(1); if (track.endless) for (const q of track.gates) if (q.x > left - 1 && q.x < right + 1) this.portal(q, 1);
+    if (f.flag > left && f.flag < right) this.flag(f.flag);
     this.line(left, right);
     for (const b of track.boosts) if (b.x1 > left && b.x0 < right) this.boost(b);
     for (const q of track.springs) if (q.x1 > left && q.x0 < right) this.spring(q);
@@ -111,7 +146,8 @@ export class View {
       if (d.k === 'helmet') helmet(c, d.col); else { c.fillStyle = d.suit; c.beginPath(); c.roundRect(-0.14, -0.26, 0.28, 0.52, 0.1); c.fill(); }
       c.restore();
     }
-    if (end) this.gate(0);
+    if (end) this.gate(0); if (track.endless) for (const q of track.gates) if (q.x > left - 1 && q.x < right + 1) this.portal(q, 0);
+    if (track.darks.length && f.bikes?.length) this.dark(f.bikes[f.bikes.length - 1].pose);
     if (f.marks) this.marks(f.marks, S);
     for (let i = this.bits.length - 1; i >= 0; i--) {
       const b = this.bits[i]; b.life += dt; if (b.life > b.max) { this.bits.splice(i, 1); continue; }
@@ -122,10 +158,10 @@ export class View {
   }
   layer(l, left, low) {
     const D = this.dpr, px = this.h / 10 * D * l.slow, w = l.w * D, h = l.h * D, W = this.cv.width, H = this.cv.height;
-    this.c.drawImage(l.cv, Math.max(W - w, Math.min(0, -(left + 14) * px)), Math.max(H - h, Math.min(0, H - h + (low + 1.6) * px)) + l.top * D, w, h - l.top * D);
+    this.c.drawImage(l.cv, Math.max(W - w, Math.min(0, -(left - this.x0 + 14) * px)), Math.max(H - h, Math.min(0, H - h + (low + 1.6) * px)) + l.top * D, w, h - l.top * D);
   }
-  floor(c, left, right, low) {
-    const [a, b, d] = this.theme.floor, k = this.theme.pattern, top = 1.25;
+  floor(c, left, right, low, theme) {
+    const [a, b, d] = theme.floor, k = theme.pattern, top = 1.25;
     c.fillStyle = a; c.fillRect(left, low - 1, right - left, top - low + 1);
     const each = (step, fn) => { const n = Math.round((right - left) / step); for (let i = -1; i <= n; i++) fn(i * step, (i + n) % n); }; // the last piece meets the first
     if (k === 'check') each(2, (x, i) => { for (let r = 0; r < 5; r++) { const y = top - r * 0.62, e = (i & 1) + (r & 1); if (!e) continue; c.fillStyle = e > 1 ? b : d; c.fillRect(x, y - 0.62, 2, 0.62); } });
@@ -170,6 +206,19 @@ export class View {
     c.fillStyle = back ? '#b9bdc6' : '#f4f1ea'; c.fillRect(x - 0.07, e.y, 0.14, h);
     if (back) for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { c.fillStyle = i + j & 1 ? '#23262e' : '#f4f1ea'; c.fillRect(e.x - 0.35 + i * 0.17, e.y + h - (j + 1) * 0.22, 0.171, 0.221); }
     else { c.fillStyle = '#e5322d'; c.beginPath(); c.moveTo(x, e.y + h + 0.75); c.lineTo(x + 0.95, e.y + h + 0.45); c.lineTo(x, e.y + h + 0.15); c.fill(); c.fillStyle = '#f4f1ea'; c.fillRect(x - 0.04, e.y + h, 0.08, 0.8); }
+  }
+  portal(q, back) { // the way into the next world, in the colour of its track
+    const c = this.c, x = q.x + (back ? 0.55 : -0.4), T = THEMES[q.world].track, h = 4.6;
+    c.fillStyle = back ? shade(T.line, -0.3) : T.line; c.fillRect(x - 0.11, q.y - 0.1, 0.22, h); if (back) { c.fillStyle = shade(T.line, -0.16); c.fillRect(q.x - 0.51, q.y + h - 0.75, 1.17, 0.65); } else { c.fillRect(x - 0.11, q.y + h - 0.86, 0.22, 0.86); c.fillStyle = T.top; c.fillRect(x - 0.05, q.y, 0.05, h - 0.1); }
+  }
+  flag(x) { // the furthest you ever came
+    if (this.best?.x !== x) { let y = null; for (const s of this.track.strips) for (const p of s) if (Math.abs(p.x - x) < 0.3 && p.loop < 0) y = p.y; if (y === null) return; this.best = { x, y }; }
+    const c = this.c, y = this.best.y; c.fillStyle = '#f4f1ea'; c.fillRect(x - 0.05, y, 0.1, 3.1); c.fillStyle = '#ffc51f'; c.beginPath(); c.moveTo(x, y + 3.05); c.lineTo(x + 1.25, y + 2.68); c.lineTo(x, y + 2.3); c.fill();
+  }
+  dark(p) { // darkness with the light of the bike in it
+    const d = this.track.darks.find(d => p.x > d.x0 - 2 && p.x < d.x1 + 2); if (!d) return;
+    if (!this.lamp) { const cv = this.lamp = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = cv.height = 512; const g = c.createRadialGradient(256, 256, 20, 256, 256, 98); for (const [o, a] of [[0, 0], [0.3, 0.06], [0.55, 0.42], [0.8, 0.84], [1, 0.95]]) g.addColorStop(o, `rgba(8,7,16,${a})`); c.fillStyle = g; c.fillRect(0, 0, 512, 512); }
+    const c = this.c, R = 33; c.globalAlpha = Math.max(0, Math.min(1, (p.x - d.x0 + 2) / 6, (d.x1 + 2 - p.x) / 6)); c.drawImage(this.lamp, p.x + Math.cos(p.a) * 2.4 - R, p.y + Math.sin(p.a) * 2.4 - R, R * 2, R * 2); c.globalAlpha = 1;
   }
   marks(m, S) { // editor: the chosen piece
     const c = this.c, lo = Math.min(m.y0, m.y1) - 0.9, hi = Math.max(m.y0, m.y1) + (m.up || 1.4);
