@@ -8,6 +8,7 @@ import { Track } from './track.js';
 import { TIMES } from './times.js';
 import { RUNS } from './runs.js';
 import { store, save, look, pack, unpack, at, RATE, goodMap, goodDesign } from './store.js';
+import { cloudLine, cloudNow, startCloud } from './cloud.js';
 import { input, listen, read, release, usesTilt, watchTilt, askForMotion, pressed } from './input.js';
 import * as snd from './sound.js';
 
@@ -293,21 +294,26 @@ function settings() {
     row('Gegner', 'ghost', [['beste', 'Beste'], ['sterne', 'Ziel'], ['aus', 'Aus']]);
     d.append(box = el('div', 'pair')); row('Geräusche', 'sound', [[true, 'An'], [false, 'Aus']]);
     row('Musik', 'music', [[true, 'An'], [false, 'Aus']], () => snd.playSong(demo.world ?? 0));
+    const n = el('p'); n.textContent = cloudLine(cloudNow()); d.append(n);
     foot(d, ['Spielstand kopieren', copyGame], ['Spielstand einfügen', pasteGame], ['Fertig', null, true]);
   });
 }
 const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };
 // best times, stars, vehicles and own tracks; recorded rides would make the text far too long
 const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
+// adds to what is there: better times win, own tracks stay
+function takeGame(text) {
+  let g; try { g = JSON.parse(text.trim().replace(/^LOOPING1/, '')); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
+  for (const [k, b] of Object.entries(g.best)) { const o = store.best[k]; if (b?.t > 0 && (!o || b.t < o.t)) store.best[k] = { t: b.t, s: Math.min(3, Math.max(b.s | 0, o?.s || 0)), bike: bikeById(b.bike).id }; else if (o) o.s = Math.min(3, Math.max(o.s, b?.s | 0)); }
+  for (const m of g.maps) if (goodMap(m) && !store.maps.some(q => q.id === m.id)) store.maps.push({ id: String(m.id), name: String(m.name).slice(0, 18), world: m.world, pieces: m.pieces, par: m.par, auto: m.auto === true });
+  for (const [k, q] of Object.entries(g.design || {})) if (!store.design[k] && goodDesign(q, k)) store.design[k] = q;
+  save(); drawHome(); toast('Spielstand übernommen');
+}
+// the file Klarheit put into Nextcloud
+function loadGame() { const i = el('input'); i.type = 'file'; i.accept = 'application/json,.json,text/plain,.txt'; i.onchange = async () => { if (i.files[0]) takeGame(await i.files[0].text()); }; i.click(); }
 function pasteGame() {
   ask('Spielstand einfügen', d => { const i = el('input'); i.id = 'paste-game'; i.autocomplete = 'off'; i.placeholder = 'LOOPING1'; d.append(i); const n = el('p'); n.style.marginTop = '8px'; n.textContent = 'Bessere Zeiten und eigene Strecken bleiben erhalten.'; d.append(n);
-    foot(d, ['Abbrechen'], ['Einfügen', () => {
-      let g; try { g = JSON.parse(i.value.trim().replace(/^LOOPING1/, '')); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
-      for (const [k, b] of Object.entries(g.best)) { const o = store.best[k]; if (b?.t > 0 && (!o || b.t < o.t)) store.best[k] = { t: b.t, s: Math.min(3, Math.max(b.s | 0, o?.s || 0)), bike: bikeById(b.bike).id }; else if (o) o.s = Math.min(3, Math.max(o.s, b?.s | 0)); }
-      for (const m of g.maps) if (goodMap(m) && !store.maps.some(q => q.id === m.id)) store.maps.push({ id: String(m.id), name: String(m.name).slice(0, 18), world: m.world, pieces: m.pieces, par: m.par, auto: m.auto === true });
-      for (const [k, q] of Object.entries(g.design || {})) if (!store.design[k] && goodDesign(q, k)) store.design[k] = q;
-      save(); drawHome(); toast('Spielstand übernommen');
-    }, true]); });
+    foot(d, ['Abbrechen'], ['Datei laden', loadGame], ['Einfügen', () => takeGame(i.value), true]); });
 }
 
 // ---------- wiring ----------
@@ -315,7 +321,7 @@ $('go').onclick = () => start(trackDef(nextTrack()));
 $('to-tracks').onclick = () => { snd.play.tap(); openTracks(); };
 $('to-garage').onclick = () => { snd.play.tap(); openGarage(); };
 $('to-editor').onclick = () => { snd.play.tap(); if (store.maps.length) openTracks(OWN); else openEditor(); };
-$('to-settings').onclick = () => { snd.play.tap(); settings(); };
+$('to-settings').onclick = $('cloud').onclick = () => { snd.play.tap(); settings(); };
 for (const b of document.querySelectorAll('.back')) b.onclick = () => { snd.play.tap(); stepBack(); };
 $('quit').onclick = leave; $('leave').onclick = leave; $('again').onclick = () => restart(true);
 $('retry').onclick = () => { show('play'); restart(true); };
@@ -339,4 +345,6 @@ function frame(now) {
 layout(); show('home'); requestAnimationFrame(frame);
 document.fonts?.ready.then(() => { forget(); view.paint(); });
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// the backup to the own Nextcloud, once the first picture is there
+if (document.querySelector('link[rel=manifest]')) setTimeout(() => startCloud($('cloud')), 1500);
 window.__looping = { get race() { return race; }, begin: i => begin(trackDef(i)), input, store, view };

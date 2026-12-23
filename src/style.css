@@ -36,7 +36,7 @@ h2{font:400 25px/1.05 "Bowlby One",sans-serif}
 .post::before{content:"";position:absolute;left:82px;top:-14px;bottom:0;width:13px;background:linear-gradient(90deg,#aeb3bd 45%,#858b97 45%);border-radius:6px 6px 0 0}
 .post .sign{width:100%}.post .main{padding-block:11px}.post .main b{display:block;font:400 25px/1 "Bowlby One",sans-serif}.post .main span{display:block;font-size:15px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .post .sign:nth-child(2){width:88%}.post .sign:nth-child(3){width:80%}.post .sign:nth-child(4){width:72%}
-.corner{position:absolute;left:var(--l);bottom:var(--b)}
+.corner{position:absolute;left:var(--l);bottom:var(--b)}.second{left:calc(var(--l) + 54px)}.second[hidden]{display:none}
 
 /* tracks */
 .solid{background:#e8eaee;overflow:hidden}

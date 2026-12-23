@@ -23,7 +23,8 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - 60 Strecken in zwölf Welten, je drei Sterne nach Zeit, dazu ein Geist als Gegner
 - 19 Fahrzeuge mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes mit vier fertigen Designs
 - Editor für eigene Strecken, Teilen per Code
-- Spielstand nur auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
+- Spielstand auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
+- Ist Klarheit im selben Browser mit Nextcloud verbunden, kommt der Spielstand von selbst als Datei dorthin (`src/cloud.js`). Zurück geht es nur von Hand: „Spielstand einfügen“, „Datei laden“
 
 ## Entwickeln
 

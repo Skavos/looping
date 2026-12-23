@@ -25,6 +25,7 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 - Physik läuft fest mit 120 Schritten je Sekunde, unabhängig vom Bild.
 - **Flüssig auf dem Handy:** Beim Fahren werden nur fertige Bilder kopiert (`stamp` in `bikeart.js`, `ready` in `view.js`) und wenige Linien gezogen, rund 25 Zeichenbefehle je Bild. Neues immer vorab malen. Ist das Handy zu langsam, wird das Bild zwischen zwei Fahrten gröber (`ease`).
 - **Neigen:** Gezählt wird der Winkel, um den man das Handy wie ein Lenkrad dreht, egal wie schräg man es hält (`input.js`). Volle Lage bei 32, 42 oder 54 Grad (Stark, Normal, Sanft); auf Wunsch ruhig, 22 Grad war zu empfindlich.
+- **Sicherung:** Das Spiel sendet nie selbst etwas. Klarheits eingebettete Seite liest `looping` und legt es in die eigene Nextcloud (`cloud.js`), nur in eine Richtung.
 - `localStorage`-Schlüssel `looping` und die Codes `LOOP1` und `LOOPING1` nie ändern. Alle Apps unter `skavos.github.io` teilen sich Speicher und Cache: nur Eigenes anfassen.
 - `id` der Strecken nie ändern, daran hängen die Bestzeiten. Neue Welten nur hinten anfügen, eigene Strecken merken sich die Nummer der Welt. Auch Form und Höhe fertiger Strecken bleiben, sonst passen aufgezeichnete Fahrten nicht mehr.
 - Vor jedem Commit: `npm test`, `npm run build:pages`. Nach Änderungen an Strecken oder Physik auch `tools/check.mjs`.
