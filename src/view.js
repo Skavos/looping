@@ -78,7 +78,7 @@ export class View {
     const o = this.old; if (o && (o.k -= dt / 0.9) <= 0) this.old = null; const was = this.old; // two paintings at once for a moment
     this.painting(this.kit, this.world, this.hang, S); if (was) { c.globalAlpha = was.k * was.k * (3 - 2 * was.k); this.painting(was.kit, was.world, was.hang, S); c.globalAlpha = 1; }
     c.setTransform(S, 0, 0, -S, -left * S, H + low * S);
-    if (low < 0) this.edge(left, right, low);
+    if (low < 0 && !this.track.endless) this.edge(left, right, low); // the endless track leads down for ever, its painting has no lower edge
     const kept = this.kept = S < this.res * 1.3 ? this.res : 0; // seen from very near, everything is drawn instead of copied
     if (track.finds) for (const q of track.finds) { const img = this.sky.get(q.id); if (img && seen(q.x, HALF[0])) { c.scale(1, -1); c.drawImage(img, q.x - HALF[0] * AWAY, -q.y - HALF[1] * AWAY, HALF[0] * 2 * AWAY, HALF[1] * 2 * AWAY); c.scale(1, -1); } }
     if (this.world !== WALL && !f.marks && !f.stroke && seen(track.end.x, 4) && !track.endless) this.frame(track.end.x, track.end.y, this.world, 'Ziel'); if (track.endless) for (const q of track.gates) if (seen(q.x, 4)) this.frame(q.x, q.y, q.world); // out of this painting, or into the next one

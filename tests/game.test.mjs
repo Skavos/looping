@@ -228,8 +228,8 @@ test('every painting brings its own shapes, and what goes up is never too steep 
 });
 
 test('the endless track suits the vehicle, may lead down for ever and never lets the line leave its numbers', () => {
-  const run = pace => { const t = new Endless(8, 0, 0, false, pace); let low = 99; for (let x = 0; x < 6000; x += 40) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; low = Math.min(low, t.y); } return { low, t }; };
-  const a = run(15), b = run(24.2); assert.ok(a.low < -100, a.low.toFixed(0)); assert.notDeepEqual(a.t.strips.length && a.t.x, b.t.x); const again = new Endless(8, 0, b.t.here.start.x, false, 24.2); assert.deepEqual(again.start, b.t.here.start);
+  const finds = new Set(), run = (pace, seed = 8) => { const t = new Endless(seed, 0, 0, false, pace); let low = 99; for (let x = 0; x < 6000; x += 40) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; low = Math.min(low, t.y); for (const c of t.chunks) for (const q of c.finds || []) { finds.add(q); const near = c.strips.flat().filter(p => Math.abs(p.x - q.x) < 8).map(p => p.y); assert.ok(near.length && q.y - Math.max(...near) < 4, 'what there is to find hangs right above the line, also far down'); } } return { low, t }; };
+  const a = run(15), b = run(24.2); for (let n = 20; n < 26; n++) run(15, n); assert.ok(finds.size > 0, 'finds'); assert.ok(a.low < -100, a.low.toFixed(0)); assert.notDeepEqual(a.t.strips.length && a.t.x, b.t.x); const again = new Endless(8, 0, b.t.here.start.x, false, 24.2); assert.deepEqual(again.start, b.t.here.start);
 });
 
 test('no trampolines and no turbo any more, springs are the exception and loops are rare', () => {

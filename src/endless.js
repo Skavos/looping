@@ -147,7 +147,7 @@ export class Endless {
   }
   hang(t) { // once in a long while something appears in the sky, a little more often the further out
     const D = this.D; if (this.stage < 1 || !D.yes(0.03 + this.late * 0.03)) return; let r = D.next() * FINDS.reduce((a, f) => a + f.often, 0); const f = FINDS.find(f => (r -= f.often) < 0) || FINDS[0], x = this.x + (t.x - this.x) * 0.6;
-    if (t.darks.length || t.roofs.length || t.pegs.length || t.stars.length) return; let y = 0; for (const s of t.strips) for (const p of s) if (Math.abs(p.x - x) < 8) y = Math.max(y, p.y); t.finds.push({ x, y: y + 3.5, id: f.id });
+    if (t.darks.length || t.roofs.length || t.pegs.length || t.stars.length) return; let y = -Infinity; for (const s of t.strips) for (const p of s) if (Math.abs(p.x - x) < 8) y = Math.max(y, p.y); if (y > -Infinity) t.finds.push({ x, y: y + 3.5, id: f.id });
   }
   more(t) {
     const D = this.D, l = this.late; if (this.mode === 'ruhe') return;

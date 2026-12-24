@@ -48,7 +48,7 @@ const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly'
 // what the solver remembers from step to step: with it a ride goes on exactly as if it had never stopped
 const POWERS = ['m_impulse', 'm_motorImpulse', 'm_springImpulse'], joints = s => [s.jRear, s.jFront];
 function contacts(s) { const l = []; for (let c = s.world.getContactList(); c; c = c.getNext()) if (c.isTouching()) l.push([number(c.getFixtureA()), number(c.getFixtureB()), c.getChildIndexA() * 4096 + c.getChildIndexB(), c.m_manifold.points.slice(0, c.m_manifold.pointCount).map(p => [p.normalImpulse, p.tangentImpulse])]); return l; }
-function shot(s) { return { b: things(s).flatMap(b => { const p = b.getPosition(), u = b.getLinearVelocity(); return [p.x, p.y, b.getAngle(), u.x, u.y, b.getAngularVelocity()]; }), f: KEEP.map(k => s[k]), r: { ...s.road }, h: s.hit && { x: s.hit.x, y: s.hit.y }, e: s.came && { x: s.came.x, y: s.came.y }, w: s.swing && { ...s.swing }, up: s.mode.map(m => [m.up, m.side, m.loop]), j: joints(s).map(j => POWERS.map(k => j[k] == null ? null : typeof j[k] === 'number' ? j[k] : { ...j[k] })), c: contacts(s) }; }
+function shot(s) { return { b: things(s).flatMap(b => { const p = b.getPosition(), u = b.getLinearVelocity(); return [p.x, p.y, b.getAngle(), u.x, u.y, b.getAngularVelocity()]; }), z: things(s).map(b => [b.isAwake(), b.m_sleepTime]), f: KEEP.map(k => s[k]), r: { ...s.road }, h: s.hit && { x: s.hit.x, y: s.hit.y }, e: s.came && { x: s.came.x, y: s.came.y }, w: s.swing && { ...s.swing }, up: s.mode.map(m => [m.up, m.side, m.loop]), j: joints(s).map(j => POWERS.map(k => j[k] == null ? null : typeof j[k] === 'number' ? j[k] : { ...j[k] })), c: contacts(s) }; }
 const put = (b, p, a) => { b.setTransform(p, a); b.m_sweep.a = b.m_sweep.a0 = a; }; // the engine rounds the angle, to the last digit it has to stay the same
 function back(s, q) { // puts everything where it was
   for (const b of things(s)) { const p = b.getPosition(), V = p.constructor; b.setTransform(new V(p.x, p.y + 4000), 0); } s.world.step(0); // lets go of everything first, so that every touch counts anew
@@ -57,6 +57,7 @@ function back(s, q) { // puts everything where it was
   if (s.track.loops.length) s.mode.forEach((m, i) => { const [up, side, loop] = q.up[i]; m.side = side; m.loop = loop; if (m.up !== up) { m.up = up; for (let f = s.bodies[i].getFixtureList(); f; f = f.getNext()) f.setFilterData({ groupIndex: 0, categoryBits: 16, maskBits: s.maskFor(f.getUserData(), up) }); } });
   s.world.m_newFixture = true; s.world.step(0); // looks for what it touches here
   joints(s).forEach((j, i) => POWERS.forEach((k, n) => { const v = q.j[i][n]; if (v == null) return; if (typeof v === 'number') j[k] = v; else Object.assign(j[k], v); }));
+  things(s).forEach((b, i) => { b.setAwake(q.z[i][0]); b.m_sleepTime = q.z[i][1]; }); // a block at rest sleeps, and it falls asleep at the same moment again
   for (let c = s.world.getContactList(); c; c = c.getNext()) { const old = q.c.find(o => o[0] === number(c.getFixtureA()) && o[1] === number(c.getFixtureB()) && o[2] === c.getChildIndexA() * 4096 + c.getChildIndexB()); for (let i = 0; i < c.m_manifold.pointCount; i++) { const [n, t] = old?.[3][i] || [0, 0]; c.m_manifold.points[i].normalImpulse = n; c.m_manifold.points[i].tangentImpulse = t; } }
 }
 const names = new WeakMap(), number = f => names.get(f) || 0;
@@ -67,11 +68,12 @@ function inOrder(first, next, prev, key) { // a linked list, sorted; returns its
   l.sort((a, b) => a[1] - b[1]); l.forEach(([e], i) => { e[prev] = l[i - 1]?.[0] || null; e[next] = l[i + 1]?.[0] || null; }); return l[0][0];
 }
 function tidy(s) {
-  for (const b of s.bodies) if (b.m_contactList?.next) b.m_contactList = inOrder(b.m_contactList, 'next', 'prev', e => whole(e.contact));
+  for (const b of things(s)) if (b.m_contactList?.next) b.m_contactList = inOrder(b.m_contactList, 'next', 'prev', e => whole(e.contact));
   if (s.world.m_contactList?.m_next) s.world.m_contactList = inOrder(s.world.m_contactList, 'm_next', 'm_prev', whole);
 }
 function fresh(s) { // the engine guesses ahead where a body will be next, from where it was: begin every move without old guesses
   for (const b of things(s)) { const p = b.getPosition(), a = b === s.bike ? b.getAngle() : b.getAngle() % (Math.PI * 2), V = p.constructor, x = p.x, y = p.y; b.setTransform(new V(x + 4000, y), a); put(b, new V(x, y), a); }
+  if (s.blocks.length || s.seesaws.length) s.world.m_newFixture = true; // loose things find each other at once, as after a stop
   s.world.step(0);
 }
 function play(sim, track, m, each) { let c; fresh(sim); for (let i = 0; i < m.n && sim.state === 'run' && !sim.dead; i++) { if (i % 3 === 0) c = command(sim, track, m); tidy(sim); sim.step(c); each?.(sim); } }
