@@ -104,9 +104,9 @@ test('the short form of a recorded ride gives back every place, and a damaged on
 test('every vehicle has goals of its own on every track and somebody of its own kind to beat', () => {
   const missing = []; for (const b of BIKES) { if (b.id === 'flitzer') continue; const rides = JSON.parse(fs.readFileSync(new URL(`../public/geister/${b.id}.json`, import.meta.url), 'utf8')); let faster = 0, n = 0;
     LEVELS.forEach((l, i) => { const q = rides[l.id], three = GOALS[b.id][l.id]; assert.equal(!!q, !!three, `${b.id} ${l.id}`); if (!q) { missing.push(`${b.id} ${l.id}`); return; }
-      const [a, two] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] <= a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - 3) < 1.5 && Math.hypot(z[0] - end.x, (z[1] - end.y) / 3) < 4, `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
+      const [a, two] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] <= a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - trackOf(i).start.x) < 1.5 && (trackOf(i).goal ? Math.abs(z[0] - end.x) < 4 && Math.abs(z[1] - end.y) < 6 : z[0] > end.x - 4 && z[1] > end.y - 3), `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
     if (['blitz', 'ninja', 'super'].includes(b.id)) assert.ok(faster > n * 0.9, `${b.id} has to be quicker than the Flitzer on ${faster} of ${n} tracks`); }
-  assert.ok(missing.length < 60, `${missing.length} without a ride: ${missing.join(', ')}`);
+  assert.ok(missing.length < 25, `${missing.length} without a ride: ${missing.join(', ')}`);
 });
 
 const flat = () => { const t = new Track(6).straight(80).finish(); t.gravity = GRAVITY; return t; };

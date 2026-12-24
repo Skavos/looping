@@ -2,6 +2,7 @@
 // The skilled rider begins with the ways of those who already know the track, so a few seconds are enough for each.
 //   node tools/ghosts.mjs ride <part> <parts> <seconds each> <file> [vehicles] [tracks]    rides and writes line by line, goes on where the file ends
 //   node tools/ghosts.mjs write <files>                                                    takes over what is faster than before ("write neu <files>": also what is slower, after a change of the physics)
+//   node tools/ghosts.mjs odd <limit> <files>                                              which rides are missing or slower than vehicle and track let expect (0.1: by 10 %), worst first: ride those again with more seconds
 import fs from 'node:fs';
 import { LEVELS, trackOf } from '../src/levels.js';
 import { BIKES } from '../src/bikes.js';
@@ -25,6 +26,13 @@ if (job === 'ride') {
       fs.appendFileSync(out, JSON.stringify(line) + '\n');
     }
   });
+}
+
+if (job === 'odd') {
+  const T = {}; for (const f of rest.slice(1)) for (const l of fs.readFileSync(f, 'utf8').split('\n').filter(Boolean)) { const r = JSON.parse(l), k = r.bike + ' ' + r.id; if (!(k in T) || r.t && (!T[k] || r.t < T[k])) T[k] = r.t; }
+  const med = a => a.sort((x, y) => x - y)[a.length >> 1] || 0, P = Object.entries(T).map(([k, t]) => [...k.split(' '), t && Math.log(t)]), A = Object.fromEntries(P.map(q => [q[0], 0])), B = Object.fromEntries(P.map(q => [q[1], 0]));
+  for (let n = 0; n < 12; n++) { for (const b in A) A[b] = med(P.filter(q => q[0] === b && q[2]).map(q => q[2] - B[q[1]])); for (const i in B) B[i] = med(P.filter(q => q[1] === i && q[2]).map(q => q[2] - A[q[0]])); }
+  for (const [b, i, r] of P.map(([b, i, t]) => [b, i, t ? t - A[b] - B[i] : 9]).filter(q => q[2] > +rest[0]).sort((a, b) => b[2] - a[2])) console.log(b, i, r === 9 ? 'missing' : r.toFixed(2));
 }
 
 if (job === 'write') { // a goal never gets stricter behind the player's back: for that say "neu" first
