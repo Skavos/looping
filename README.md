@@ -22,9 +22,10 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Was es gibt
 
-- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Klippen, Skischanzen, Riesentreppen, brechenden Wellen, Dächern, Tierumrissen, Höhlen, Dunkelheit, Abgründen, zwei Wegen, Stürzen durch Kreise und ruhigen Stücken. Durch einen Goldrahmen fährt man ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
+- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Klippen, Skischanzen, Riesentreppen, brechenden Wellen, Dächern, Tierumrissen, Höhlen, Dunkelheit, Abgründen, zwei Wegen, Stürzen durch Kreise und ruhigen Stücken. Durch einen Goldrahmen fährt man ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Es geht genauso viel hoch wie runter, und es wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Marken, Rekorde und Entdeckungen in Endlos, alles auf einen Blick hinter dem Sternezähler auf dem Start
-- 95 Strecken in 19 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Je drei Sterne nach Zeit, dazu ein Schatten als Gegner
+- 95 Strecken in 19 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Je drei Sterne nach Zeit
+- Jedes Fahrzeug hat auf jeder Strecke eigene Ziele, Sterne, eine Bestzeit und einen Gegner im gleichen Fahrzeug, in Endlos eine eigene Bestweite
 - 20 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
 - Eis in den Schneebergen: kaum Halt, es zählt der Schwung
@@ -48,6 +49,7 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 - **Gestaltung:** Regeln in `docs/GESTALTUNG.md`, gemessen mit `node tools/look.mjs`. Fahrzeuge in `src/toys.js` (Farben in `src/tin.js`), Gemälde in `src/gallery.js` (`public/art/`), alles im Bild in `src/view.js`.
 - **Sound:** Motor in `src/motor.js` (`public/motor.ogg`), Musik in `src/songs.js` (`public/songs/`), welches Stück zu welchem Gemälde gehört, steht dort in `SCORE`. Neue Stücke bereitet `tools/score.sh` auf. Alles andere wird in `src/sound.js` berechnet.
 - **Strecken** in `src/levels.js`, die gezeichneten in `src/drawn.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/scout.mjs <Nummern ab 0, mit Komma> 45`, dann `node tools/record.mjs`. `record.mjs` schreibt `src/times.js` neu, macht Ziele dabei aber nie strenger, außer mit `neu`.
+- **Ziele und Gegner der anderen Fahrzeuge:** `node tools/ghosts.mjs ride <Teil> <Teile> 4.5 <Datei>` fährt alles ab, `node tools/ghosts.mjs write <Dateien>` schreibt `src/goals.js` und `public/geister/`
 - **Entdeckungen:** `src/rare.js` (wie selten), `src/finds.js` (Bilder).
 - **Fahrzeuge vergleichen:** `node tools/race.mjs 0 1 9`
 - **Tempo:** Die Strecke wird in Quadraten vorab gemalt (`src/cells.js`, `src/trace.js`), beim Fahren wird nur noch kopiert.

@@ -6,8 +6,8 @@ import { BIKES } from '../src/bikes.js';
 import { ride } from './bot.mjs';
 import { follow, unpackTape } from './scout.mjs';
 import { TIMES } from '../src/times.js';
+import { tight } from '../src/store.js';
 import fs from 'node:fs';
-const pack = run => { let p = [0, 0, 0]; return run.map(q => { const r = q.map(v => Math.round(v * 100)), d = r.map((v, i) => v - p[i]); p = r; return d.join(); }).join(';'); };
 const fresh = process.argv[2] === 'neu', times = {}, runs = {};
 const goals = (t, i) => (i < 80 ? [t * 1.04 + 0.1, t * 1.24 + 0.7] : [t * 1.18 + 0.5, t * 1.6 + 1.5]).map(v => Math.round(v * 10) / 10); // the drawn worlds are hard enough by themselves
 LEVELS.forEach((l, i) => {
@@ -15,7 +15,7 @@ LEVELS.forEach((l, i) => {
   const r = rides.filter(q => q.ok).sort((a, b) => a.time - b.time)[0] || { ok: false }, run = r.run;
   if (!r.ok) throw new Error('not finished: ' + l.id);
   times[l.id] = goals(r.time, i).map((t, k) => fresh ? Math.max(t, Math.round((TIMES[l.id]?.[k] || 0) * 8.6) / 10) : Math.max(t, TIMES[l.id]?.[k] || 0)); // at most a seventh stricter at once; a goal never gets stricter behind the player's back
-  runs[l.id] = [Math.round(r.time * 100) / 100, pack(run)];
+  runs[l.id] = [Math.round(r.time * 100) / 100, tight(run)];
 });
 fs.writeFileSync('src/times.js', `// Seconds for three and for two stars. Change them freely; the ghost adapts.\nexport const TIMES = {\n${Object.entries(times).map(([k, v]) => `  ${k}: [${v[0].toFixed(1)}, ${v[1].toFixed(1)}],`).join('\n')}\n};\n`);
-fs.writeFileSync('src/runs.js', `// Written by tools/record.mjs: [seconds, run] per track\nexport const RUNS = ${JSON.stringify(runs, null, 0).replaceAll('],', '],\n')};\n`);
+fs.writeFileSync('src/runs.js', `// Written by tools/record.mjs: [seconds, run] per track, ridden by the Flitzer\nexport const RUNS = {\n${Object.entries(runs).map(([k, [t, r]]) => `  ${k}: [${t}, ${JSON.stringify(r)}],`).join('\n')}\n};\n`);

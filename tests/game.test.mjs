@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { Sim } from '../src/sim.js';
 import { BIKES, bikeById, powerOf, GRAVITY } from '../src/bikes.js';
 import { LOOKS } from '../src/toys.js';
@@ -12,7 +13,9 @@ import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
 import { Endless, EDITION, KINDS, dice, lay } from '../src/endless.js';
 import { SKILL, HEARTS } from '../src/skill.js';
 import { Trail, lead } from '../src/trail.js';
-import { RATE, pack, unpack } from '../src/store.js';
+import { RATE, pack, unpack, tight, loose } from '../src/store.js';
+import { goalsOf } from '../src/records.js';
+import { GOALS } from '../src/goals.js';
 import { STEEP, HOME } from '../src/steep.js';
 import { ride, steer } from '../tools/bot.mjs';
 import { follow, unpackTape } from '../tools/scout.mjs';
@@ -74,9 +77,36 @@ test('damaged saved data is dropped piece by piece, good data stays', async () =
   globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
   const { store, save } = await import('../src/store.js?with-data');
   assert.deepEqual(Object.keys(store.best), ['canyon1']); assert.deepEqual(store.design, { flitzer: 'hai' }); assert.deepEqual(store.maps.map(m => m.id), ['b']); assert.equal(store.bike, 'flitzer'); assert.equal(store.last, 0);
-  assert.equal(store.ride.lives, 5); assert.equal(store.ride.run, '', 'a damaged recording costs only the ghost, not the ride'); assert.equal(store.trip.far, 900);
-  box.looping = JSON.stringify({ ride: { ...store.ride, lives: 9 }, trip: { ...store.trip, run: 'x' } }); const { store: other } = await import('../src/store.js?damaged'); assert.equal(other.ride, null); assert.equal(other.trip, null);
+  assert.equal(store.waits.flitzer.lives, 5); assert.equal(store.waits.flitzer.run, '', 'a damaged recording costs only the ghost, not the ride'); assert.equal(store.trip.far, 900);
+  box.looping = JSON.stringify({ waits: { retro: store.waits.flitzer, flitzer: { ...store.waits.flitzer, lives: 9 }, weg: store.waits.flitzer }, rides: { retro: { canyon1: { t: 9, s: 2 }, canyon2: { t: -1, s: 2 } }, weg: {}, holz: 3 }, fars: { retro: 500, holz: 'x', weg: 9 }, trip: { ...store.trip, run: 'x' } }); const { store: other } = await import('../src/store.js?damaged'); assert.deepEqual(Object.keys(other.waits), ['retro']); assert.deepEqual(other.rides, { retro: { canyon1: { t: 9, s: 2 } } }); assert.deepEqual(other.fars, { retro: 500 }); assert.equal(other.trip, null);
   assert.ok(save()); assert.equal(JSON.parse(box.looping).best.canyon1.t, 12);
+});
+
+test('a game saved before the vehicles were told apart keeps everything: stars, times, recorded rides, the endless distance and the ride that waits', () => { // in a process of its own, the store is read once
+  const run = '300,467,0;4,0,0;9,0,0;16,0,1;17,-3,0', ride = { seed: 7, x: 300, lives: 2, far: 310, flips: 0, worlds: 1, before: 0, time: 20, jump: 9, run: '1,2,3;4,5,6' };
+  const box = { looping: JSON.stringify({ v: 1, best: { canyon1: { t: 9.9, s: 3, bike: 'super', run }, canyon2: { t: 11.5, s: 3, bike: 'flitzer', run, v: 1 }, dschungel3: { t: 9, s: 3, bike: 'super', run }, 'map-a': { t: 4, s: 2, bike: 'retro', run }, canyon3: { t: 0, s: 2, bike: 'flitzer' } }, bike: 'super', far: 4200, ride }) };
+  const go = (code, full) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `const box = ${JSON.stringify(box)}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { if (${!!full} && k !== 'looping') throw new Error('full'); box[k] = v; } };
+    const { store, unpack } = await import('./src/store.js'), r = await import('./src/records.js'); ${code}`], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }));
+  const q = go(`r.settle(); console.log(JSON.stringify({ store, box, a: r.runOf('super', 'canyon1'), b: r.runOf('retro', 'map-a'), c: r.runOf('flitzer', 'canyon1'), goals: [r.goalsOf('super', 'canyon1'), r.goalsOf('flitzer', 'canyon1')], stars: r.starsWith('super') }));`);
+  assert.deepEqual(['canyon1', 'canyon2', 'canyon3', 'map-a'].map(k => q.store.best[k].s), [3, 3, 2, 2], 'the stars that open the garage'); assert.deepEqual(q.a, unpack(run)); assert.deepEqual(q.b, unpack(run)); assert.equal(q.c, null);
+  assert.equal(q.store.rides.super.canyon1.t, 9.9); assert.equal(q.store.rides.super.canyon1.s, 1 + (9.9 <= q.goals[0][1]) + (9.9 <= q.goals[0][0]), 'measured by what this vehicle can do'); assert.equal(q.store.rides.flitzer.canyon2.s, 3); assert.equal(q.stars, q.store.rides.super.canyon1.s + 1); assert.deepEqual([q.store.rides.flitzer.canyon3.t, q.store.rides.flitzer.canyon3.s, q.store.rides.super.dschungel3.t, q.store.rides.super.dschungel3.s], [0, 2, 0, 1], 'rebuilt since: the stars of the Flitzer stay, for the others it is certain only that they arrived');
+  assert.deepEqual(q.store.fars, { super: 4200 }); assert.equal(q.store.far, 4200); assert.equal(q.store.waits.super.far, 310); assert.equal(q.store.waits.super.run, ride.run); assert.ok(!('ride' in q.store)); assert.equal(JSON.parse(q.box.looping).best.canyon1.run, undefined);
+  const tight = go(`r.settle(); console.log(JSON.stringify({ box, a: r.runOf('super', 'canyon1') }));`, true); assert.deepEqual(tight.a, unpack(run)); assert.equal((JSON.parse(tight.box.looping).best.canyon1).run, run, 'no room for the new place: the ride stays where it was');
+  const next = go(`r.settle(); const before = r.enter('super', 'canyon1', 8.5, 3, [[1, 2, 3], [4, 5, 6]]); r.enter('holz', 'canyon1', 12, 1, [[1, 2, 3]]); r.enter('super', 'canyon1', 9, 2, [[0, 0, 0]]); console.log(JSON.stringify({ before, best: store.best.canyon1, s: store.rides.super.canyon1, h: store.rides.holz.canyon1, run: r.runOf('super', 'canyon1'), had: r.forgetRides('canyon1'), gone: r.runOf('super', 'canyon1'), left: store.rides.super }));`);
+  assert.equal(next.before.t, 9.9); assert.deepEqual([next.best.t, next.best.s, next.best.bike], [8.5, 3, 'super']); assert.deepEqual([next.s.t, next.s.s, next.h.t, next.h.s], [8.5, 3, 12, 1]); assert.deepEqual(next.run, [[1, 2, 3], [4, 5, 6]]); assert.ok(next.had && !next.gone && !next.left.canyon1);
+});
+
+test('the short form of a recorded ride gives back every place, and a damaged one gives nothing', () => {
+  const rows = [[[3, 60, 0], [3, 60, 0], [2.5, -40, 3.14], [900, 12.34, -6.28], [900.01, 12.33, -6.27]], ...LEVELS.slice(0, 5).map(l => loose(RUNS[l.id][1]))]; for (const r of rows) assert.deepEqual(loose(tight(r)), r);
+  assert.equal(loose('!'), null); assert.equal(loose('PP'), null); assert.equal(loose('ää~~'), null);
+});
+
+test('every vehicle has goals of its own on every track and somebody of its own kind to beat', () => {
+  const missing = []; for (const b of BIKES) { if (b.id === 'flitzer') continue; const rides = JSON.parse(fs.readFileSync(new URL(`../public/geister/${b.id}.json`, import.meta.url), 'utf8')); let faster = 0, n = 0;
+    LEVELS.forEach((l, i) => { const q = rides[l.id], three = GOALS[b.id][l.id]; assert.equal(!!q, !!three, `${b.id} ${l.id}`); if (!q) { missing.push(`${b.id} ${l.id}`); return; }
+      const [a, two] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] <= a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - 3) < 1.5 && Math.hypot(z[0] - end.x, (z[1] - end.y) / 3) < 4, `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
+    if (['blitz', 'ninja', 'super'].includes(b.id)) assert.ok(faster > n * 0.9, `${b.id} has to be quicker than the Flitzer on ${faster} of ${n} tracks`); }
+  assert.ok(missing.length < 60, `${missing.length} without a ride: ${missing.join(', ')}`);
 });
 
 const flat = () => { const t = new Track(6).straight(80).finish(); t.gravity = GRAVITY; return t; };
@@ -243,12 +273,12 @@ test('a hard road hangs well above the easy one, a heart at its end, and whoever
 
 test('the endless track climbs and falls and has hard roads for good riders, for ghosts as well', () => {
   let up = 0, down = 0, m = 0, hearts = 0; for (let n = 0; n < 4; n++) for (const ghost of [false, true]) { const t = new Endless(n + 40, 0, 0, ghost), seen = new Set(); for (let x = 0; x < 4000; x += 25) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) if (!seen.has(c)) { seen.add(c); const d = c.after.y - c.before.y; m += c.x1 - c.x0; if (d > 0) up += d; else down -= d; hearts += c.hearts.length; } } }
-  assert.ok(up / m > 0.02 && down / m > up / m, `up ${(up / m * 1000).toFixed(0)}, down ${(down / m * 1000).toFixed(0)} m per km`); assert.ok(hearts / m * 1000 > 0.7 && hearts / m * 1000 < 2.5, `${(hearts / m * 1000).toFixed(1)} hearts per km`);
+  assert.ok(up / m > 0.045 && Math.abs(down - up) / m < 0.025, `up ${(up / m * 1000).toFixed(0)}, down ${(down / m * 1000).toFixed(0)} m per km`); assert.ok(hearts / m * 1000 > 0.7 && hearts / m * 1000 < 2.5, `${(hearts / m * 1000).toFixed(1)} hearts per km`);
 });
 
 test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
   let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
-  assert.deepEqual([EDITION, sum], [2, 632495939]);
+  assert.deepEqual([EDITION, sum], [3, 121455397]);
 });
 
 test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {
@@ -258,9 +288,9 @@ test('the way behind leaves out the falls, and on the same track it comes back a
   const on = new Trail(w.text); on.add([35, 5, 0], 0); on.keep(); assert.deepEqual(unpack(on.text).slice(-2), [[34, 5, 0], [35, 5, 0]]); assert.equal(on.n, 51); assert.equal(w.text, pack(run)); assert.ok(Math.abs(lead(run, 15, 1.5) - 0.5) < 1e-9); assert.ok(lead(run, 15, 3) < 0); assert.equal(lead(run, 99, 1), null);
 });
 
-test('the endless track suits the vehicle, may lead down for ever and never lets the line leave its numbers', () => {
-  const finds = new Set(), run = (pace, seed = 8) => { const t = new Endless(seed, 0, 0, false, pace); let low = 99; for (let x = 0; x < 6000; x += 40) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; low = Math.min(low, t.y); for (const c of t.chunks) for (const q of c.finds || []) { finds.add(q); const near = c.strips.flat().filter(p => Math.abs(p.x - q.x) < 8).map(p => p.y); assert.ok(near.length && q.y - Math.max(...near) < 4, 'what there is to find hangs right above the line, also far down'); } } return { low, t }; };
-  const a = run(15), b = run(24.2); for (let n = 20; n < 26; n++) run(15, n); assert.ok(finds.size > 0, 'finds'); assert.ok(a.low < -100, a.low.toFixed(0)); assert.notDeepEqual(a.t.strips.length && a.t.x, b.t.x); const again = new Endless(8, 0, b.t.here.start.x, false, 24.2); assert.deepEqual(again.start, b.t.here.start);
+test('the endless track suits the vehicle, goes as far up as down and knows no floor', () => {
+  const finds = new Set(), run = (pace, seed = 8) => { const t = new Endless(seed, 0, 0, false, pace); let low = 99, high = -99; for (let x = 0; x < 9000; x += 40) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; low = Math.min(low, t.y); high = Math.max(high, t.y); for (const c of t.chunks) for (const q of c.finds || []) { finds.add(q); const near = c.strips.flat().filter(p => Math.abs(p.x - q.x) < 8).map(p => p.y); assert.ok(near.length && q.y - Math.max(...near) < 4, 'what there is to find hangs right above the line, also far down'); } } return { low, high, t }; };
+  const a = run(15), b = run(24.2); for (let n = 20; n < 26; n++) run(15, n); assert.ok(finds.size > 0, 'finds'); assert.ok(a.low < 0 && a.low > -120 && a.high < 150 && a.high - a.low > 40, `${a.low.toFixed(0)} to ${a.high.toFixed(0)}`); assert.notDeepEqual(a.t.strips.length && a.t.x, b.t.x); const again = new Endless(8, 0, b.t.here.start.x, false, 24.2); assert.deepEqual(again.start, b.t.here.start);
 });
 
 test('no trampolines and no turbo any more, springs are the exception and loops are rare', () => {
