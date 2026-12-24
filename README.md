@@ -2,7 +2,7 @@
 
 Motorradspiel fürs Handy: Gas geben, neigen, springen, Bestzeiten schlagen. Läuft im Browser und lässt sich als App installieren.
 
-**Spielen:** https://skavos.github.io/looping/
+**Spielen:** [skavos.github.io/looping](https://skavos.github.io/looping/)
 
 ## Steuerung
 
@@ -34,7 +34,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Entwickeln
 
-```
+```bash
 npm ci
 npm test             # Strecken fahrbar, Zeiten, Codes, Spielstand
 npm run build        # eine einzelne Seite in dist/index.html
@@ -43,16 +43,42 @@ npm run build:pages  # dazu Symbole, Manifest und Offline-Start
 
 Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 
-- **Zeiten für Sterne** stehen in `src/times.js`, je Strecke `[3 Sterne, 2 Sterne]` in Sekunden. Einfach ändern.
-- **Fahrgefühl:** Schwerkraft und Fahrzeuge in `src/bikes.js`, Physik in `src/sim.js`.
-- **Gestaltung:** Regeln in `docs/GESTALTUNG.md`, gemessen mit `node tools/look.mjs`. Fahrzeuge in `src/toys.js` (Farben in `src/tin.js`), Gemälde in `src/gallery.js` (`public/art/`), alles im Bild in `src/view.js`.
-- **Sound:** Motor in `src/motor.js` (`public/motor.ogg`), Musik in `src/songs.js` (`public/songs/`), welches Stück zu welchem Gemälde gehört, steht dort in `SCORE`. Neue Stücke bereitet `tools/score.sh` auf. Alles andere wird in `src/sound.js` berechnet.
-- **Strecken** in `src/levels.js`, die gezeichneten in `src/drawn.js`. Nach einer Änderung lernt der Testfahrer sie neu: `node tools/scout.mjs <Nummern ab 0, mit Komma> 45`, dann `node tools/record.mjs`. `record.mjs` schreibt `src/times.js` neu, macht Ziele dabei aber nie strenger, außer mit `neu`.
-- **Entdeckungen:** `src/rare.js` (wie selten), `src/finds.js` (Bilder).
-- **Fahrzeuge vergleichen:** `node tools/race.mjs 0 1 9`
-- **Tempo:** Die Strecke wird in Quadraten vorab gemalt (`src/cells.js`, `src/trace.js`), beim Fahren wird nur noch kopiert.
-- **Endlos** in `src/endless.js`, die steilen Formen in `src/steep.js`, die schweren Wege und Anstiege in `src/skill.js`, jede Art von Abschnitt ist ein Eintrag in `KINDS`. Prüfen: `node tools/endless.mjs 20 0 1` (jede Art einzeln) und `node tools/journey.mjs 5 2500 1` (lange Fahrten mit Stürzen)
-- **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
+| Was | Wo |
+|---|---|
+| Fahrgefühl | Fahrzeuge und Schwerkraft `src/bikes.js`, Physik `src/sim.js`, Steuerung `src/input.js` |
+| Strecken | `src/levels.js`, gezeichnete `src/drawn.js` |
+| Zeiten für Sterne | `src/times.js`, je Strecke `[3 Sterne, 2 Sterne]` in Sekunden |
+| Endlos | `src/endless.js` (jede Art ist ein Eintrag in `KINDS`), steile Formen `src/steep.js`, schwere Wege und Anstiege `src/skill.js`, Gegner `src/trail.js` |
+| Entdeckungen | `src/rare.js` (wie selten), `src/finds.js` (Bilder) |
+| Bild | `src/view.js`, vorab gemalt in `src/cells.js`, `src/trace.js`, `src/studio.js` |
+| Fahrzeuge | `src/toys.js`, Farben `src/tin.js` |
+| Gemälde | `src/gallery.js`, Bilder in `public/art/` |
+| Ton | Motor `src/motor.js`, Musik `src/songs.js`, Geräusche `src/sound.js` |
+
+Werkzeuge, alle mit `node tools/<name>`:
+
+| Werkzeug | Wofür |
+|---|---|
+| `look.mjs` | Oberfläche messen: Kontrast, Größen, Tippziele, eine Hauptaktion |
+| `check.mjs 0 1` | alle Fahrzeuge auf allen Strecken |
+| `race.mjs 0 1 9` | Fahrzeuge vergleichen |
+| `scout.mjs <Nummern ab 0, mit Komma> 45` | Testfahrer lernt Strecken neu |
+| `record.mjs` | danach Fahrten aufnehmen und `src/times.js` schreiben. Ziele werden nie strenger, außer mit `neu` |
+| `endless.mjs 20 0 1` | jede Art von Abschnitt in Endlos einzeln |
+| `risk.mjs` | Stürze in Endlos bei gleichmäßigem Tempo |
+| `journey.mjs 5 2500 1` | lange Fahrten in Endlos mit Stürzen |
+| `hearts.mjs` | ob die schweren Wege Übung brauchen und schaffbar sind |
+| `score.sh` | neue Musikstücke aufbereiten |
+
+## Dokumentation
+
+| Datei | Inhalt |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Regeln und Wünsche, verbindlich für jede Änderung. `CLAUDE.md` bindet sie nur ein. |
+| [docs/GESTALTUNG.md](docs/GESTALTUNG.md) | Gestaltung „Museum“, Bedeutung aller Dinge und Wörter, Studien |
+| [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) | was entschieden und verworfen wurde, frühere Fehler |
+
+## Bilder, Musik, Fremdes
 
 **Gemälde**, alle frei nutzbar (CC0) aus dem Metropolitan Museum of Art und dem Smithsonian American Art Museum. Titel, Jahr und Link stehen in `src/gallery.js` und im Spiel unter Einstellungen, „Bilder und Musik“. Der Goldrahmen ist [dieser im Metropolitan Museum](https://www.metmuseum.org/art/collection/search/459723).
 
