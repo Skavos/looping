@@ -90,7 +90,17 @@ function written(track, spec, plan) {
   const s = begin(track, spec), l = []; for (let n = 0; s.state === 'run' && n < 3000; n++) { const c = Math.max(0, Math.min(plan.v.length - 1, Math.floor(s.bike.getPosition().x / CELL))), q = steer(s, track, plan.v[c], plan.a[c]), m = { n: 3, g: q.gas, b: q.brake, k: 'lean', v: +q.lean.toFixed(3) }; l.push(m); play(s, track, m); } return l;
 }
 
-export function scout(track, spec, { secs = 20, seed = 1, tape = null, onFail } = {}) {
+// Another vehicle shows the way: its run (places and angles, 15 a second) is ridden after, not copied. ease: how much faster than the guide one may be
+function after(run, ease) {
+  const G = run.map((q, i) => { const p = run[Math.max(0, i - 1)], n = run[Math.min(run.length - 1, i + 1)], t = (Math.min(run.length - 1, i + 1) - Math.max(0, i - 1)) / 15 || 1; return { x: q[0], y: q[1], a: q[2], v: Math.hypot(n[0] - p[0], n[1] - p[1]) / t }; }); let at = 0;
+  return s => {
+    const p = s.bike.getPosition(), u = s.bike.getLinearVelocity(), v = Math.hypot(u.x, u.y); let d = 1e9, best = at; for (let i = at; i < Math.min(G.length, at + 22); i++) { const q = Math.hypot(G[i].x - p.x, G[i].y - p.y) + (i - at) * 0.02; if (q < d) { d = q; best = i; } } at = best;
+    if (at >= G.length - 2) return { n: 9, g: 1, b: 0, k: 'land', v: 0 }; const ahead = G[Math.min(G.length - 1, at + 2)], most = Math.max(G[at].v, ahead.v) * ease;
+    return { n: 9, g: v < most ? 1 : 0, b: v > most + 2.5 ? 1 : 0, k: 'turn', v: +wrap(ahead.a).toFixed(2) };
+  };
+}
+
+export function scout(track, spec, { secs = 20, seed = 1, tape = null, guides = [], enough = 0, onFail } = {}) {
   const R = rng(seed), P = wayOf(track), goal = P.length - 1, until = Date.now() + secs * 1000, rows = P.map(() => new Map()), sim = begin(track, spec); sim.crash = () => { sim.dead = true; };
   let claimed = 0, kept = 0, done = null, far = 0, tries = 0, root = { k: 0, q: shot(sim), up: null, m: null, t: 0 };
   const note = n => { // keeps the fastest way to every state worth telling apart
@@ -99,11 +109,12 @@ export function scout(track, spec, { secs = 20, seed = 1, tape = null, onFail } 
   };
   note(root);
   const list = n => { const l = []; for (; n?.m; n = n.up) l.push(n.m); return l.reverse(); };
-  const seedWith = moves => { // a way that is known already
-    const s = begin(track, spec); let n = root, k = 0; for (const m of moves) { play(s, track, m); if (s.state === 'done') { const e = { k: goal, t: s.time, up: n, m, done: true }; if (!done || e.t < done.t) done = e; return true; } if (s.state !== 'run') return false; const p = s.bike.getPosition(), at = place(P, k, p.x, p.y, 7); if (at >= 0) k = at; n = { k, q: shot(s), up: n, m, t: s.time, true: true }; note(n); }
+  const seedWith = (moves, tell) => { // a way that is known already, or one that is found while riding
+    const s = begin(track, spec); let n = root, k = 0; for (let i = 0; tell ? i < 1200 : i < moves.length; i++) { const m = tell ? tell(s) : moves[i]; play(s, track, m); if (s.state === 'done') { const e = { k: goal, t: s.time, up: n, m, done: true }; if (!done || e.t < done.t) done = e; return true; } if (s.state !== 'run') return false; const p = s.bike.getPosition(), at = place(P, k, p.x, p.y, 7); if (at >= 0) k = at; n = { k, q: shot(s), up: n, m, t: s.time, true: true }; note(n); }
     return false;
   };
   if (tape) seedWith(tape);
+  for (const run of guides) for (const ease of [1, 1.12, 1.3, 1.6, 9]) seedWith(null, after(run, ease));
   const pick = () => {
     const top = done ? goal : far; for (let i = 0; i < 30; i++) { const k = Math.max(0, Math.floor(!done && R() < 0.75 ? top - R() * R() * 24 : R() * (top + 1))), row = rows[k]; if (!row?.size) continue; const all = [...row.values()].sort((a, b) => a.score - b.score); return all[Math.floor(all.length * R() ** 2.2)]; }
     return root;

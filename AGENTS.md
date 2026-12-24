@@ -53,6 +53,8 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 - **Spürbare Stufen:** Flitzer 100 PS, frühe um 130 bis 160, dann über 200, Super 350. PS = Kraft mal Höchsttempo (`powerOf`), so steht es in der Garage. Spätere sind im Ganzen besser (`tools/race.mjs`). Flitzer und Frosch bleiben genau, wie sie sind.
 - Super = der Stärkste, dreht schneller, Geist. Akrobat = dreht schneller. Geist = nur Geist. Ninja = dreht schneller und Geist. Holzbock steigt leicht aufs Hinterrad. Die übrigen haben je eine eigene Fähigkeit, in einem Satz in der Garage (`note`) und bei der ersten Fahrt einmal als Hinweis.
 - **Maßstab ist der Flitzer:** Er muss jede Strecke und jeden Abschnitt schaffen. Andere dürfen an einzelnen Stellen scheitern, das macht den Reiz aus.
+- **Jedes Fahrzeug zählt für sich** (`records.js`): auf jeder Strecke eigene Ziele (`goals.js`), Sterne, Bestzeit und ein Gegner im gleichen Fahrzeug (`public/geister/`), in Endlos eine eigene Bestweite und eine eigene Fahrt, die wartet. Auf der Streckenseite steht oben rechts, für welches Fahrzeug die Sterne gelten, ein Tipp darauf wechselt es.
+- **Freigeschaltet** wird mit den besten Sternen je Strecke, egal womit gefahren (`sum`). Schafft der Testfahrer eine Strecke mit einem Fahrzeug nicht, gelten dort Ziel und Gegner des Flitzers.
 - **Verdiente Sterne bleiben immer.** Ziele werden nur strenger, wenn der Nutzer es will (`record.mjs neu`).
 
 ## Strecken und Editor
@@ -63,17 +65,18 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 ## Endlos (`endless.js`, `steep.js`, `skill.js`, `trail.js`, `rare.js`)
 - **Extrem abwechslungsreich, keine erkennbaren Bausteine:** Alle Maße werden gewürfelt, Abschnitte gehen ineinander über, jede Fahrt hat eine neue Strecke. Dazu wiederkehrende Passagen, Abgründe ohne Sicht auf die Landung, Dunkelheit, Höhlen mit Decke, manchmal zwei Wege (`gabel`).
 - **Schaffbar:** etwa 99 %. Wer mit Vollgas abspringt, kommt noch auf Boden auf (`reach`, `under`). Bergauf höchstens 52 Grad, bergab ist alles erlaubt.
-- **Schwerer** wird es durch dichtere Abschnitte, mehr Dunkelheit und schwerere Arten (`late`, `HARD`), nicht durch Maße, die niemand schafft. Der Anfang ist nicht langweilig (`FIRST`). Leicht und schwer wechseln sich in jeder Welt ab (`WAVE`).
+- **Schwerer** wird es durch dichtere Abschnitte, mehr Dunkelheit und schwerere Arten (`late`, `HARD`), nicht durch Maße, die niemand schafft. Volle Maße ab etwa 1,5 km, am dichtesten ab etwa 3,5 km. Der Anfang ist nicht langweilig (`FIRST`). Leicht und schwer wechseln sich in jeder Welt ab (`WAVE`).
 - **Linie mit Schwung:** Gerade Stücke ab 5,5 m werden zu Mulden, Wellen und Schwüngen (`roll`), außer die Art braucht ebenen Boden (`still`). Große Formen wie `achterbahn`, `schalen`, `kuppel`, `kaskade` sind in jeder Welt ein Thema (`BOLD`), Seltenes springt für Überraschungen ein (`TREAT`), von zwei gewürfelten Arten kommt die seltenere (`rarer`). `HOME` sagt, welche Formen zu welchem Gemälde gehören.
-- **Hoch und runter:** in jeder Welt ein Anstieg (`CLIMBS`), meist direkt vor der großen Abfahrt, im Schnitt 35 m hoch und 80 m runter je Kilometer. Im Ganzen geht es bergab: Höhe null hat keine Bedeutung, keine Rahmenkante, kein `Math.max(0, y)`.
+- **Hoch und runter:** Im Ganzen geht es genauso viel hoch wie runter, rund 65 m je Kilometer. In jeder Welt ein Anstieg (`CLIMBS`), meist direkt vor der großen Abfahrt, in zehn Bergformen vom Pass bis zum Gipfelsturm. Die Strecke merkt sich ihre Höhe (`base` in `endless.js`), jeder Anstieg bekommt gesagt, wie hoch er werden soll (`H`). Nach einer langen Abfahrt darf es unter null weitergehen: keine Rahmenkante, kein `Math.max(0, y)`.
+- **Berge für starke Fahrzeuge** flacher und oben runder (`brink`, `round` in `steep.js`), sonst fliegen sie viel zu lange.
 - **Anlauf** (`lead`): Vor allem, was Tempo braucht (`fast`), geht es nur eben oder bergab, nie über einen Buckel. `pace` macht Landezonen für schnelle Fahrzeuge länger.
 - **Lücken** selten: im Schnitt alle 260 m, breite alle 700 m. Geist-Fahrzeuge treffen sie öfter (`OPEN`, `SELDOM`), sonst kann ihnen nichts passieren.
 - **Leben:** drei. Nach einem Sturz geht es am letzten Abschnitt weiter, jede neue Welt bringt eins zurück, außer bei Geist-Fahrzeugen. Mehr als drei (höchstens fünf) nur durch Herzen.
 - **Können lohnt sich** (`skill.js`): Über dem leichten Weg liegt ein schwerer, an seinem Ende hängt ein Herz. Wer abrutscht, fährt unten weiter. Dazwischen mindestens 3 m Luft, jede Plattform beginnt mit einer Auffahrt (`on`). Vollgas allein bringt das Herz selten, Übung immer (`tools/hearts.mjs`). Herzen nie fürs bloße Fahren.
 - **Gegner** (`trail.js`): Nach einem Sturz fährt der letzte Versuch mit. „Gleiche Strecke“ fährt gegen die eigene beste Fahrt, oben steht der Abstand, Stürze zählen nicht als Zeit. Gemerkt wird nur die letzte Strecke (`store.trip`). Baut dieselbe Nummer nach einer Änderung eine andere Strecke, `EDITION` erhöhen (Test).
 - **Entdecken** (wie Minecraft): sehr selten etwas am Himmel (`rare.js`, etwa alle 2 km, das Einhorn fast nie), ruhige Welten (`ruhe`), weit draußen der Riss mit umgekehrten Farben (`riss`). Gesammelt unter Fortschritt.
-- **Nichts geht verloren:** Die Fahrt bleibt gespeichert (`store.ride`: Nummer, Stelle, Leben, `ghost`, `pace`), bis das letzte Leben weg ist. Es zählen nur Meter, keine Sterne.
-- Die Kamera zieht bei hohen Flügen auf (`below`, `follow` in `view.js`), damit man sieht, wo man landet, und zeigt bei zwei Wegen beide.
+- **Nichts geht verloren:** Die Fahrt bleibt gespeichert (`store.waits`, für jedes Fahrzeug eine: Nummer, Stelle, Leben), bis das letzte Leben weg ist. Es zählen nur Meter, keine Sterne.
+- Die Kamera zieht bei hohen Flügen auf (`below`, `follow` in `view.js`), damit man sieht, wo man landet, auch schon beim Steigen, und zeigt bei zwei Wegen beide.
 
 ## Gestaltung „Museum“
 Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst dort einordnen.
@@ -96,7 +99,7 @@ Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst 
 - **Flüssig laden:** `studio.js` hält gemalte Welten bereit, `painter.js` malt vor, was als Nächstes kommen kann. Darf die Seite keinen Worker starten, malt sie selbst, ein Bild je Einzelbild. Jedes Bild wird sofort einmal mit einem Punkt gezeigt, sonst lädt es der Browser erst beim Ansehen. Am Tor blenden beide Welten ineinander über, ohne Blitz.
 - In der Pause wird nichts gezeichnet, gespeichert wird erst, wenn das Menü steht. Pause und Neustart reagieren schon auf die Berührung (`quick`), ein `click` kommt nicht, solange der andere Daumen auf Gas liegt.
 - **Listen:** Hochkant ist das Bild gedreht, dann rollt der Browser keine Listen. Das macht `slide.js`; neue Listen und Fenster dort anmelden.
-- **Sicherung:** Klarheits eingebettete Seite liest `looping` und legt es in die eigene Nextcloud (`cloud.js`), nur in eine Richtung.
+- **Sicherung:** Klarheits eingebettete Seite liest `looping` und legt es in die eigene Nextcloud (`cloud.js`), nur in eine Richtung. Aufgezeichnete Fahrten liegen je Fahrzeug unter `looping-fahrten-<Fahrzeug>` in Kurzform (`tight`, `loose`) und gehören nicht dazu, Zeiten und Sterne schon.
 - **Nie ändern:** `localStorage`-Schlüssel `looping`, die Codes `LOOP1` und `LOOPING1`, `id`, Form und Höhe fertiger Strecken (daran hängen Bestzeiten und Fahrten). Muss es doch sein, bekommt die Strecke `rev`: Die Bestzeit beginnt neu, die Sterne bleiben.
 - **Neue Welten nur hinten anfügen.** Jede braucht eine Zeile in `GALLERY` (`gallery.js`), ein Bild in `public/art/` und `public/art/klein/` und ein Stück in `SCORE`.
 - Alle Apps unter `skavos.github.io` teilen sich Speicher und Cache: nur Eigenes anfassen.
@@ -104,7 +107,7 @@ Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst 
 ## Prüfen
 - Vor jedem Commit: `npm test`, `npm run build:pages`.
 - Oberfläche: `node tools/look.mjs` (Kontrast, Schriftgrößen, Tippziele, eine Hauptaktion).
-- Strecken oder Physik: `tools/check.mjs`. Nach Änderungen an der Physik passen die gelernten Fahrten nicht mehr: `tools/scout.mjs` für alle Strecken (45 s je Strecke, in vier Teilen gleichzeitig), dann `tools/record.mjs`.
+- Strecken oder Physik: `tools/check.mjs`. Nach Änderungen an der Physik passen die gelernten Fahrten nicht mehr: `tools/scout.mjs` für alle Strecken (45 s je Strecke, in vier Teilen gleichzeitig), dann `tools/record.mjs`. Danach fahren alle Fahrzeuge alle Strecken: `tools/ghosts.mjs ride` (4,5 s je Fahrt), was `odd` als zu langsam nennt, noch einmal mit 20 s, dann `write neu` (gut eine Stunde auf vier Kernen). Hat sich nur eine Strecke geändert, genügt `ride` mit ihrer `id`.
 - Endlos: jede neue Art in `KINDS` mit `tools/endless.mjs`, danach `tools/risk.mjs` und `tools/journey.mjs` (der vierte Wert sagt, wie viele Welten schon hinter einem liegen). „STUCK“ darf mit dem Flitzer nicht vorkommen.
 
 ## Wo steht was

@@ -41,4 +41,4 @@ const parts = {}; // the gilded frame and its lower edge
 export function piece(name) { if (parts[name]) return parts[name]; const q = parts[name] = new Image(); q.src = `art/${name}.webp`; q.decode?.().then(() => { q.ready = true; }).catch(() => { setTimeout(() => { delete parts[name]; }, 8000); }); return q; }
 
 // afterwards, one by one: everything else, so that the game is complete without a net
-export async function fetchRest() { for (let i = 0; i < GALLERY.length; i++) for (const f of [smallOf(i), fileOf(i)]) { try { if (!await caches?.match?.(new URL(f, location.href).href)) await (await fetch(f)).blob(); } catch { return; } await new Promise(r => setTimeout(r, 1500)); } }
+export async function fetchRest(first = []) { for (const files of [first, ...GALLERY.map((_, i) => [smallOf(i), fileOf(i)])]) for (const f of files) { try { if (!await caches?.match?.(new URL(f, location.href).href)) await (await fetch(f)).blob(); } catch { return; } await new Promise(r => setTimeout(r, 1500)); } }

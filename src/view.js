@@ -55,9 +55,9 @@ export class View {
     let best = null; for (const s of this.track?.strips || []) { const n = s.length - 1; if (n < 1 || s[0].x > x || s[n].x < x) continue; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (s[m].x <= x) a = m; else b = m; } if (s[a].y < y + 0.4 && (best == null || s[a].y > best)) best = s[a].y; } return best;
   }
   follow(x, y, vx, vy, dt, snap) { // camera: glides, looks ahead, opens up with speed
-    const land = vy < 7 ? this.below(x + vx * 0.45, y) : null, deep = land == null ? 0 : Math.min(26, y - land); // high up it opens so far that the ground stays in the picture
+    const under = this.below(x + vx * 0.45, y) ?? this.below(x + vx, y) ?? this.below(x, y), land = under != null && (vy < 7 || y - under > 8) ? under : null, deep = land == null ? 0 : Math.min(30, y - land); // high up it opens so far that the ground stays in the picture, also on the way up
     const wide = Math.min(1.45, Math.hypot(vx, vy) / 20), narrow = Math.max(1, 1.9 / (this.w / this.h));
-    const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = Math.max((9.8 + Math.max(two, wide * 2.2)) * narrow, deep > 6 ? Math.min(20, deep + 5.5) : 0), // two ways: show both
+    const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = Math.max((9.8 + Math.max(two, wide * 2.2)) * narrow, deep > 6 ? Math.min(this.track.pegs?.length && !this.track.endless ? 20 : 28, deep + 5.5) : 0), // two ways: show both
       look = Math.max(-3, Math.min(7.5, vx * 0.3)); // at 100 PS as it always was, the strong ones see further
     const tx = x + look + h * this.w / this.h * 0.1, ty = Math.max(this.track?.endless ? -Infinity : h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
     const aim = deep > 6 ? Math.max(y + 2.6 - h / 2, Math.min(ty, land - 1.6 + h / 2)) : ty;

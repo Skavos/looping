@@ -22,6 +22,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 |---|---|
 | Spürbare Stufen von 100 bis 350 PS | Der Super war nur 23 % schneller als der Flitzer. |
 | Fertige Designs statt Farbkasten | weniger Einstellungen, und jedes passt |
+| Jedes Fahrzeug mit eigenen Zielen, Sternen, Bestzeiten und Gegnern | Mit dem Super war jeder Geist zu langsam und jeder Stern geschenkt, es gab keinen Grund mehr für ein anderes Fahrzeug. |
+| Freischalten mit den besten Sternen, egal womit | Sonst wäre die Garage nach dem Umbau wieder zu gewesen. |
 | Ziele einmal strenger gemacht | Der Nutzer schlug den Testfahrer immer. Verdiente Sterne blieben. |
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
 
@@ -31,8 +33,10 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 |---|---|
 | Lücken nur alle 260 m, breite alle 700 m | Mit mehr flog man zu oft raus. |
 | Gerade Stücke werden zu Mulden und Schwüngen | Vorher war gut die Hälfte flach, und nach jedem Sprung lag ein langes Brett. |
-| Es geht im Ganzen bergab, ohne tiefsten Punkt | Mit einem Boden bei null ging es dauernd nur bergauf, um wieder fallen zu können. |
-| Mehr Anstiege, 35 m hoch und 80 m runter je Kilometer | Vorher 7 und 100, das wurde eintönig. |
+| Genauso viel hoch wie runter, rund 65 m je Kilometer | Vorher ging es erst 7 hoch und 100 runter, dann 35 und 80. Der Nutzer: Es gehe irgendwie nur bergab. |
+| Kein tiefster Punkt | Mit einem Boden bei null ging es dauernd nur bergauf, um wieder fallen zu können. |
+| Früher schwer: volle Maße ab 1,5 km, am dichtesten ab 3,5 km | Der Nutzer wollte es spannender, vorher 2 und 6 km. |
+| Kamera zieht schon beim Steigen auf | Mit dem Super war vorher 10 % der Zeit keine Linie im Bild, jetzt unter 1 %. |
 | Schwerer Weg über dem leichten, mit Herz am Ende | Können soll sich lohnen. Unter 3 m Abstand stößt man unten mit dem Kopf an, ohne Auffahrt trifft der Helm die Kante. |
 | Anlauf nie über einen Buckel | Wer in der Luft ist, wird nicht schneller. Mit Buckeln blieben Testfahrten stecken. |
 | Bergauf höchstens 52 Grad | damit man auch aus dem Stand wieder herauskommt |

@@ -5,6 +5,7 @@ import { GRAVITY } from './bikes.js';
 
 let fast = 18.5; // how fast the vehicle may be at an edge
 export const setPace = (top = 15) => { fast = Math.max(18.5, top + 1.5); };
+export const brink = a => Math.asin(Math.sin(a * Math.PI / 180) * (18.5 / fast) ** 0.75) * 180 / Math.PI, round = r => r * (fast / 18.5) ** 2; // mountains for strong vehicles: less steep and rounder on top, or they fly off so high that the line is out of sight. For the Flitzer nothing changes
 // How far a bike at full speed flies from an edge that points up by a degrees, to ground so much lower. Whatever comes after a jump is longer than that:
 // holding the gas must never carry anyone over the landing into the next hole.
 export const reach = (a, G, low = 0, v = fast) => { const g = GRAVITY / G, x = v * Math.cos(a * Math.PI / 180), y = v * Math.sin(a * Math.PI / 180); return x * (y + Math.sqrt(y * y + 2 * g * Math.max(0, low))) / g; };
