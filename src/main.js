@@ -501,7 +501,7 @@ function frame(now) {
 }
 layout(); show('home'); requestAnimationFrame(frame);
 document.fonts?.ready.then(() => { forget(); view.blank = true; });
-if (!navigator.connection?.saveData) setTimeout(() => fetchRest(BIKES.filter(b => b.id !== 'flitzer' && b.stars <= sum()).map(b => `geister/${b.id}.json`)), 8000); // so that everything is there without a network, too
+if (!navigator.connection?.saveData) setTimeout(() => fetchRest([bikeById(store.bike), ...BIKES.filter(b => b.stars <= sum() && b.id !== store.bike)].filter(b => b.id !== 'flitzer').map(b => `geister/${b.id}.json`)), 8000); // so that everything is there without a network, too
 setTimeout(() => snd.early(), 400);
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // the backup to the own Nextcloud, once the first picture is there
