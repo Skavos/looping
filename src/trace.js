@@ -1,10 +1,8 @@
-// What a track looks like: ceilings, the line, and everything that stands still on it. Works in the page and in the worker.
-import { THEMES } from './themes.js';
-import { INKS, AIR } from './inks.js';
-
-const TAU = Math.PI * 2, BY = 0.4; // no stroke is wider than this to either side
-export const LINE = 0.21;           // thickness of the track
-const ROCK = INKS.map((q, i) => i === 13 ? ['#c9446d', q[0]] : [q[1], q[0]]); // ceilings: the two darkest inks of the world
+// What a track looks like: a gilded moulding, like the frame of a painting. One language for everything: gold with a bright bead can be ridden, dark wood is a ceiling, glass is ice, a point ends the ride.
+// Works in the page and in the worker.
+const TAU = Math.PI * 2, BY = 0.46; // no stroke is wider than this to either side
+export const THICK = 0.4;            // height of the moulding
+const DARK = '#2a1706', GOLD = '#b9802a', BEAD = '#f8d680', SHINE = '#fff6cf', HOLLOW = '#85500f', RIDGE = '#e3ae4c', LEAF = '#eec064', WALL = '#5a2422', STRIPE = '#64302b', WOOD = '#21120c';
 
 // Leaves out every point that lies on the way between its neighbours (4 mm)
 export function thin(p) {
@@ -18,12 +16,14 @@ export function thin(p) {
 }
 const around = (lists, by) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const l of lists) for (const p of l) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } return { x0: x0 - by, x1: x1 + by, y0: y0 - by, y1: y1 + by }; };
 
-// the line is drawn just below the surface the wheels roll on
-export function trace(s) { // a line that runs to the left is ridden on its other side, a wall on both
+// the moulding hangs below the surface the wheels roll on
+export function trace(s, closed) { // a line that runs to the left is ridden on its other side, a wall on both; an outline is touched from outside
+  if (closed) { const shape = thin(s); return { shape, line: [], bead: [], low: [], leaves: [], ice: [], drops: [], ...around([shape], 0.2) }; }
   const long = s[s.length - 1].x - s[0].x, side = long < -s.length * 0.03 ? -1 : long < s.length * 0.03 ? 0 : 1, off = q => { const d = q * side; return s.map((p, i) => { const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + (b.y - a.y) / l * d, y: p.y - (b.x - a.x) / l * d }; }); };
-  const q = { line: thin(off(LINE * 0.5)), top: thin(off(LINE * 0.22)), ice: [], drops: [] };
-  if (s.some(p => p.ice)) { // ice: a pale line with icicles under it
-    const mid = off(LINE * 0.5), low = off(LINE * 0.8);
+  const q = { line: thin(off(THICK / 2)), bead: thin(off(0.085)), low: thin(off(0.345)), slim: !side, leaves: [], ice: [], drops: [] };
+  if (side) { const mid = off(0.235); let way = 0.17; for (let i = 1; i < mid.length; i++) { const a = mid[i - 1], b = mid[i], l = Math.hypot(b.x - a.x, b.y - a.y); while (way < l) { const k = way / l; q.leaves.push([a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, Math.atan2(b.y - a.y, b.x - a.x)]); way += 0.34; } way -= l; } } // the carving
+  if (s.some(p => p.ice)) { // ice: glass with icicles under it
+    const mid = off(THICK / 2), low = off(THICK);
     for (let i = 1; i < s.length; i++) if (s[i].ice) { if (!s[i - 1].ice || i === 1) q.ice.push([mid[i - 1]]); q.ice[q.ice.length - 1].push(mid[i]); if (i % 4 === 0 && s[i + 1]?.ice) { const { x, y } = low[i], l = 0.22 + (i * 7 % 5) * 0.07; q.drops.push([{ x: x - 0.1, y }, { x: x + 0.02, y: y - l }, { x: x + 0.12, y }]); } }
   }
   return Object.assign(q, around([q.line, ...q.drops], BY));
@@ -39,55 +39,46 @@ export function rock(r) { // the ceiling of a cave: a mass of rock with a clean 
 // Everything that touches a piece of the plane, as plain data that can be sent to the worker; null if there is nothing
 export function within(b, { lines, rocks, thins, track: t }) {
   const hits = (x0, y0, x1, y1) => x1 > b.x0 && x0 < b.x1 && y1 > b.y0 && y0 < b.y1, near = q => hits(q.x0, q.y0, q.x1, q.y1), round = (q, r) => hits(q.x - r, q.y - r, q.x + r, q.y + r);
-  const g = { rocks: [], thin: [], line: [], top: [], ice: [], drops: [] }, all = []; let some = false; const add = q => { some = true; all.push([{ x: q.x0, y: q.y0 }, { x: q.x1, y: q.y1 }]); return true; };
+  const g = { rocks: [], thin: [], shapes: [], line: [], slim: [], bead: [], low: [], leaves: [], ice: [], drops: [] }, all = []; let some = false; const add = q => { some = true; all.push([{ x: q.x0, y: q.y0 }, { x: q.x1, y: q.y1 }]); return true; };
   const cut = (p, to, box) => { // only the part of a line that comes near
     let run = null; for (let i = 1; i < p.length; i++) { const a = p[i - 1], c = p[i]; if (!hits(Math.min(a.x, c.x) - BY, Math.min(a.y, c.y) - BY, Math.max(a.x, c.x) + BY, Math.max(a.y, c.y) + BY)) { run = null; continue; } if (!run) to.push(run = [a]); run.push(c); }
     if (box) for (const r of to) { some = true; const q = around([r], BY); all.push([{ x: q.x0, y: q.y0 }, { x: q.x1, y: q.y1 }]); }
   };
   for (const r of rocks) if (near(r)) { add(r); g.rocks.push({ edge: r.edge, mass: r.mass, deep: r.deep }); }
   const thin = []; for (const l of thins) if (near(l)) cut(l.p, thin, false); if (thin.length) { cut([], thin, true); g.thin = thin; }
-  for (const l of lines) if (near(l)) { const run = []; cut(l.line, run, true); g.line.push(...run); cut(l.top, g.top, false); for (const i of l.ice) cut(i, g.ice, false); for (const d of l.drops) if (round(d[1], 0.6)) { add(around([d], 0.05)); g.drops.push(d); } }
-  g.boosts = t.boosts.filter(q => { const o = around([[{ x: q.x0, y: q.y0 }, { x: q.x1, y: q.y1 }]], 1); return near(o) && add(o); });
-  g.springs = t.springs.filter(q => { const o = { x0: q.x0 - 0.1, x1: q.x1 + 0.1, y0: q.y - 1.1, y1: q.y + 0.2 }; return near(o) && add(o); });
+  for (const l of lines) if (near(l)) { if (l.shape) { add(l); g.shapes.push(l.shape); continue; } const run = []; cut(l.line, run, true); if (l.slim) g.slim.push(...run); else { g.line.push(...run); cut(l.bead, g.bead, false); cut(l.low, g.low, false); for (const f of l.leaves) if (hits(f[0] - 0.16, f[1] - 0.16, f[0] + 0.16, f[1] + 0.16)) g.leaves.push(f); } for (const i of l.ice) cut(i, g.ice, false); for (const d of l.drops) if (round(d[1], 0.6)) { add(around([d], 0.05)); g.drops.push(d); } }
   const disc = (list, r) => list.filter(q => round(q, r(q)) && add({ x0: q.x - r(q), x1: q.x + r(q), y0: q.y - r(q), y1: q.y + r(q) }));
-  g.pegs = disc(t.pegs, q => q.r + 0.05); g.thorns = disc(t.thorns, q => q.s * 1.1 + 0.1); g.discs = disc(t.discs, q => q.r + 0.1); g.feet = disc(t.seesaws, () => 1.4);
+  g.pegs = disc(t.pegs, q => q.r + 0.16); g.tips = disc(t.tips, () => 0.6); g.feet = disc(t.seesaws, () => 1.4);
   return some ? { ...g, box: around(all, 0) } : null;
 }
 
 const path = lists => { const q = new Path2D(); for (const l of lists) l.forEach((p, i) => i ? q.lineTo(p.x, p.y) : q.moveTo(p.x, p.y)); return q; };
-export function paintTrack(c, world, g) { // metres, y up
-  const theme = THEMES[world], T = theme.track; c.lineJoin = c.lineCap = 'round';
-  const go = (p, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(p); };
-  for (const r of g.rocks) { const [k, deep] = ROCK[world]; c.fillStyle = k; c.fill(path([r.mass])); c.fillStyle = deep; c.fill(path([r.deep])); go(path([r.edge]), T.under, 0.2); }
-  if (g.thin.length) { c.globalAlpha = 0.6; go(path(g.thin), T.line, 0.075); c.globalAlpha = 1; }
-  if (g.line.length) {
-    const line = path(g.line); if (theme.night) { c.globalAlpha = 0.16; go(line, T.line, 0.62); c.globalAlpha = 1; }
-    c.globalAlpha = 0.5; go(line, AIR[world], LINE + 0.42); c.globalAlpha = 1; // the scenery keeps its distance
-    go(line, T.under, LINE + 0.1); go(line, T.line, LINE); go(path(g.top), T.top, LINE * 0.3);
+export function paintTrack(c, g) { // metres, y up
+  c.lineJoin = c.lineCap = 'round'; const go = (p, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(p); }, disc = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+  for (const r of g.rocks) { // ceilings: the papered wall of the museum with a dark edge
+    const mass = path([r.mass]), edge = path([r.edge]); go(edge, 'rgba(253,246,228,.6)', 0.42); c.fillStyle = WALL; c.fill(mass); c.save(); c.clip(mass); c.fillStyle = STRIPE; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of r.mass) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    for (let x = Math.floor(x0 / 1.2) * 1.2; x < x1; x += 1.2) c.fillRect(x, y0, 0.6, y1 - y0); c.restore(); go(edge, WOOD, 0.28); c.save(); c.translate(0, 0.05); go(edge, '#7d4a24', 0.06); c.restore();
   }
-  if (g.drops.length) { c.fillStyle = '#a9e4f7'; c.fill(path(g.drops)); } if (g.ice.length) { const p = path(g.ice); go(p, '#a9e4f7', LINE + 0.07); go(p, '#f2fdff', LINE * 0.5); }
-  for (const b of g.boosts) boost(c, T, b); for (const q of g.springs) spring(c, T, q); danger(c, T, g);
-  for (const s of g.feet) { c.fillStyle = T.under; c.beginPath(); c.moveTo(s.x, s.y - 0.06); c.lineTo(s.x + 0.62, s.y - 1.31); c.lineTo(s.x - 0.62, s.y - 1.31); c.fill(); }
+  if (g.thin.length) { const p = path(g.thin); go(p, 'rgba(253,246,228,.45)', 0.17); go(p, '#4a2d14', 0.085); } // picture wire
+  const line = g.line.length && path(g.line), slim = g.slim.length && path(g.slim);
+  c.save(); c.translate(0.05, -0.12); if (line) go(line, 'rgba(20,10,0,.26)', THICK + 0.12); if (slim) go(slim, 'rgba(20,10,0,.26)', 0.36); c.restore(); // it hangs a little in front of the painting
+  for (const l of g.shapes) { // closed outlines: solid pieces with a gilded rim and true corners
+    const p = path([l]); p.closePath(); c.save(); c.translate(0.05, -0.12); c.fillStyle = 'rgba(20,10,0,.26)'; c.fill(p); c.restore(); c.save(); c.clip(p); c.lineJoin = 'miter'; c.miterLimit = 12; c.fillStyle = '#8f2a1c'; c.fill(p); for (const [w, col] of [[0.36, DARK], [0.31, GOLD], [0.2, HOLLOW], [0.17, BEAD], [0.09, GOLD], [0.05, DARK]]) go(p, col, w * 2); c.restore();
+  }
+  if (slim) { go(slim, DARK, 0.36); go(slim, GOLD, 0.25); go(slim, BEAD, 0.13); go(slim, SHINE, 0.04); }
+  if (line) {
+    const bead = path(g.bead); go(line, DARK, THICK + 0.1); go(line, GOLD, THICK - 0.01); go(line, HOLLOW, 0.14); go(path(g.low), RIDGE, 0.075);
+    c.fillStyle = LEAF; c.beginPath(); for (const [x, y, a] of g.leaves) { c.moveTo(x + Math.cos(a) * 0.115, y + Math.sin(a) * 0.115); c.ellipse(x, y, 0.115, 0.05, a, 0, TAU); } c.fill();
+    c.strokeStyle = SHINE; c.lineWidth = 0.022; c.beginPath(); for (const [x, y, a] of g.leaves) { const u = Math.cos(a), v = Math.sin(a); c.moveTo(x - u * 0.06 - v * 0.016, y - v * 0.06 + u * 0.016); c.lineTo(x + u * 0.05 - v * 0.016, y + v * 0.05 + u * 0.016); } c.stroke();
+    go(bead, HOLLOW, 0.17); go(bead, BEAD, 0.13); c.save(); c.translate(0, 0.012); go(bead, SHINE, 0.045); c.restore();
+  }
+  if (g.drops.length) { const p = path(g.drops); go(p, '#2f5a72', 0.05); c.fillStyle = '#cfeaf2'; c.fill(p); } if (g.ice.length) { const p = path(g.ice); go(p, '#2f5a72', THICK + 0.1); go(p, '#a9d6e6', THICK - 0.01); c.save(); c.translate(0, 0.07); go(p, '#eefaff', 0.16); c.restore(); }
+  for (const q of g.pegs) { // gilded knobs; large ones are medallions
+    const r = q.r; disc(q.x + 0.05, q.y - 0.1, r + 0.05, 'rgba(20,10,0,.26)'); disc(q.x, q.y, r + 0.02, DARK); disc(q.x, q.y, r - 0.04, GOLD); c.strokeStyle = BEAD; c.lineWidth = Math.min(0.11, r * 0.24); c.beginPath(); c.arc(q.x, q.y, r - 0.04 - c.lineWidth * 0.5, 0, TAU); c.stroke(); c.strokeStyle = SHINE; c.lineWidth *= 0.35; c.beginPath(); c.arc(q.x, q.y, r - 0.08, 0.5, 2.4); c.stroke();
+    if (r > 0.5) { disc(q.x, q.y, r - 0.24, DARK); disc(q.x, q.y, r - 0.29, '#8f2a1c'); c.fillStyle = RIDGE; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = (r - 0.36) * (i % 2 ? 0.45 : 1); c.lineTo(q.x + Math.cos(a) * k, q.y + Math.sin(a) * k); } c.fill(); disc(q.x, q.y, (r - 0.36) * 0.26, DARK); } else disc(q.x, q.y, r * 0.36, HOLLOW), disc(q.x - r * 0.05, q.y + r * 0.07, r * 0.24, SHINE);
+  }
+  if (g.tips.length) { const p = path(g.tips.map(q => q.p)); c.lineJoin = 'miter'; c.miterLimit = 9; go(p, DARK, 0.12); c.fillStyle = GOLD; c.fill(p); c.fillStyle = BEAD; c.beginPath(); for (const { p: l } of g.tips) { const [a, t, b] = l.length === 3 ? l : [l[0], l[l.length >> 1], l[l.length - 1]]; c.moveTo(a.x, a.y); c.lineTo(t.x, t.y); c.lineTo((a.x + b.x) / 2, (a.y + b.y) / 2); c.closePath(); } c.fill(); c.lineJoin = 'round'; } // points of gold, one side in the light
+  for (const s of g.feet) { c.beginPath(); c.moveTo(s.x, s.y - 0.06); c.lineTo(s.x + 0.66, s.y - 1.31); c.lineTo(s.x - 0.66, s.y - 1.31); c.closePath(); c.strokeStyle = DARK; c.lineWidth = 0.1; c.stroke(); c.fillStyle = GOLD; c.fill(); c.fillStyle = BEAD; c.beginPath(); c.moveTo(s.x, s.y - 0.06); c.lineTo(s.x - 0.66, s.y - 1.31); c.lineTo(s.x - 0.3, s.y - 1.31); c.fill(); disc(s.x, s.y - 0.95, 0.13, DARK); disc(s.x, s.y - 0.95, 0.08, '#8f2a1c'); }
 }
 // One square of the plane as a picture; R: dots a metre, x0 and y1: its upper left corner
-export function paintCell(cv, soft, { world, R, x0, y1, g }) { const c = cv.getContext('2d', soft); c.setTransform(R, 0, 0, -R, -x0 * R, y1 * R); paintTrack(c, world, g); return cv; }
-function boost(c, T, b) {
-  const L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
-  c.save(); c.translate(b.x0, b.y0); c.rotate(b.a); c.fillStyle = T.boost || '#ffe14a'; c.strokeStyle = 'rgba(20,16,30,.55)'; c.lineWidth = 0.05;
-  for (let d = 0.2; d < L - 0.4; d += 0.75) { c.beginPath(); c.moveTo(d, -0.32); c.lineTo(d + 0.24, -0.32); c.lineTo(d + 0.56, -0.56); c.lineTo(d + 0.24, -0.8); c.lineTo(d, -0.8); c.lineTo(d + 0.32, -0.56); c.closePath(); c.stroke(); c.fill(); }
-  c.restore();
-}
-function spring(c, T, q) { // trampoline: a bright mat on coils
-  const w = q.x1 - q.x0, y = q.y - 0.09; c.lineCap = c.lineJoin = 'round';
-  c.strokeStyle = T.under; c.lineWidth = 0.09; c.beginPath(); for (const x of [0.4, w / 2, w - 0.4]) for (let i = 0; i < 7; i++) c[i ? 'lineTo' : 'moveTo'](q.x0 + x + (i % 6 ? (i & 1 ? 0.17 : -0.17) : 0), y - 0.1 - i * 0.12); c.stroke();
-  c.lineWidth = 0.16; c.beginPath(); c.moveTo(q.x0 + 0.1, y - 0.88); c.lineTo(q.x1 - 0.1, y - 0.88); c.stroke();
-  for (const [col, k] of [[T.under, 0.34], [T.spring || '#ff4f8b', 0.25]]) { c.strokeStyle = col; c.lineWidth = k; c.beginPath(); c.moveTo(q.x0 + 0.1, y - 0.03); c.lineTo(q.x1 - 0.1, y - 0.03); c.stroke(); }
-  c.strokeStyle = '#fff'; c.lineWidth = 0.07; c.beginPath(); for (let x = 0.35; x < w - 0.4; x += 0.42) { c.moveTo(q.x0 + x, y - 0.03); c.lineTo(q.x0 + x + 0.16, y - 0.03); } c.stroke();
-}
-function danger(c, T, { pegs, thorns, discs }) { // round bumpers in the colour of the track; what hurts is steel with a red heart, in every world
-  const all = (list, k, col) => { c.fillStyle = col; c.beginPath(); for (const q of list) { c.moveTo(q.x + q.r * k, q.y); c.arc(q.x, q.y, q.r * k, 0, TAU); } c.fill(); };
-  if (pegs.length) { all(pegs, 1, T.under); all(pegs, 0.88, T.line); all(pegs, 0.5, T.top); }
-  c.lineJoin = 'round'; c.strokeStyle = '#23262e'; c.lineWidth = 0.09;
-  if (thorns.length) for (const [k, col] of [[1, '#eef1f5'], [0.5, '#e5322d']]) { c.fillStyle = col; c.beginPath(); for (const { x, y, s, a } of thorns) { const u = Math.cos(a), v = Math.sin(a), h = (1 - k) * 0.12 * s, p = (d, e) => [x + u * d - v * e, y + v * d + u * e]; c.moveTo(...p(-s * 0.45 * k, h)); c.lineTo(...p(s * 0.45 * k, h)); c.lineTo(...p(0, h + s * 0.95 * k)); c.closePath(); } if (k === 1) c.stroke(); c.fill(); }
-  if (discs.length) { c.fillStyle = '#eef1f5'; c.beginPath(); for (const { x, y, r } of discs) { const n = Math.round(r * 14); for (let i = 0; i < n; i++) { const a = i / n * TAU; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a + 0.75 / n * TAU) * r * 0.82, y + Math.sin(a + 0.75 / n * TAU) * r * 0.82); } c.closePath(); } c.stroke(); c.fill(); all(discs, 0.42, '#e5322d'); }
-}
+export function paintCell(cv, soft, { R, x0, y1, g }) { const c = cv.getContext('2d', soft); c.setTransform(R, 0, 0, -R, -x0 * R, y1 * R); paintTrack(c, g); return cv; }

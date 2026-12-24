@@ -7,7 +7,7 @@ const RAD = Math.PI / 180;
 export class Track {
   constructor(height = 3, x = 0) { // x: where it begins, for tracks that lead to the left as well
     this.x = x; this.y = height; this.a = 0;
-    this.strips = []; this.loops = []; this.boosts = []; this.blocks = []; this.seesaws = []; this.springs = []; this.darks = []; this.ways = []; this.roofs = []; this.thorns = []; this.discs = []; this.pegs = []; this.lines = [];
+    this.strips = []; this.loops = []; this.blocks = []; this.seesaws = []; this.darks = []; this.ways = []; this.roofs = []; this.stars = []; this.tips = []; this.pegs = []; this.lines = [];
     this.cur = null; this.slick = 0;
     this.start = { x: x + 3, y: height };
     this.straight(6);
@@ -67,6 +67,12 @@ export class Track {
     this.cur = null; this.x += dx; this.y += dy; this.a = deg * RAD;
     return this;
   }
+  // the same jump with ground below: the line goes on over a round back and comes down where the hole would end
+  over(dx, dy = 0, deg = 0) {
+    this.open(); const x0 = this.x, y0 = this.y, m0 = Math.tan(this.a), m1 = Math.tan(deg * RAD), flat = Math.abs(m0) < 0.05 ? 0.32 : 0, n = Math.ceil(dx * 1.12 / STEP);
+    for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t; this.x = x0 + dx * t; this.y = y0 + dy * t * t * (3 - 2 * t) + dx * (m0 * t * u * u - m1 * t * t * u) + flat * Math.sin(Math.PI * t) ** 2; this.put(-1, 0); }
+    this.a = deg * RAD; return this;
+  }
   loop(r = 2.8) {
     this.open();
     const id = this.loops.length, cx = this.x, y0 = this.y, cy = y0 + r;
@@ -82,30 +88,20 @@ export class Track {
     return this;
   }
   // down into a pit and up again: the far side throws the bike over a hole
-  pit(deg = 40, r = 6, len = 3, dx = 7, dy = 0) {
+  pit(deg = 40, r = 6, len = 3, dx = 7, dy = 0, hole = true) {
     const y0 = this.y, up = deg * 0.75; this.to(-deg, r).straight(len).to(0, r).to(up, r);
-    this.straight(Math.max(0.4, (y0 - this.y) / Math.sin(up * RAD))).gap(dx, dy - 0.4, -up * 0.6);
+    this.straight(Math.max(0.4, (y0 - this.y) / Math.sin(up * RAD)))[hole ? 'gap' : 'over'](dx, dy - 0.4, -up * 0.6);
     return this.straight(3).to(0, 8).straight(6);
   }
   // jump upon jump, each landing is the run-up to the next one
-  hops(deg = 20, dx = 4.4, n = 2, len = 9) { for (let i = 0; i < n; i++) this.kick(deg, 6, 0.2).gap(dx, -0.3, -deg * 0.6).straight(1).to(0, 6).straight(len); return this; }
+  hops(deg = 20, dx = 4.4, n = 2, len = 9, hole = true) { for (let i = 0; i < n; i++) this.kick(deg, 6, 0.2)[hole ? 'gap' : 'over'](dx, -0.3, -deg * 0.6).straight(1).to(0, 6).straight(len); return this; }
   // short pieces of line with holes between them
-  stones(n = 3, len = 3.4, dx = 3, dy = -0.35) { for (let i = 0; i <= n; i++) this.gap(dx, dy).straight(i < n ? len : 7); return this; }
+  stones(n = 3, len = 3.4, dx = 3, dy = -0.35, hole = true) { for (let i = 0; i <= n; i++) this[hole ? 'gap' : 'over'](dx, dy).straight(i < n ? len : 7); return this; }
   // steep up, over a sharp edge, down again: too fast and it flies, too slow and it stays behind
   crest(deg = 45, len = 3) { return this.to(deg, 5).straight(len).to(0, 3).straight(2).to(-deg * 0.75, 5).straight(len).to(0, 7).straight(4); }
   zigzag(deg = 34, n = 2, r = 5) { for (let i = 0; i < n; i++) this.to(deg, r).to(-deg, r); return this.to(0, 6).straight(2); }
-  boost(len = 3) {
-    const x0 = this.x, y0 = this.y;
-    this.straight(len);
-    this.boosts.push({ x0, y0, x1: this.x, y1: this.y, a: this.a });
-    return this;
-  }
-  // a trampoline: throws the bike straight up, the speed forward stays
-  spring(power = 10, len = 2.4) {
-    const x0 = this.x; this.straight(len);
-    this.springs.push({ x0, x1: this.x, y: this.y, power });
-    return this;
-  }
+  // speed from height: down a slope and on along the level, for the big jumps and walls
+  dive(h = 3, deg = 32) { return this.slope(-h, deg, 8).straight(5); }
   // toy bricks on the track, cols wide and rows high
   bricks(cols = 1, rows = 3, size = 0.55) {
     this.straight(1.2);
@@ -122,10 +118,22 @@ export class Track {
   }
   // a second way that begins here; afterwards the pen is back at the fork
   way(build) { const { x, y, a } = this; build(this); this.ways.push({ x0: x, x1: this.x }); this.cur = null; this.x = x; this.y = y; this.a = a; return this; }
-  // ---- what hurts, seen from the pen: thorns are triangles, discs are circles with teeth. Everybody crashes on them, ghosts as well ----
-  thorn(dx, dy, size = 0.7, deg = 0) { this.thorns.push({ x: this.x + dx, y: this.y + dy, s: size, a: deg * RAD }); return this; }
-  row(n, size = 0.6) { this.open(); for (let i = 0; i < n; i++) { const d = (i + 0.5) * size, c = Math.cos(this.a), s = Math.sin(this.a); this.thorns.push({ x: this.x + c * d, y: this.y + s * d, s: size, a: this.a }); } return this.straight(n * size); }
-  disc(dx, dy, r = 0.8) { this.discs.push({ x: this.x + dx, y: this.y + dy, r }); return this; }
+  // ---- lines that run to a point: the wheels roll off, but a point that meets the frame or the rider ends the ride. Ghosts only touch with their wheels ----
+  tip(l, i) { // the point is l[i]; what is drawn sharp reaches down to where both sides lie side by side
+    const n = l.length, at = k => l[((i + k) % (n - 1) + n - 1) % (n - 1)], p = [at(0)]; for (let k = 1; k < 9; k++) { p.unshift(at(-k)); p.push(at(k)); if (Math.hypot(at(k).x - at(-k).x, at(k).y - at(-k).y) > 0.3) break; }
+    const a = p[0], b = p[p.length - 1], x = l[i].x - (a.x + b.x) / 2, y = l[i].y - (a.y + b.y) / 2, d = Math.hypot(x, y) || 1; this.tips.push({ x: l[i].x, y: l[i].y, u: x / d, v: y / d, p: p.map(q => ({ x: q.x, y: q.y })) }); return this;
+  }
+  // the line itself runs up to a point and down again, w wide and h high
+  peak(h = 0.8, w = 3.2, sharp = 2.6) {
+    this.open(); const x0 = this.x, y0 = this.y, n = Math.ceil(w / 0.16) * 2; let i = 1; for (; i <= n; i++) { const u = i / n * 2 - 1; this.x = x0 + w * i / n; this.y = y0 + h * (1 - Math.abs(u)) ** sharp; this.put(-1, 0); }
+    this.a = 0; return this.tip(this.cur, this.cur.length - 1 - n / 2);
+  }
+  // an outline with n points in the air, seen from the pen. r: from its middle to a point, deg: where the first one looks, in: how far the sides are drawn in
+  star(dx, dy, r = 1.2, n = 3, deg = 90, inner = 0.45) {
+    const cx = this.x + dx, cy = this.y + dy, l = [], corner = [], P = k => { const a = deg * RAD - k / n * 2 * Math.PI; return [Math.cos(a) * r, Math.sin(a) * r]; };
+    for (let k = 0; k < n; k++) { const [ax, ay] = P(k), [bx, by] = P(k + 1), mx = (ax + bx) / 2 * (1 - inner), my = (ay + by) / 2 * (1 - inner), m = Math.max(6, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.1)); corner.push(l.length); for (let i = 0; i < m; i++) { const t = i / m, u = 1 - t; l.push({ x: cx + ax * u * u + 2 * mx * u * t + bx * t * t, y: cy + ay * u * u + 2 * my * u * t + by * t * t, loop: -1, half: 0, ice: 0 }); } }
+    l.push({ ...l[0] }); this.stars.push(l); for (const i of corner) this.tip(l, i); return this;
+  }
   // a round bumper in the air: one bounces off it, whatever part touches it
   peg(dx, dy, r = 0.6) { this.pegs.push({ x: this.x + dx, y: this.y + dy, r }); return this; }
   // a ball lying there, light enough to push

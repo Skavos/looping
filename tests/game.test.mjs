@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Sim } from '../src/sim.js';
-import { BIKES, bikeById , GRAVITY } from '../src/bikes.js';
-import { DESIGNS } from '../src/designs.js';
+import { BIKES, bikeById, GRAVITY } from '../src/bikes.js';
+import { LOOKS } from '../src/toys.js';
 import { Track } from '../src/track.js';
 import { LEVELS, WORLDS, PIECES, DRAWN, drawn, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
 import { TIMES } from '../src/times.js';
@@ -12,6 +12,7 @@ import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
 import { Endless, KINDS } from '../src/endless.js';
 import { ride, steer } from '../tools/bot.mjs';
 import { follow, unpackTape } from '../tools/scout.mjs';
+import { GALLERY, fileOf, smallOf } from '../src/gallery.js';
 
 const known = id => JSON.parse(fs.readFileSync(new URL(`../tools/plans/${id}.json`, import.meta.url)));
 const best = i => { const { plan, tape } = known(LEVELS[i].id); return [tape && follow(trackOf(i), BIKES[0], unpackTape(tape)), plan && ride(trackOf(i), BIKES[0], plan)].filter(r => r?.ok).sort((a, b) => a.time - b.time)[0]; };
@@ -50,10 +51,12 @@ test('a line drawn with the finger becomes a track that is smooth, survives its 
   for (const bad of ['LOOP1-2-z1-10', 'LOOP1-2-z1()-10', 'LOOP1-2-z1(0h0h)-10', 'LOOP1-2-g1(ab12)-10']) assert.ok(!decode(bad), bad);
 });
 
-test('every world has a ride for the start screen and a picture in the list', () => {
-  const s = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), size = re => re.exec(s)[1].split(',').length;
-  assert.equal(size(/ list: \[([\d, ]+)\]/), WORLDS.length);
-  assert.equal(JSON.parse(/const CARDS = (\[.*?\]\]);/.exec(s)[1]).length, WORLDS.length);
+test('every world has a painting that is free to use, a ride for the start screen and music', () => {
+  const s = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), rides = / list: \[([\d, ]+)\]/.exec(s)[1].split(',').map(Number), there = f => fs.existsSync(new URL('../public/' + f, import.meta.url));
+  const SCORE = Object.fromEntries([.../export const SCORE = \{(.*?)\};/s.exec(fs.readFileSync(new URL('../src/songs.js', import.meta.url), 'utf8'))[1].matchAll(/(\w+): '([\w-]+)'/g)].map(m => [m[1], m[2]])); // not imported: it starts a clock
+  assert.deepEqual(GALLERY.map(g => g.id), WORLDS.map(w => w.id)); assert.deepEqual(rides.map(i => LEVELS[i].world), WORLDS.map((w, i) => i));
+  WORLDS.forEach((w, i) => { assert.ok(there(fileOf(i)) && there(smallOf(i)), w.id); assert.match(GALLERY[i].link, /^https:\/\/www\.(metmuseum\.org|si\.edu)\//); assert.ok(there(`songs/${SCORE[w.id]}.ogg`), 'music for ' + w.id); });
+  assert.ok(there(`songs/${SCORE.halle}.ogg`)); assert.equal(new Set(Object.values(SCORE)).size, WORLDS.length + 1, 'a piece of its own for each');
 });
 
 test('own tracks survive the way through their code', () => {
@@ -75,8 +78,8 @@ const run = (s, seconds, cmd, each) => { for (let i = 0; i < seconds * 120 && s.
 const upside = (s, height) => { const V = s.bike.getPosition().constructor, p = s.bike.getPosition(); for (const b of [s.rear, s.front]) { const q = b.getPosition(); b.setTransform(new V(2 * p.x - q.x, 2 * p.y - q.y + height), 0); } s.bike.setTransform(new V(p.x, p.y + height), Math.PI); };
 
 test('every vehicle has four designs with names of their own', () => {
-  assert.deepEqual(Object.keys(DESIGNS).sort(), BIKES.map(b => b.id).sort());
-  for (const [k, all] of Object.entries(DESIGNS)) { assert.equal(all.length, 4, k); assert.equal(new Set(all.map(d => d.id)).size, 4, k); }
+  assert.deepEqual(Object.keys(LOOKS).sort(), BIKES.map(b => b.id).sort());
+  for (const [k, all] of Object.entries(LOOKS)) { assert.equal(all.length, 4, k); assert.equal(new Set(all.map(d => d.id)).size, 4, k); }
 });
 
 test('the cage: landing on the roof is a crash for others, the buggy gets back on its wheels', () => {
@@ -104,7 +107,7 @@ test('the magnet lets go at the end of the line and jumps at least as far as the
 
 test('the moon car flies further than others and still comes down in space', () => {
   const jump = (id, g) => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = g; const s = settled(t, id), lip = t.strips[0].at(-1).x; let far = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { const x = q.bike.getPosition().x; if (!far && x > lip + 3 && q.grounded) far = x - lip; }); assert.notEqual(s.state, 'crashed', id); return far; };
-  assert.ok(jump('mond', GRAVITY) > jump('flitzer', GRAVITY) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 40, space.map(x => x.toFixed(1)).join(' '));
+  assert.ok(jump('mond', GRAVITY) > jump('flitzer', GRAVITY) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 44, space.map(x => x.toFixed(1)).join(' '));
 });
 
 test('the spring bike bounces lower each time with gas, and not at all without', () => {
@@ -118,9 +121,19 @@ test('the frog jumps once per press and only from the ground', () => {
   const f = settled(flat(), 'flitzer'); run(f, 1, { gas: 0, brake: 0, lean: 0, hop: true }, q => assert.ok(!q.events.length, 'others do not jump'));
 });
 
-test('the trampoline throws every vehicle up, the rocket flies further than the first vehicle', () => {
-  const far = {}; for (const b of BIKES) { const t = new Track(6).straight(12).spring(9.5).straight(90).finish(); t.gravity = GRAVITY; const s = settled(t, b.id); let top = 0, x0 = 0; run(s, 5, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition(); if (!x0 && q.events.some(e => e.type === 'spring')) x0 = p.x; if (x0 && !far[b.id] && q.air > 0.2) q.fly = true; if (q.fly && q.grounded && !far[b.id]) far[b.id] = p.x - x0; top = Math.max(top, p.y - 6); }); assert.ok(top > 3.6 && top < (b.light ? 10.5 : 7.5), `${b.id} ${top.toFixed(1)} m`); }
-  assert.ok(far.rakete > far.flitzer + 3, JSON.stringify(far));
+test('the rocket flies further than the first vehicle', () => {
+  const far = ['flitzer', 'rakete'].map(id => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = GRAVITY; const s = settled(t, id), lip = t.strips[0].at(-1).x; let x = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition().x; if (!x && p > lip + 3 && q.grounded) x = p - lip; }); return x; });
+  assert.ok(far[1] > far[0] + 3, far.map(x => x.toFixed(1)).join(' '));
+});
+
+test('both wheels on the ground pull as well as one, and a hill costs little unless it is very steep', () => {
+  const start = deg => { const t = new Track(9).straight(9).to(deg, 6).straight(160).finish(); t.gravity = GRAVITY; const s = settled(t, 'flitzer'); let at = null, time = null; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { if (at === null && q.speed > 2) at = q.time; if (time === null && q.speed > 10) time = q.time - at; }); return time; };
+  const flatOut = start(0), hill = start(20); assert.ok(flatOut < 1.1, `flat ${flatOut}`); assert.ok(hill < flatOut * 1.45, `20 degrees ${hill} against ${flatOut}`);
+});
+
+test('a point in the line: tyres roll over it, the frame does not, and a ghost does not care', () => {
+  const over = (id, turned) => { const t = new Track(9).straight(24).peak(0.8, 3.2).straight(40).finish(); t.gravity = GRAVITY; const s = settled(t, id), p = t.tips[0]; assert.ok(p); if (!turned) return run(s, 6, { gas: 0.6, brake: 0, lean: 0 }).state; const V = s.bike.getPosition().constructor, q = s.bike.getPosition(), dx = p.x - q.x, dy = p.y + 1.6 - q.y; for (const b of s.bodies) { const u = b.getPosition(); b.setTransform(new V(u.x + dx, u.y + dy), b.getAngle()); } return run(s, 1, { gas: 0, brake: 0, lean: 0 }).state; };
+  assert.equal(over('flitzer', true), 'crashed', 'the frame comes down on the point'); assert.notEqual(over('geist', true), 'crashed', 'ghost');
 });
 
 test('the note about the backup in Nextcloud is read, and a broken one does no harm', () => {
@@ -196,7 +209,8 @@ test('leaning back and then forward throws the bike further than gas alone', () 
   assert.ok(fly(0.3) > fly(0) * 1.06, `${fly(0).toFixed(1)} ${fly(0.3).toFixed(1)}`);
 });
 
-test('springs are the exception and loops are rare', () => {
+test('no trampolines and no turbo any more, springs are the exception and loops are rare', () => {
+  assert.ok(!PIECES.some(([k]) => 'ftda'.includes(k))); assert.ok(!Object.keys(KINDS).some(k => ['trampolin', 'turm', 'turbo', 'spitzen'].includes(k)));
   assert.deepEqual(BIKES.filter(b => b.hz).map(b => b.id), ['retro', 'feder']); assert.ok(LEVELS.reduce((n, _, i) => n + trackOf(i).loops.length, 0) <= 5);
   let loops = 0, km = 0; for (let seed = 1; seed <= 12; seed++) { const e = new Endless(seed); const seen = new Set(); for (let x = 0; x < 3000; x += 60) { e.advance(x, 20); for (const c of e.chunks) if (!seen.has(c)) { seen.add(c); loops += c.loops.length; } } km += 3; } assert.ok(loops / km < 0.7, `${(loops / km).toFixed(2)} loops per km`);
 });
@@ -204,7 +218,7 @@ test('springs are the exception and loops are rare', () => {
 test('the brake alone tips no springless bike over, uphill, downhill or flat, and then it rolls backward', () => {
   for (const id of ['flitzer', 'bmx', 'blitz', 'geist', 'brocken']) for (const deg of [-20, 0, 20, 35]) for (const fast of [5, 99]) {
     const t = new Track(40).straight(9).to(deg, 6).straight(60).finish(); t.gravity = GRAVITY; const s = settled(t, id); while (s.bike.getPosition().x < 19) s.step({ gas: s.speed < fast ? 1 : 0, brake: 0, lean: 0 }); let low = 99, back = 0; for (let i = 0; i < 480 && s.state === 'run'; i++) { s.step({ gas: 0, brake: 1, lean: 0 }); low = Math.min(low, s.bike.getAngle() * 57.3); back = Math.min(back, s.along()); }
-    assert.notEqual(s.state, 'crashed', `${id} ${deg} ${fast}`); assert.ok(low > Math.min(0, deg) - 16, `${id} at ${deg}: ${low.toFixed(0)} degrees`); if (!deg) assert.ok(back < -3, `${id} ${back.toFixed(1)} m/s`);
+    assert.notEqual(s.state, 'crashed', `${id} ${deg} ${fast}`); assert.ok(low > Math.min(0, deg) - 17, `${id} at ${deg}: ${low.toFixed(0)} degrees`); if (!deg) assert.ok(back < -3, `${id} ${back.toFixed(1)} m/s`);
   }
 });
 

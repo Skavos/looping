@@ -44,16 +44,16 @@ function place(P, k, x, y, reach) { // how far along the way
 
 function begin(track, spec) { const s = new Sim(track, spec); let n = 0; for (let b = s.world.getBodyList(); b; b = b.getNext()) for (let f = b.getFixtureList(); f; f = f.getNext()) names.set(f, ++n); const find = s.world.findNewContacts; s.world.findNewContacts = function () { find.call(this); tidy(s); }; for (let i = 0; i < 40; i++) s.step({ gas: 0, brake: 1, lean: 0 }); s.state = 'run'; return s; }
 const things = s => [...s.bodies, ...s.blocks.map(b => b.body), ...s.seesaws.map(b => b.body)];
-const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly', 'sprung', 'lastBoost', 'still', 'hung'];
+const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly', 'still', 'hung'];
 // what the solver remembers from step to step: with it a ride goes on exactly as if it had never stopped
 const POWERS = ['m_impulse', 'm_motorImpulse', 'm_springImpulse'], joints = s => [s.jRear, s.jFront];
 function contacts(s) { const l = []; for (let c = s.world.getContactList(); c; c = c.getNext()) if (c.isTouching()) l.push([number(c.getFixtureA()), number(c.getFixtureB()), c.getChildIndexA() * 4096 + c.getChildIndexB(), c.m_manifold.points.slice(0, c.m_manifold.pointCount).map(p => [p.normalImpulse, p.tangentImpulse])]); return l; }
-function shot(s) { return { b: things(s).flatMap(b => { const p = b.getPosition(), u = b.getLinearVelocity(); return [p.x, p.y, b.getAngle(), u.x, u.y, b.getAngularVelocity()]; }), f: KEEP.map(k => s[k]), up: s.mode.map(m => [m.up, m.side, m.loop]), j: joints(s).map(j => POWERS.map(k => j[k] == null ? null : typeof j[k] === 'number' ? j[k] : { ...j[k] })), c: contacts(s) }; }
+function shot(s) { return { b: things(s).flatMap(b => { const p = b.getPosition(), u = b.getLinearVelocity(); return [p.x, p.y, b.getAngle(), u.x, u.y, b.getAngularVelocity()]; }), f: KEEP.map(k => s[k]), r: { ...s.road }, h: s.hit && { x: s.hit.x, y: s.hit.y }, up: s.mode.map(m => [m.up, m.side, m.loop]), j: joints(s).map(j => POWERS.map(k => j[k] == null ? null : typeof j[k] === 'number' ? j[k] : { ...j[k] })), c: contacts(s) }; }
 const put = (b, p, a) => { b.setTransform(p, a); b.m_sweep.a = b.m_sweep.a0 = a; }; // the engine rounds the angle, to the last digit it has to stay the same
 function back(s, q) { // puts everything where it was
   for (const b of things(s)) { const p = b.getPosition(), V = p.constructor; b.setTransform(new V(p.x, p.y + 4000), 0); } s.world.step(0); // lets go of everything first, so that every touch counts anew
   things(s).forEach((b, i) => { const [x, y, a, u, w, o] = q.b.slice(i * 6, i * 6 + 6), V = b.getPosition().constructor; put(b, new V(x, y), a); b.setLinearVelocity(new V(u, w)); b.setAngularVelocity(o); b.setAwake(true); });
-  KEEP.forEach((k, i) => s[k] = q.f[i]); s.pending = null; s.state = 'run'; s.dead = false;
+  KEEP.forEach((k, i) => s[k] = q.f[i]); Object.assign(s.road, q.r); Object.assign(s.tyre, { x: 0, y: 0, load: 0 }); if (q.h) s.hit = { ...q.h }; s.pending = null; s.state = 'run'; s.dead = false;
   if (s.track.loops.length) s.mode.forEach((m, i) => { const [up, side, loop] = q.up[i]; m.side = side; m.loop = loop; if (m.up !== up) { m.up = up; for (let f = s.bodies[i].getFixtureList(); f; f = f.getNext()) f.setFilterData({ groupIndex: 0, categoryBits: 16, maskBits: s.maskFor(f.getUserData(), up) }); } });
   s.world.m_newFixture = true; s.world.step(0); // looks for what it touches here
   joints(s).forEach((j, i) => POWERS.forEach((k, n) => { const v = q.j[i][n]; if (v == null) return; if (typeof v === 'number') j[k] = v; else Object.assign(j[k], v); }));
@@ -126,7 +126,7 @@ if (process.argv[1]?.endsWith('scout.mjs')) {
     const t = trackOf(i), file = `tools/plans/${LEVELS[i].id}.json`; let old = null; try { old = JSON.parse(fs.readFileSync(file)); } catch { /* new */ } if (old?.x !== t.end.x) old = null;
     if (old?.tape && bike === 'flitzer' && !follow(t, bikeById(bike), unpackTape(old.tape)).ok) { old.tape = null; old.time = 999; } // no longer true
     if (old?.plan && !old.tape && bike === 'flitzer' && !ride(t, bikeById(bike), old.plan).ok) old.time = 999;
-    let known = old && bike === 'flitzer' ? old.tape && unpackTape(old.tape) || written(t, bikeById(bike), old.plan) : null;
+    let known = old && bike === 'flitzer' ? old.tape && unpackTape(old.tape) || old.plan && written(t, bikeById(bike), old.plan) : null;
     const r = scout(t, bikeById(bike), { secs: +secs, seed: i + 1 + Date.now() % 1000, tape: known });
     console.log(i, LEVELS[i].name.padEnd(16), bike, r.ok ? 'OK' : 'FAIL', r.time.toFixed(2), old ? `before ${old.time.toFixed(2)}` : '', r.ok ? `${r.tape.length} moves` : `at ${r.at.x.toFixed(0)},${r.at.y.toFixed(0)}`, `${r.tries} tries`);
     if (r.ok && !only && bike === 'flitzer' && (!old || r.time < old.time - 0.005)) fs.writeFileSync(file, JSON.stringify({ x: t.end.x, time: r.time, tape: packTape(r.tape), plan: old?.plan }));

@@ -10,6 +10,9 @@ const clamp = x => Math.max(-1, Math.min(1, x));
 // Leaning on the ground, as a share of what it takes to lift a wheel, and how much a tipping bike resists: quick enough for a hop, slow enough to balance
 const BACK = 2, FORTH = 1.8, CALM = 0.4;
 const STOP = 3.6, ICE = 0.03; // the brakes; how little grip ice has against 1 anywhere else
+const PUSH = 0.94; // what of the engine reaches the ground, the rest turns the wheels
+const HILL = 0.6; // how much of its own weight the engine carries uphill on top, up to 35 degrees; from there it gets less, at 58 nothing is left
+const HOLD = 1.2; // the tyres carry a little more than they really could, so only what is really steep makes them slip
 const CLAMP = 1.2; // how much faster with the line between the wheels
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
@@ -18,6 +21,7 @@ export class Sim {
     this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
     this.time = 0; this.state = 'ready'; this.events = [];
     this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
+    this.tyre = { x: 0, y: 0, load: 0 }; this.road = { x: 0, y: 0, load: 0 }; // what the ground does to the wheels: this step, and evened out
     this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0;
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
@@ -28,7 +32,7 @@ export class Sim {
     w.on('post-solve', (c, imp) => {
       const a = c.getFixtureA().getUserData(), b = c.getFixtureB().getUserData();
       const n = imp.normalImpulses[0];
-      if (a === 'wheel' || b === 'wheel') this.bite += Math.abs(imp.tangentImpulses[0]) / DT;
+      if (a === 'wheel' || b === 'wheel') { this.bite += Math.abs(imp.tangentImpulses[0]) / DT; this.feel(c, a === 'wheel' ? -1 : 1, imp); }
       if (n > 0.55 && (a === 'wheel' || b === 'wheel')) this.events.push({ type: 'land', force: n });
       if (n > 0.3 && (a === 'peg' || b === 'peg')) this.events.push({ type: 'peg', force: n });
       if (n > 0.03 && (a === 'block' || b === 'block')) this.events.push({ type: 'knock', force: n });
@@ -65,12 +69,10 @@ export class Sim {
     floor.createFixture(new Edge(v(-60, 0), v(t.right + 80, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
     ground.createFixture(new Edge(v(t.start.x - 3, t.start.y), v(t.start.x - 3, t.start.y + (t.fence || 6))), { friction: 0, userData: 'wall', filterCategoryBits: TRACK });
 
-    this.sharp(ground, t); this.blocks = t.blocks.map(b => this.block(w, b)); this.seesaws = t.seesaws.map(s => this.seesaw(w, s, ground));
+    this.things(ground, t); this.blocks = t.blocks.map(b => this.block(w, b)); this.seesaws = t.seesaws.map(s => this.seesaw(w, s, ground));
   }
-  sharp(ground, t) { // a little smaller than drawn: what looks like a miss is one
-    const opt = { friction: 0, userData: 'sharp', filterCategoryBits: SHARP };
-    for (const { x, y, s, a } of t.thorns) { const c = Math.cos(a), q = Math.sin(a), at = (u, h) => v(x + c * u - q * h, y + q * u + c * h); ground.createFixture(new Polygon([at(-s * 0.36, 0), at(s * 0.36, 0), at(0, s * 0.85)]), opt); }
-    for (const d of t.discs) ground.createFixture(new Circle(v(d.x, d.y), d.r * 0.9), opt);
+  things(ground, t) { // outlines with points and round bumpers. Only the very point is sharp, everything else is a line like any other
+    this.lay(ground, t.stars); for (const q of t.tips) ground.createFixture(new Circle(v(q.x - q.u * 0.04, q.y - q.v * 0.04), 0.06), { isSensor: true, userData: 'sharp', filterCategoryBits: SHARP });
     for (const d of t.pegs) ground.createFixture(new Circle(v(d.x, d.y), d.r), { friction: 0.15, restitution: 0.45, userData: 'peg', filterCategoryBits: TRACK });
   }
   block(w, b) {
@@ -98,7 +100,7 @@ export class Sim {
   }
   *adding(c, q) {
     const w = this.world; q.ground = w.createBody(); q.ground.createFixture(new Edge(v(c.x0 - 40, 0), v(c.x1 + 40, 0)), { friction: 0.8, userData: 'floor', filterCategoryBits: FLOOR });
-    yield* this.laying(q.ground, c.strips, c.before, c.after, 40); this.roof(q.ground, c.roofs); this.sharp(q.ground, c); yield;
+    yield* this.laying(q.ground, c.strips, c.before, c.after, 40); this.roof(q.ground, c.roofs); this.things(q.ground, c); yield;
     q.saws = c.seesaws.map(s => this.seesaw(w, s, q.ground)); q.blocks = c.blocks.map(b => this.block(w, b)); this.seesaws = [...this.seesaws, ...q.saws]; this.blocks = [...this.blocks, ...q.blocks]; this.turns++;
   }
   *clearing(q) {
@@ -143,8 +145,8 @@ export class Sim {
   }
 
   maskFor(part, up) {
-    if (part !== 'wheel' && this.spec.ghost) return FLOOR | SHARP;
-    return TRACK | FLOOR | ROOF | SHARP | (up ? UP : DOWN) | (part === 'head' ? 0 : this.solid);
+    if (part !== 'wheel' && this.spec.ghost) return FLOOR;
+    return TRACK | FLOOR | ROOF | (up ? UP : DOWN) | (part === 'head' ? 0 : this.solid) | (part === 'wheel' || this.spec.cage ? 0 : SHARP);
   }
 
   contact(c, d) {
@@ -160,6 +162,10 @@ export class Sim {
       const o = a === 'floor' ? b : a;
       if (o === 'wheel' || o === 'frame' || o === 'head') this.crash('floor');
     }
+  }
+  feel(c, side, imp) { // adds up the push of the ground along the line, and the weight on the wheels as far as they grip
+    const { normal: n } = c.getWorldManifold(null) || {}; if (!n) return; const f = side * imp.tangentImpulses[0] / DT, q = this.tyre, grip = c.getFriction();
+    q.x += n.y * f; q.y -= n.x * f; q.load += imp.normalImpulses[0] / DT * (grip > 0.5 ? grip : 0);
   }
   crash(why) { this.pending = why; }
 
@@ -198,7 +204,7 @@ export class Sim {
     if (live) this.time += DT;
     if (live) { this.drive(input); this.checkHung(input); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
-    this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35;
+    this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35; { const q = this.road, t = this.tyre; for (const k of ['x', 'y', 'load']) { q[k] += (t[k] - q[k]) * 0.35; t[k] = 0; } }
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
@@ -254,13 +260,11 @@ export class Sim {
     }
     else if (brake && g & 2 && !turned) { const q = this.poise(this.front); if (q && q.n.y > 0.2) this.bike.applyTorque(Math.max(0, Math.min(this.drag, 2 * m * STOP / r) * q.high - (hz ? 0.45 : 0.8) * W * q.n.y * Math.max(0, -q.off)), true); }
 
-    if (g && this.state === 'run') {
-      const p = this.bike.getPosition();
-      for (const q of this.track.springs) if (p.x > q.x0 && p.x < q.x1 && p.y > q.y - 0.2 && p.y < q.y + 2 && !(this.sprung > this.time)) { this.sprung = this.time + 0.4; this.throwUp(v(0, 1), q.power); this.events.push({ type: 'spring' }); }
-      for (const b of this.track.boosts) if (p.x > b.x0 && p.x < b.x1 && Math.abs(p.y - (b.y0 + b.y1) / 2) < 2 + Math.abs(b.y1 - b.y0) / 2) {
-        const f = m * 26, vel = this.speed;
-        if (vel < 21) this.bike.applyForceToCenter(v(Math.cos(b.a) * f, Math.sin(b.a) * f), true);
-        if (this.lastBoost !== b) { this.lastBoost = b; this.events.push({ type: 'boost' }); }
+    if (gas && !brake && (g & 1 || g && front)) { // A driven wheel on the ground always pulls in full, as if it carried all the weight: on both wheels just as on one, and up a hill nearly as well as on the flat. What the tyre does not bring itself is added here.
+      const n = this.normal(g & 1 ? this.rear : this.front); if (n) {
+        const q = this.road, dx = n.y, dy = -n.x, u = this.bike.getLinearVelocity(), w = (u.x * dx + u.y * dy) / r, climb = W * HILL * Math.max(0, dy) * Math.max(0, Math.min(1, (0.85 - dy) / 0.28));
+        const want = Math.min((m * pull * PUSH + climb) * gas * Math.max(0, Math.min(1, (top - w) / top * 25)), q.load * HOLD), f = Math.min(want, want - (q.x * dx + q.y * dy)) / m;
+        if (f > 0) for (const b of this.bodies) b.applyForceToCenter(v(dx * f * b.getMass(), dy * f * b.getMass()), true);
       }
     }
   }
