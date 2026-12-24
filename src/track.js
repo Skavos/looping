@@ -7,7 +7,7 @@ const RAD = Math.PI / 180;
 export class Track {
   constructor(height = 3, x = 0) { // x: where it begins, for tracks that lead to the left as well
     this.x = x; this.y = height; this.a = 0;
-    this.strips = []; this.loops = []; this.blocks = []; this.seesaws = []; this.darks = []; this.ways = []; this.roofs = []; this.stars = []; this.tips = []; this.pegs = []; this.lines = [];
+    this.strips = []; this.loops = []; this.blocks = []; this.seesaws = []; this.darks = []; this.ways = []; this.roofs = []; this.stars = []; this.tips = []; this.pegs = []; this.lines = []; this.hearts = [];
     this.cur = null; this.slick = 0;
     this.start = { x: x + 3, y: height };
     this.straight(6);
@@ -136,6 +136,8 @@ export class Track {
   }
   // a round bumper in the air: one bounces off it, whatever part touches it
   peg(dx, dy, r = 0.6) { this.pegs.push({ x: this.x + dx, y: this.y + dy, r }); return this; }
+  // one more life, hanging where only a good rider comes
+  heart(dx, dy) { this.hearts.push({ x: this.x + dx, y: this.y + dy }); return this; }
   // a ball lying there, light enough to push
   ball(dx, dy, r = 0.5) { this.blocks.push({ x: this.x + dx, y: this.y + dy + r, s: r * 2, k: this.blocks.length % 4, round: true }); return this; }
   // a line through points, seen from the pen; soft: with round corners. Whatever a finger can draw

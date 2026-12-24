@@ -9,7 +9,10 @@ import { LEVELS, WORLDS, PIECES, DRAWN, drawn, trackOf, buildOwn, encode, decode
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
 import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
-import { Endless, KINDS, dice, lay } from '../src/endless.js';
+import { Endless, EDITION, KINDS, dice, lay } from '../src/endless.js';
+import { SKILL, HEARTS } from '../src/skill.js';
+import { Trail, lead } from '../src/trail.js';
+import { RATE, pack, unpack } from '../src/store.js';
 import { STEEP, HOME } from '../src/steep.js';
 import { ride, steer } from '../tools/bot.mjs';
 import { follow, unpackTape } from '../tools/scout.mjs';
@@ -66,10 +69,13 @@ test('own tracks survive the way through their code', () => {
 });
 
 test('damaged saved data is dropped piece by piece, good data stays', async () => {
-  const box = { looping: JSON.stringify({ best: { canyon1: { t: 12, s: 3, bike: 'flitzer' }, canyon2: { t: 'x' } }, maps: [{ id: 'a' }, { id: 'b', name: 'Meine', world: 1, pieces: [['g', 1]], par: 5 }], bike: 'weg', last: 999, design: { flitzer: 'hai', retro: 'weg', weg: 'hai' } }) };
+  const box = { looping: JSON.stringify({ best: { canyon1: { t: 12, s: 3, bike: 'flitzer' }, canyon2: { t: 'x' } }, maps: [{ id: 'a' }, { id: 'b', name: 'Meine', world: 1, pieces: [['g', 1]], par: 5 }], bike: 'weg', last: 999, design: { flitzer: 'hai', retro: 'weg', weg: 'hai' },
+    ride: { seed: 7, x: 300, lives: 5, far: 310, flips: 0, worlds: 1, before: 0, time: 20, jump: 9, run: '1,2,3;oops' }, trip: { seed: 7, ghost: false, pace: 15, bike: 'flitzer', far: 900, run: '1,2,3;4,-5,6', ed: 2 } }) };
   globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
-  const { store, save } = await import('../src/store.js');
+  const { store, save } = await import('../src/store.js?with-data');
   assert.deepEqual(Object.keys(store.best), ['canyon1']); assert.deepEqual(store.design, { flitzer: 'hai' }); assert.deepEqual(store.maps.map(m => m.id), ['b']); assert.equal(store.bike, 'flitzer'); assert.equal(store.last, 0);
+  assert.equal(store.ride.lives, 5); assert.equal(store.ride.run, '', 'a damaged recording costs only the ghost, not the ride'); assert.equal(store.trip.far, 900);
+  box.looping = JSON.stringify({ ride: { ...store.ride, lives: 9 }, trip: { ...store.trip, run: 'x' } }); const { store: other } = await import('../src/store.js?damaged'); assert.equal(other.ride, null); assert.equal(other.trip, null);
   assert.ok(save()); assert.equal(JSON.parse(box.looping).best.canyon1.t, 12);
 });
 
@@ -224,7 +230,32 @@ test('leaning back and then forward throws the bike further than gas alone', () 
 
 test('every painting brings its own shapes, and what goes up is never too steep to start again on it', () => {
   assert.equal(HOME.length, WORLDS.length); for (const own of HOME) assert.ok(own.length > 1 && own.every(k => KINDS[k]), own.join());
-  for (const k of Object.keys(STEEP)) for (let n = 0; n < 12; n++) { const make = KINDS[k].make(dice(n * 31 + 7), 1, n / 11); const t = new Track(90); lay(t, k, make, n + 1); let run = 0, most = 0; for (const s of t.strips) for (let i = 1; i < s.length; i++) { const dx = s[i].x - s[i - 1].x, dy = s[i].y - s[i - 1].y, a = Math.atan2(dy, dx) * 57.3; run = a > 53.5 ? run + Math.hypot(dx, dy) : 0; most = Math.max(most, run); } assert.ok(most < 0.6, `${k} #${n}: ${most.toFixed(1)} m too steep`); }
+  for (const k of [...Object.keys(STEEP), ...Object.keys(SKILL)]) for (let n = 0; n < 12; n++) { const make = KINDS[k].make(dice(n * 31 + 7), 1, n / 11); const t = new Track(90); lay(t, k, make, n + 1); let run = 0, most = 0; for (const s of t.strips) for (let i = 1; i < s.length; i++) { const dx = s[i].x - s[i - 1].x, dy = s[i].y - s[i - 1].y, a = Math.atan2(dy, dx) * 57.3; run = a > 53.5 ? run + Math.hypot(dx, dy) : 0; most = Math.max(most, run); } assert.ok(most < 0.6, `${k} #${n}: ${most.toFixed(1)} m too steep`); }
+});
+
+test('a hard road hangs well above the easy one, a heart at its end, and whoever touches it has it once', () => {
+  for (const k of HEARTS) for (let n = 0; n < 12; n++) {
+    const t = new Track(90); t.straight(14); lay(t, k, KINDS[k].make(dice(n * 31 + 7), n % 3 ? 1 : 1.6, n / 11), n + 1); t.straight(5).finish(); t.gravity = GRAVITY; assert.equal(t.hearts.length, 1, k); const h = t.hearts[0], low = t.strips[t.strips.length - 1];
+    if (t.strips.length > 1) for (const s of t.strips.slice(1, -1)) for (const p of s) { const y = low.filter(q => Math.abs(q.x - p.x) < 0.2).map(q => q.y); if (y.length) assert.ok(p.y - Math.max(...y) > 2.9, `${k} #${n}: ${(p.y - Math.max(...y)).toFixed(1)} m of air`); }
+    const s = settled(t); s.state = 'run'; const V = s.bike.getPosition().constructor; for (const b of [s.bike, s.rear, s.front]) b.setTransform(new V(h.x, h.y - 0.35), 0); let got = 0; for (let i = 0; i < 8; i++) { s.step({ gas: 0, brake: 0, lean: 0 }); got += s.events.filter(e => e.type === 'heart').length; } assert.equal(got, 1, k);
+  }
+});
+
+test('the endless track climbs and falls and has hard roads for good riders, for ghosts as well', () => {
+  let up = 0, down = 0, m = 0, hearts = 0; for (let n = 0; n < 4; n++) for (const ghost of [false, true]) { const t = new Endless(n + 40, 0, 0, ghost), seen = new Set(); for (let x = 0; x < 4000; x += 25) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) if (!seen.has(c)) { seen.add(c); const d = c.after.y - c.before.y; m += c.x1 - c.x0; if (d > 0) up += d; else down -= d; hearts += c.hearts.length; } } }
+  assert.ok(up / m > 0.02 && down / m > up / m, `up ${(up / m * 1000).toFixed(0)}, down ${(down / m * 1000).toFixed(0)} m per km`); assert.ok(hearts / m * 1000 > 0.7 && hearts / m * 1000 < 2.5, `${(hearts / m * 1000).toFixed(1)} hearts per km`);
+});
+
+test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
+  let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
+  assert.deepEqual([EDITION, sum], [2, 632495939]);
+});
+
+test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {
+  const w = new Trail(), go = (from, n, v) => { for (let i = 0; i < n; i++) w.add([from + i * v, 5, 0], i / RATE); };
+  go(0, 30, 0.5); w.keep(); for (let i = 30; i < 45; i++) w.add([i * 0.5, 5, 0], i / RATE); assert.equal(w.time(45 / RATE), 3); w.fall(); assert.equal(w.lost.length, 15, 'what was ridden since the last stretch began');
+  w.begin(); assert.equal(w.time(0), 2, 'the clock goes back to where the stretch begins'); go(15, 20, 1); w.keep(); const run = unpack(w.text); assert.equal(run.length, 50); assert.equal(w.n, 50); for (let i = 1; i < run.length; i++) assert.ok(run[i][0] > run[i - 1][0], 'only forward, no fall in it');
+  const on = new Trail(w.text); on.add([35, 5, 0], 0); on.keep(); assert.deepEqual(unpack(on.text).slice(-2), [[34, 5, 0], [35, 5, 0]]); assert.equal(on.n, 51); assert.equal(w.text, pack(run)); assert.ok(Math.abs(lead(run, 15, 1.5) - 0.5) < 1e-9); assert.ok(lead(run, 15, 3) < 0); assert.equal(lead(run, 99, 1), null);
 });
 
 test('the endless track suits the vehicle, may lead down for ever and never lets the line leave its numbers', () => {

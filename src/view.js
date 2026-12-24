@@ -36,6 +36,7 @@ export class View {
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
     this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM });
   }
+  ghost(look) { const c = this.aside ||= document.createElement('canvas').getContext('2d'); drawBike(c, restPose(look.bike), { ...look, res: this.res, edge: INK }); } // the one to race against, ready as well
   prepare(...worlds) { studio.prepare(...worlds); for (const w of worlds) if (w != null) studio.small(w); } // these will be needed soon
   enter(world, x) { // the endless track: the next painting fades in
     this.old = { kit: this.kit, world: this.world, hang: this.hang, k: 1 }; this.world = world; this.kit = studio.get(world); this.hang = { x, y: this.cam.y, long: 480 }; this.prepare(this.track.ahead(x));
@@ -85,9 +86,10 @@ export class View {
     if (f.flag && seen(f.flag, 2)) this.flag(f.flag);
     if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, left, low, S, W, H); c.restore(); }
     else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
+    for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);
     for (const s of f.seesaws || track.seesaws.map(q => ({ x: q.x, y: q.y - 0.06, a: 0.3, len: q.len }))) if (seen(s.x, s.len)) this.seesaw(s);
     for (const b of f.blocks || track.blocks.map(q => ({ ...q, a: 0 }))) if (seen(b.x, 1)) this.block(b);
-    for (const b of f.bikes || []) { c.globalAlpha = b.alpha ?? 1; drawBike(c, b.pose, { ...b.look, rider: b.rider !== false, night: night && !b.ghost, res: kept, edge: CREAM }); c.globalAlpha = 1; }
+    for (const b of f.bikes || []) { c.globalAlpha = b.alpha ?? 1; drawBike(c, b.pose, { ...b.look, rider: b.rider !== false, night: night && !b.ghost, res: kept, edge: b.ghost ? INK : CREAM }); c.globalAlpha = 1; }
     for (const d of f.debris || []) { c.save(); c.translate(d.x, d.y); c.rotate(d.a); this.put(`loose ${d.k} ${d.look.bike} ${d.look.design}`, [-0.75, -0.6, 0.6, 0.65], c => loose(c, d.k, d.look), CREAM); c.restore(); }
     if (track.darks.length && f.bikes?.length) this.dark(f.bikes[f.bikes.length - 1].pose);
     if (f.stroke?.length > 1) for (const [col, w] of [['#2a1706', THICK + 0.1], ['#b9802a', THICK], ['#f8d680', 0.14]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (const p of f.stroke) c.lineTo(p.x, p.y); c.stroke(); } // the finger draws
@@ -133,6 +135,9 @@ export class View {
       if (b.round) part(c, round(0, 0, r), col, { d1: 0.06, inside: c => { c.fillStyle = CREAM; c.fillRect(-h, -h * 0.34, b.s, h * 0.68); star(c, 0, 0, h * 0.34, col === '#e9b53c' ? '#c5341f' : col); } });
       else part(c, box(-r, -r, r * 2, r * 2, 0.05), '#ecd2a0', { d1: 0.05, inside: c => { c.strokeStyle = col; c.lineWidth = h * 0.24; c.strokeRect(-h * 0.72, -h * 0.72, h * 1.44, h * 1.44); c.scale(h * 0.02, -h * 0.02); c.fillStyle = col; c.font = '48px "Bowlby One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ABCD'[b.k], 0, 3); } });
     }, CREAM); c.restore();
+  }
+  heart(h) { // one more life
+    const c = this.c; c.save(); c.translate(h.x, h.y); this.put('heart', [-0.6, -0.6, 0.6, 0.6], c => part(c, new Path2D('M0 -.46 C-.2 -.26 -.5 -.06 -.5 .18 C-.5 .5 -.12 .54 0 .26 C.12 .54 .5 .5 .5 .18 C.5 -.06 .2 -.26 0 -.46 Z'), '#e8573d', { d1: 0.05 }), CREAM); c.restore();
   }
   flag(x) { // the furthest you ever came
     if (this.best?.x !== x) { let y = null; for (const s of this.track.strips) for (const p of s) if (Math.abs(p.x - x) < 0.3 && p.loop < 0) y = p.y; if (y === null) return; this.best = { x, y }; }

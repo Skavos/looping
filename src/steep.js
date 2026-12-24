@@ -9,7 +9,7 @@ export const setPace = (top = 15) => { fast = Math.max(18.5, top + 1.5); };
 // holding the gas must never carry anyone over the landing into the next hole.
 export const reach = (a, G, low = 0, v = fast) => { const g = GRAVITY / G, x = v * Math.cos(a * Math.PI / 180), y = v * Math.sin(a * Math.PI / 180); return x * (y + Math.sqrt(y * y + 2 * g * Math.max(0, low))) / g; };
 const sin = a => Math.sin(a * Math.PI / 180);
-const under = (t, x, y, a, G, most = 99) => { while (t.x - x < reach(a, G, y - t.y) + 3 + (fast - 18.5) * 1.6 && y - t.y < most) t.straight(2); return t; }; // go on like this until also the fastest has come down
+export const under = (t, x, y, a, G, most = 99) => { while (t.x - x < reach(a, G, y - t.y) + 3 + (fast - 18.5) * 1.6 && y - t.y < most) t.straight(2); return t; }; // go on like this until also the fastest has come down
 
 // animals seen from the side, as points from the tail to the nose: [metres along, height]. eye: where it is drawn
 const ANIMALS = [

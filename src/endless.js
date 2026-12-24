@@ -4,7 +4,8 @@ import { Track } from './track.js';
 import { WORLDS, gravityOf } from './levels.js';
 import { GRAVITY } from './bikes.js';
 import { FINDS } from './rare.js';
-import { STEEP, HOME, reach, setPace } from './steep.js';
+import { STEEP, HOME, reach, setPace, under } from './steep.js';
+import { SKILL, HEARTS, CLIMBS } from './skill.js';
 
 export const dice = seed => {
   const next = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -67,8 +68,8 @@ export const KINDS = {
   doppel: { make(D, G, v) { const n = D.int(1, 2), r = Math.pow(G, 0.8), hops = Array.from({ length: n }, () => { const a = D.of(11, 17), dx = D.of(3.2, 4.4 + v * 0.6) * r, dy = D.of(-0.7, 0); return [a, dx, dy, reach(a, G, -dy) - dx + D.of(4, 6)]; }); return t => { for (const [a, dx, dy, l] of hops) t.kick(a, 8).gap(dx, dy, -a * 0.7).straight(1.2).to(0, 8).straight(l); t.straight(5 * G); }; } }, // up one hill, down the next, nothing between
   anlauf: { still: 1, make(D, G, v) { const a = D.of(24, 32), dx = D.of(8.6, 9.8 + v * 1.2) * Math.pow(G, 0.8), dy = D.of(-0.8, 0.2), l = D.of(12, 16) * Math.sqrt(G); return t => t.straight(l).kick(a, 8).gap(dx, dy, -18).straight(6).to(0, 10).straight(13 * G); } }, // no turbo: only a good run-up carries over it
   bruch: { down: 1, make(D, G) { const len = D.of(18, 28), h = D.of(0.8, 1.6), n = D.int(1, 2), all = Array.from({ length: D.int(1, 2) }, () => { const d = D.of(1.2, 2.6); return [D.of(5.6, 7.4) * Math.sqrt(d * G / 5.3) + 0.3, d, reach(0, G, d) - 4 + D.of(3, 6)]; }); return t => { land(t, len, 0, s => h * Math.sin(Math.PI * n * s) ** 2, 0.6); t.straight(6); for (const [dx, d, l] of all) t.gap(dx, -d, -14).straight(4).to(0, 9).straight(l); }; } }, // the ground simply ends
-  weitsprung: { big: 1, down: 1, make(D, G, v) { const h = D.of(4, 6), a = D.of(27, 34), dx = D.of(11, 13 + (a - 27) * 0.3 + Math.min(1, v) * 3) * Math.pow(G, 0.8), dy = D.of(-3, 0.3); return t => t.dive(h, D.of(30, 40)).kick(a, 9).gap(dx, dy, -26).straight(10).to(0, 11).straight(14 * G); } },
-  schanze: { down: 1, big: 1, make(D, G) { const h = D.of(5, 9), a = D.of(30, 40), b = D.of(28, 38), dx = D.of(8, 12) * Math.sqrt(G); return t => t.slope(-h, a, 9).straight(6).kick(b, 8).gap(dx, 0, -20).straight(6).to(0, 10).straight(13 * G); } },
+  weitsprung: { big: 1, down: 1, make(D, G, v) { const h = D.of(4, 6), a = D.of(27, 34), dx = D.of(11, 13 + (a - 27) * 0.3 + Math.min(1, v) * 3) * Math.pow(G, 0.8), dy = D.of(-3, 0.3); const k = D.of(30, 40); return t => { const { x, y } = t; t.dive(h, k); under(t, x, y, 0, G).straight(3).kick(a, 9).gap(dx, dy, -26).straight(10).to(0, 11).straight(14 * G); }; } },
+  schanze: { down: 1, big: 1, make(D, G) { const h = D.of(5, 9), a = D.of(30, 40), b = D.of(28, 38), dx = D.of(8, 12) * Math.sqrt(G); return t => { const { x, y } = t; t.slope(-h, a, 9); under(t, x, y, 0, G).straight(5).kick(b, 8).gap(dx, 0, -20).straight(6).to(0, 10).straight(13 * G); }; } }, // the run-up is long enough also for those who flew over the slope
   wellenloch: { make(D, G) { const n = D.int(2, 3), w = D.of(7, 10), h = D.of(0.6, 1.1), dx = D.of(2, 2.6) * Math.sqrt(G); return t => { for (let i = 0; i < n; i++) t.waves(1, w, h).straight(8 * G).gap(dx, -0.5).straight(5); t.straight(9); }; } },
   // ---- loops and walls ----
   looping: { make(D, G) { const r = D.of(2.6, 3.6) * Math.sqrt(G); return t => { t.straight(4).loop(r).straight(r + 6); }; } }, // very rare: going round is only full gas
@@ -102,15 +103,18 @@ export const KINDS = {
   hoehle: { make(D, G, v) { if (G > 1.4) return null; const parts = Array.from({ length: D.int(2, 3) }, () => KINDS[D.pick(['huckel', 'wildes', 'mulde', 'mulde', 'treppe', 'anstieg', 'abfahrt', 'schalen'])].make(D, G, v * 0.4)), high = (D.of(5.9, 6.7) - Math.min(1, v) * 0.4) * (0.4 + 0.6 * G), spikes = D.of(0.3, 0.75) / G, seed = D.int(1, 9999), night = D.yes(0.2 + v * 0.3), all = q => { q.straight(3); for (const p of parts) p(q); }; return t => t.cave(night ? q => q.dark(all) : all, high, spikes, seed).straight(4); } },
   dunkel: { make(D, G, v) { const parts = Array.from({ length: D.int(2, 3) }, () => KINDS[D.pick(['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'treppe', 'steilhang', 'abfahrt'])].make(D, G, v * 0.5)); return t => t.dark(q => { q.straight(2); for (const p of parts) p(q); }); } },
 };
-Object.assign(KINDS, STEEP);
+Object.assign(KINDS, STEEP, SKILL);
 for (const k of ['sprung', 'inseln', 'loecher', 'doppel', 'anlauf', 'bruch', 'weitsprung', 'schanze', 'wellenloch', 'steine', 'stufen', 'wand', 'anstieg', 'kehre', 'looping', 'gabel', 'eis', 'senke', 'schlucht']) KINDS[k].fast = 1;
-const ALL = Object.keys(KINDS), BIG = [...ALL.filter(k => KINDS[k].big), 'achterbahn', 'kaskade', 'achterbahn', 'klippe', 'riesentreppe', 'skisprung', 'megarampe', 'gipfel', 'zelt', 'brecher'], SMALL = ALL.filter(k => !KINDS[k].big), RARE = ['looping'], FIRST = ['klippe', 'zelt', 'brecher', 'riesentreppe', 'tiere', 'haufen', 'daecher', 'obst', 'seile', 'megarampe', 'achterbahn', 'woge', 'schalen', 'kuppel', 'kaskade', 'wildes', 'sprung', 'senke', 'kuppe', 'abgrund', 'gabel', 'treppe', 'huckel', 'abfahrt', 'zacken', 'dunkel', 'steilhang', 'loecher', 'doppel'];
+const ALL = Object.keys(KINDS).filter(k => !HEARTS.includes(k)), BIG = [...ALL.filter(k => KINDS[k].big), 'achterbahn', 'kaskade', 'achterbahn', 'klippe', 'riesentreppe', 'skisprung', 'megarampe', 'gipfel', 'zelt', 'brecher'], SMALL = ALL.filter(k => !KINDS[k].big), RARE = ['looping'], FIRST = ['klippe', 'zelt', 'brecher', 'riesentreppe', 'tiere', 'haufen', 'daecher', 'obst', 'seile', 'megarampe', 'achterbahn', 'woge', 'schalen', 'kuppel', 'kaskade', 'wildes', 'sprung', 'senke', 'kuppe', 'abgrund', 'gabel', 'treppe', 'huckel', 'abfahrt', 'zacken', 'dunkel', 'steilhang', 'loecher', 'doppel'];
+export const EDITION = 2; // raise it whenever the same number lays another track than before: the ghosts of the old one then stay away
 const BASE = 24; // where it begins. There is no lowest place: the track may lead down for ever
 const HOLES = ['kaskade', 'senke', 'schlucht', 'abgrund', 'steine', 'anlauf', 'loecher', 'doppel', 'bruch', 'sprung', 'inseln', 'wellenloch', 'stufen', 'weitsprung'], OPEN = [450, 190], SELDOM = [0.2, 0.45]; // so many metres at most without a hole in the ground, and how often one comes up by chance: seldom, the ground is there to be ridden. A ghost ([1]) can only fall, it meets them more often
-const OFTEN = { looping: 0.15, klippe: 1.2, skisprung: 1, wasserfall: 1.4, riesentreppe: 1.6, stollen: 1.6, grube: 1.4, gipfel: 1.6, zelt: 1.4, brecher: 1.6, puls: 1.2, megarampe: 1.6, seile: 1.6, obst: 1.2, haufen: 1.2, daecher: 1.6, krater: 1.2, tiere: 1.6, formen: 1.4, kaskade: 2, achterbahn: 2.2, woge: 1.6, schalen: 1.8, kuppel: 1.8, flossen: 1.4, sturz: 2.6, kehre: 2, prellwand: 1.8, senke: 1.8, kuppe: 1.6, steine: 1.2, huckel: 1.6, huegel: 1.6, wildes: 1.6, berg: 2, abgrund: 2.2, dunkel: 2.2, hoehle: 2.6, gabel: 3, sprung: 1.4, zacken: 1.4 }, HARD = ['sturz', 'kehre', 'weitsprung', 'wellenloch', 'hoehle', 'schanze', 'inseln', 'wildes', 'zacken', 'abgrund', 'steilhang', 'schlucht', 'steine'], LISTS = ['strips', 'loops', 'blocks', 'seesaws', 'darks', 'roofs', 'ways', 'stars', 'tips', 'pegs', 'finds', 'lines'];
-const FLOW = ['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'abfahrt', 'woge', 'schalen', 'achterbahn', 'kaskade', 'steilhang', 'berg', 'kuppel', 'treppe', 'wand', 'anstieg', 'wendel', 'flossen', 'senke', 'kuppe', 'seile', 'krater', 'haufen', 'obst', 'zelt', 'gipfel', 'riesentreppe', 'daecher', 'brecher', 'puls', 'formen', 'wasserfall']; // what follows right behind another shape
+const OFTEN = { looping: 0.15, klippe: 1.2, skisprung: 1, wasserfall: 1.4, riesentreppe: 1.6, stollen: 1.6, grube: 1.4, gipfel: 1.6, zelt: 1.4, brecher: 1.6, puls: 1.2, megarampe: 1.6, seile: 1.6, obst: 1.2, haufen: 1.2, daecher: 1.6, krater: 1.2, tiere: 1.6, formen: 1.4, kaskade: 2, achterbahn: 2.2, woge: 1.6, schalen: 1.8, kuppel: 1.8, flossen: 1.4, sturz: 2.6, kehre: 2, prellwand: 1.8, senke: 1.8, kuppe: 1.6, steine: 1.2, huckel: 1.6, huegel: 1.6, wildes: 1.6, berg: 2, abgrund: 2.2, dunkel: 2.2, hoehle: 2.6, gabel: 3, sprung: 1.4, zacken: 1.4, rhythmus: 2.2, treppauf: 1.6, aufstieg: 1.6, mauer: 1.4, welle: 1.6 }, HARD = ['sturz', 'kehre', 'weitsprung', 'wellenloch', 'hoehle', 'schanze', 'inseln', 'wildes', 'zacken', 'abgrund', 'steilhang', 'schlucht', 'steine', 'mauer', 'treppauf', 'gipfel', 'puls', 'brecher', 'kaskade'], LISTS = ['strips', 'loops', 'blocks', 'seesaws', 'darks', 'roofs', 'ways', 'stars', 'tips', 'pegs', 'finds', 'lines', 'hearts'];
+const FLOW = ['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'abfahrt', 'woge', 'schalen', 'achterbahn', 'kaskade', 'steilhang', 'berg', 'kuppel', 'treppe', 'wand', 'anstieg', 'wendel', 'flossen', 'senke', 'kuppe', 'seile', 'krater', 'haufen', 'obst', 'zelt', 'gipfel', 'riesentreppe', 'daecher', 'brecher', 'puls', 'formen', 'wasserfall', 'rhythmus', 'rhythmus', 'welle', 'aufstieg']; // what follows right behind another shape
 const BOLD = [...Object.keys(STEEP), 'achterbahn', 'schalen', 'kuppel', 'woge', 'kaskade', 'flossen', 'senke', 'kehre', 'gabel', 'steilhang', 'kuppe', 'sturz', 'berg', 'mulde', 'zacken']; // shapes that make a line worth looking at: one of the two themes is always such a one
 const TREAT = [...Object.keys(STEEP), 'gabel', 'kehre', 'sturz', 'prellwand', 'hoehle', 'dunkel', 'steilhang', 'wendel', 'wippe', 'kloetze', 'kuppe', 'gabel', 'hoehle', 'kehre', 'sturz']; // what would otherwise hardly ever come: now and then it takes the place of a surprise
+// How hard the parts of one world are, one after the other: an easy one to find the rhythm, a hard one, a breath, and the hardest at the end
+const WAVE = [0.55, 1.1, 0.6, 1.25, 0.8, 1.2];
 const CALM = ['weite', 'huegel', 'berg', 'woge', 'kuppel', 'abfahrt'], TORN = ['splitter', 'knick'];
 const pen = (x, y) => { const t = new Track(y); t.finds = []; t.strips = []; t.lines = []; t.cur = null; t.x = x; t.y = y; return t; };
 export const lay = (t, kind, make, seed) => { t.dice = dice(seed); t.calm = KINDS[kind].still; t.straight = len => roll(t, len); make(t); delete t.straight; return t; }; // the same number lays the same ground
@@ -118,31 +122,32 @@ export const lay = (t, kind, make, seed) => { t.dice = dice(seed); t.calm = KIND
 export class Endless {
   constructor(seed = Math.floor(Math.random() * 2 ** 31), from = 0, x = 0, ghost = false, pace = 15) { // a new number every time; from: begin as far on as this many worlds, x: go on here, ghost: for one that can only fall, pace: how fast the vehicle is, the landings are as long as it needs
     this.endless = true; this.seed = seed; this.ghost = ghost; this.pace = pace; this.D = dice(seed); this.start = { x: 3, y: BASE }; this.end = { x: Infinity, y: 0 }; this.version = 0;
-    this.chunks = []; this.recent = []; this.used = {}; this.order = []; this.plan = []; this.stage = from - 1; this.x = this.hole = 0; this.y = BASE; this.made = ['start'];
+    this.chunks = []; this.recent = []; this.used = {}; this.order = []; this.plan = []; this.stage = from - 1; this.x = this.hole = this.nth = 0; this.y = BASE; this.made = ['start'];
     this.enter(); this.gravity = this.g; this.first = this.world;
-    const t = pen(0, BASE); t.straight(16); this.close(t, 3); this.here = this.chunks[0]; if (x > 20) this.goOn(x); else this.grow(150);
+    const t = pen(0, BASE); t.straight(16); this.close(t, 3); this.here = this.chunks[0]; if (x > 16) this.goOn(x); else this.grow(150);
   }
-  get level() { return Math.min(1, Math.max(0, this.stage + 0.3) / 7); }        // higher, wider, tighter: full after about two kilometres
+  get level() { return Math.min(1, Math.max(0, this.stage + 0.9) / 6 * WAVE[this.nth % WAVE.length]); } // higher, wider, tighter: full after about two kilometres
   get late() { return Math.min(1, Math.max(0, this.stage - 4) / 14); }           // denser, darker, bigger: grows up to six kilometres
-  rarer(list) { let best = null; for (let i = 0; i < 3; i++) { const k = this.D.pick(list); if (!best || (this.used[k] || 0) < (this.used[best] || 0)) best = k; } return best; } // of three, the one that came least often
+  rarer(list) { let best = null; for (let i = 0; i < 5; i++) { const k = this.D.pick(list); if (!best || (this.used[k] || 0) < (this.used[best] || 0)) best = k; } return best; } // of five, the one that came least often
   goOn(x) { // the same number builds the same track: up to x once more, then on from there
     while (this.x <= x) { this.grow(this.x + 1); if (this.chunks.length > 3) this.chunks.shift(); }
     this.here = this.chunks.find(c => x < c.x1); this.grow(x + 150); this.fresh(); this.again(); this.first = this.here.world;
   }
   enter() { // a new world with its own mix: two themes that come back, surprises between them, something big at the end
     const D = this.D; if (this.order.length < 2) { const more = WORLDS.map((_, i) => i).filter(i => i !== this.world && !this.order.includes(i)); for (let i = more.length - 1; i > 0; i--) { const k = D.int(0, i); [more[i], more[k]] = [more[k], more[i]]; } this.order.unshift(...more); }
-    this.world = this.order.pop(); this.stage++; this.since = this.x; this.high = this.y - 14; const s = this.stage; // now and then a calm world, and far outside a torn one where things weigh less
+    this.world = this.order.pop(); this.stage++; this.nth = 0; this.since = this.x; this.high = this.y - 14; const s = this.stage; // now and then a calm world, and far outside a torn one where things weigh less
     this.mode = s >= 12 && s % 4 === 0 || s >= 40 && s % 2 === 0 ? 'riss' : s % 5 === 3 ? 'ruhe' : ''; this.g = this.mode === 'riss' ? Math.min(7.4, gravityOf(this.world)) : gravityOf(this.world);
     if (this.mode) { const [a, b, c] = this.mode === 'riss' ? [D.pick(TORN), D.pick(TORN), null] : ['weite', D.pick(CALM), D.pick(CALM)]; this.plan = [a, c, b, this.mode === 'riss' ? a : null]; return; }
-    const pool = (this.stage ? SMALL : FIRST).filter(k => !RARE.includes(k) && this.fits(k)), bold = BOLD.filter(k => this.fits(k)), own = HOME[this.world], a = this.D.pick(own), o = own.find(k => k !== a), b = this.world === 2 && D.yes(0.6) ? 'eis' : this.rarer(D.yes(0.5) ? bold : pool.filter(k => k !== a)), any = null; // what belongs to the painting: both of its shapes, one of them first
-    this.plan = this.stage ? D.pick([[a, any, o, 'big'], [any, a, b, o, 'big'], [a, b, any, o, 'big'], [a, any, 'big', b], [a, 'big', o, any]]) : D.pick([[a, 'big', b, any], [a, b, 'big', o], [a, any, b, 'big']]); // lively from the first metres on
+    const far = D.yes(this.late * 0.8), pool = (this.stage ? SMALL : FIRST).filter(k => !RARE.includes(k) && this.fits(k)), bold = BOLD.filter(k => this.fits(k)), own = HOME[this.world], a = this.D.pick(own), o = own.find(k => k !== a), b = this.world === 2 && D.yes(0.6) ? 'eis' : far ? this.rarer(HARD.filter(k => this.fits(k))) : this.rarer(D.pick([bold, pool.filter(k => k !== a), TREAT.filter(k => this.fits(k))])), any = null; // what belongs to the painting: both of its shapes, one of them first
+    const c = D.yes(s % 2 ? 0.45 : 0.85) ? 'heart' : far || D.yes(0.5) ? any : o; // most worlds have a hard road with one more life at its end; far outside more and more of the rest comes from the hard ones
+    this.plan = this.stage ? D.pick([[a, 'up', 'big', c], ['up', a, c, 'big'], [c, 'up', 'big', a], [a, c, 'up', 'big'], ['up', 'big', b, c], [b, 'up', c, 'big']]) : D.pick([[a, 'up', 'big', c], [a, c, 'up', 'big'], [b, 'up', 'big', c]]); // lively from the first metres on, and first up, then deep down
   }
   grow(x) {
     while (this.x < x) {
       const t = pen(this.x, this.y); let gate = null; if (this.plan.length > 1 && this.x - this.since > 270) this.plan = this.plan.slice(-1); // the scenery reaches 480 m
       if (!this.plan.length) { this.enter(); gate = { x: t.x + 2, y: t.y, world: this.world, mode: this.mode }; t.straight(4); }
-      const next = this.plan.shift(), due = t.x + 14 - this.holed(t) > OPEN[+this.ghost] * (1 - this.late * 0.35); this.part(t, due ? this.rarer(next === 'big' ? ['weitsprung', 'schanze'] : HOLES.filter(k => !this.recent.includes(k))) : next || this.mode || !this.stage || !this.D.yes(0.55) ? next : this.rarer(TREAT.filter(k => this.fits(k)))); this.more(t); this.hang(t); t.straight(1); this.holed(t); // often one thing runs straight into the next
-      this.close(t, gate ? 4 : 2.5, gate);
+      const next = this.plan.shift(), due = t.x + 14 - this.holed(t) > OPEN[+this.ghost] * (1 - this.late * 0.35); if (due && next === 'heart') this.plan.unshift(next); this.part(t, due ? this.rarer(next === 'big' ? ['weitsprung', 'schanze', 'kaskade', 'schlucht', 'abgrund', 'inseln'] : HOLES.filter(k => !this.recent.includes(k))) : next || this.mode || !this.stage || !this.D.yes(0.55) ? next : this.rarer(TREAT.filter(k => this.fits(k)))); if (next !== 'up') this.more(t); this.hang(t); t.straight(1); this.holed(t); // often one thing runs straight into the next
+      this.close(t, gate ? 4 : 2.5, gate); this.nth++;
     }
   }
   hang(t) { // once in a long while something appears in the sky, a little more often the further out
@@ -158,7 +163,7 @@ export class Endless {
     return this.hole;
   }
   lead(t, kind, D) { // the run-up: never the same. Whatever needs speed gets it level or downhill; uphill only leads to a plunge or to something slow
-    const { fast, down } = KINDS[kind], k = D.int(0, 7), hole = HOLES.includes(kind);
+    const { fast, down } = KINDS[kind], k = CLIMBS.includes(kind) ? 0 : D.int(0, 7), hole = HOLES.includes(kind); // a climb begins in a hollow, not at the foot of a slope: what goes up shall really gain height
     if (!fast && k > (down ? 4 : 6)) { const up = D.of(2, 6); t.straight(3).slope(up, D.of(20, 34), 8).straight(D.of(2, 4)); return; }
     const dive = (h, a) => { const x = t.straight(3).x; t.slope(-h, a, 8); const rest = x + reach(0, GRAVITY / (this.g || GRAVITY), h) + 5 - t.x; t.straight(hole ? Math.max(4, rest) : fast ? 4 : 1); }; // fast bikes fly over the whole slope: they come down well before the edge, not on it
     if (k > 3) dive(D.of(2.5, 7), D.of(28, 52)); else if (k > 1) dive(D.of(1.5, 3), 20);
@@ -169,7 +174,7 @@ export class Endless {
     setPace(this.pace);
     const D = this.D, G = GRAVITY / this.g, v = this.level;
     for (let i = 0; i < (loose ? 5 : 40); i++) {
-      if (loose && this.recent.includes(want)) return; let k = want === 'big' ? this.rarer(BIG) : want; if (!k || (i > 6 && !loose) || !loose && this.recent.slice(-3).includes(k)) k = this.any(t.y - this.high);
+      if (loose && this.recent.includes(want)) return; let k = want === 'big' ? this.rarer(BIG) : want === 'up' ? this.rarer(CLIMBS) : want === 'heart' ? this.rarer(HEARTS) : want; if (!k || (i > 6 && !loose) || !loose && this.recent.slice(-3).includes(k)) k = want === 'heart' ? this.D.pick(HEARTS) : this.any(t.y - this.high);
       const make = KINDS[k].make(D, G, v), seed = D.int(1, 1e9); if (!make) continue;
       if (!loose) this.lead(t, k, dice(seed + 1)); lay(t, k, make, seed); this.used[k] = (this.used[k] || 0) + 1; this.recent.push(k); if (this.recent.length > 5) this.recent.shift(); this.made.push(k); return;
     }

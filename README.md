@@ -22,7 +22,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 ## Was es gibt
 
-- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Klippen, Skischanzen, Riesentreppen, brechenden Wellen, Dächern, Tierumrissen, Höhlen, Dunkelheit, Abgründen, zwei Wegen, Stürzen durch Kreise und ruhigen Stücken. Durch einen Goldrahmen fährt man ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
+- Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Klippen, Skischanzen, Riesentreppen, brechenden Wellen, Dächern, Tierumrissen, Höhlen, Dunkelheit, Abgründen, zwei Wegen, Stürzen durch Kreise und ruhigen Stücken. Durch einen Goldrahmen fährt man ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Sie wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Marken, Rekorde und Entdeckungen in Endlos, alles auf einen Blick hinter dem Sternezähler auf dem Start
 - 95 Strecken in 19 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Je drei Sterne nach Zeit, dazu ein Schatten als Gegner
 - 20 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
@@ -51,7 +51,7 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 - **Entdeckungen:** `src/rare.js` (wie selten), `src/finds.js` (Bilder).
 - **Fahrzeuge vergleichen:** `node tools/race.mjs 0 1 9`
 - **Tempo:** Die Strecke wird in Quadraten vorab gemalt (`src/cells.js`, `src/trace.js`), beim Fahren wird nur noch kopiert.
-- **Endlos** in `src/endless.js`, die steilen Formen in `src/steep.js`, jede Art von Abschnitt ist ein Eintrag in `KINDS`. Prüfen: `node tools/endless.mjs 20 0 1` (jede Art einzeln) und `node tools/journey.mjs 5 2500 1` (lange Fahrten mit Stürzen)
+- **Endlos** in `src/endless.js`, die steilen Formen in `src/steep.js`, die schweren Wege und Anstiege in `src/skill.js`, jede Art von Abschnitt ist ein Eintrag in `KINDS`. Prüfen: `node tools/endless.mjs 20 0 1` (jede Art einzeln) und `node tools/journey.mjs 5 2500 1` (lange Fahrten mit Stürzen)
 - **Alle Fahrzeuge auf allen Strecken:** `node tools/check.mjs 0 1`
 
 **Gemälde**, alle frei nutzbar (CC0) aus dem Metropolitan Museum of Art und dem Smithsonian American Art Museum. Titel, Jahr und Link stehen in `src/gallery.js` und im Spiel unter Einstellungen, „Bilder und Musik“. Der Goldrahmen ist [dieser im Metropolitan Museum](https://www.metmuseum.org/art/collection/search/459723).

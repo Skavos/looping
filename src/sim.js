@@ -116,6 +116,9 @@ export class Sim {
     const c = t.chunks.findIndex(c => p.x < c.x1), low = c < 0 ? -Infinity : Math.min(t.chunks[c].low, t.chunks[c + 1]?.low ?? Infinity); if (p.y < low - 9) this.crash('floor'); // no long fall into nothing
     if (t.advance(p.x, p.y)) this.sync(); if (this.jobs.length && this.jobs[0].next().done) this.jobs.shift();
   }
+  collect() { // what the frame or the rider touches is taken
+    const q = this.bike.getWorldPoint(v(0, 0.35)); for (const h of this.track.hearts) if (!h.got && Math.abs(q.x - h.x) < 1.3 && Math.hypot(q.x - h.x, q.y - h.y) < 0.8) { h.got = true; this.events.push({ type: 'heart' }); }
+  }
   pull(g) { this.world.setGravity(v(0, -(this.g = g))); this.lighten(); }
   lighten() { // in space it would never come down again
     this.light = this.spec.light ? Math.min(1, Math.max(this.spec.light, 4.6 / this.g)) : 1; if (this.spec.light) for (const b of this.bodies) b.setGravityScale(this.light);
@@ -209,7 +212,7 @@ export class Sim {
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
-      this.countFlips(); if (this.track.endless) this.travel();
+      this.countFlips(); if (this.track.endless) this.travel(); if (this.track.hearts.length) this.collect();
       const p = this.bike.getPosition();
       const e = this.track.end; if (this.track.goal ? Math.abs(p.x - e.x) < 0.8 && p.y > e.y - 0.4 && p.y < e.y + 3.4 : p.x > e.x && p.y > e.y - 1) { this.state = 'done'; this.events.push({ type: 'done' }); }
     }

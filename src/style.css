@@ -109,7 +109,7 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 #photo{--f:clamp(20px,6.5vh,32px);width:min(47%,460px);text-align:center;animation:drop .45s cubic-bezier(.2,1.3,.4,1)}#photo canvas{width:100%;display:block;border:var(--f) solid #8a5a1c;border-image:url(art/rahmen.webp) 108 107 110 109 round;box-shadow:0 7px 14px rgba(0,0,0,.5)}
 @keyframes drop{from{transform:translateY(-70%) rotate(9deg);opacity:0}}
 #strip{display:inline-grid;margin-top:10px;background:var(--cream);border-radius:2px;padding:6px 14px 7px;font-size:15px;line-height:1.2;font-variant-numeric:tabular-nums}#strip b{font-size:17px}
-.sum{width:min(42%,272px);color:var(--cream);display:grid;gap:8px}#won{display:flex;gap:7px;font-size:46px;line-height:1}#won:empty{display:none}#won .star.off{background:rgba(253,246,228,.22)}#won .star.hit{animation:hit .42s cubic-bezier(.2,1.8,.4,1) backwards}
+.sum{width:min(42%,272px);color:var(--cream);display:grid;gap:8px}#next.long{font-size:20px;padding-inline:18px 34px}#won{display:flex;gap:7px;font-size:46px;line-height:1}#won:empty{display:none}#won .star.off{background:rgba(253,246,228,.22)}#won .star.hit{animation:hit .42s cubic-bezier(.2,1.8,.4,1) backwards}
 @keyframes hit{from{transform:scale(2.6) rotate(-50deg);opacity:0}}
 #final{font:400 40px/1 "Bowlby One",sans-serif}#mark{font-weight:700;color:var(--yellow);font-size:17px}#mark:empty,#next-aim:empty{display:none}#next-aim{font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.two .plate{width:100%}
