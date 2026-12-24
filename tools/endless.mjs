@@ -9,7 +9,7 @@ Object.keys(KINDS).forEach((kind, i) => {
   if (only ? !only.includes(kind) : i % parts !== part) return; let first = 0, late = 0; const bad = [];
   for (let n = 0; n < samples; n++) {
     const D = dice(n * 7919 + i * 31 + 5), g = GRAVITY * [1, 1, 0.78, 0.6][n % 4], make = KINDS[kind].make(D, GRAVITY / g, (n % 5) / 4), spec = BIKES[(n * 5 + i) % BIKES.length]; if (!make) { first++; continue; }
-    const t = new Track(32); t.straight(6); lay(t, kind, make, n * 101 + i + 1); t.straight(8).finish(); t.gravity = g;
+    const t = new Track(60); t.straight(6); lay(t, kind, make, n * 101 + i + 1); t.straight(8).finish(); t.gravity = g;
     if ([30, 14, 11, 9, 17].some(v => ride(t, spec, freshPlan(t, v)).ok)) first++; else { const r = train(t, spec, 40, n + 1, freshPlan(t, 13)); if (r.ok) late++; else bad.push(`#${n} ${spec.id} g${g.toFixed(1)} x${r.x.toFixed(0)}/${t.end.x.toFixed(0)}`); }
   }
   console.log(kind.padEnd(11), `${first} at once, ${late} with practice, ${bad.length} open`, bad.join(' | '));

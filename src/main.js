@@ -3,7 +3,7 @@ import { View } from './view.js';
 import { fetchRest } from './studio.js';
 import { GALLERY, smallOf, CREAM } from './gallery.js';
 import { drawBike, restPose, forget } from './bikeart.js';
-import { BIKES, bikeById } from './bikes.js';
+import { BIKES, bikeById, powerOf } from './bikes.js';
 import { LOOKS, lookOf } from './toys.js';
 import { LEVELS, WORLDS, PIECES, pieceName, trackOf, buildOwn, drawn, encode, decode, guessPar, gravityOf } from './levels.js';
 import { Track } from './track.js';
@@ -91,7 +91,7 @@ function drawHome() {
   $('total').innerHTML = `${STAR}${sum()} von ${LEVELS.length * 3}<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${line100(sum() / LEVELS.length / 3)}`;
   $('far').textContent = store.ride ? `Weiter ab ${metres(store.ride.far)}` : store.far ? `Bestweite ${metres(store.far)}` : 'Immer eine neue Strecke';
   const i = nextTrack(); $('go-where').textContent = `${WORLDS[LEVELS[i].world].name}: ${LEVELS[i].name}`;
-  if (waiting?.ride !== store.ride || !waiting.def || !store.ride && waiting.def.track.ghost !== ghostly()) waiting = { ride: store.ride, def: store.ride ? goOn() : endlessDef() };
+  if (waiting?.ride !== store.ride || !waiting.def || !store.ride && (waiting.def.track.ghost !== ghostly() || waiting.def.track.pace !== bikeById(store.bike).top)) waiting = { ride: store.ride, def: store.ride ? goOn() : endlessDef() };
 }
 const nextTrack = () => { const l = Math.min(store.last, LEVELS.length - 1); if (!store.best[LEVELS[l].id]) return l; for (let k = l + 1; k < LEVELS.length; k++) if (!store.best[LEVELS[k].id]) return k; return l; };
 
@@ -110,8 +110,8 @@ function tally() {
 const goalAfter = m => m < 250 ? 250 : m < 500 ? 500 : (Math.floor(m / 1000) + 1) * 1000;
 const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: l.world, id: l.id, name: l.name, par: TIMES[l.id], index: i }; };
 const ghostly = () => !!bikeById(store.bike).ghost;
-const endlessDef = (seed, x, ghost = ghostly()) => { const track = new Endless(seed, 0, x, ghost); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
-const goOn = () => { const { seed, x, ghost = false, ...ride } = store.ride; return { ...endlessDef(seed, x, ghost), ride }; }; // the ride that waits
+const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top) => { const track = new Endless(seed, 0, x, ghost, pace); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
+const goOn = () => { const { seed, x, ghost = false, pace = 15, ...ride } = store.ride; return { ...endlessDef(seed, x, ghost, pace), ride }; }; // the ride that waits
 const mapDef = (m, from) => ({ track: buildOwn(m.pieces, m.world), world: m.world, id: 'map-' + m.id, name: m.name, par: [m.par, Math.round(m.par * 12.5) / 10], map: m, from });
 function ghostFor(def) {
   if (store.ghost === 'aus') return null;
@@ -161,7 +161,7 @@ function ride(dt) {
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
   if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else say('time', secs(sim.time)); }
   if (going) ease(dt);
-  snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / 18), going ? cmd.gas : 0);
+  snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / Math.max(18, spec.top * 1.12)), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
   if (crashed && screenNow === 'play') { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; if (race.def.track.endless) again(); else restart(true); } }
   if (sim.state === 'done') { race.over += dt; if (race.over > 0.75 && screenNow === 'play') finish(); }
@@ -185,7 +185,7 @@ function further() {
   if (race.before && !race.beaten && race.far > race.before) { race.beaten = true; pop('Neue Bestweite'); snd.play.record(); }
 }
 function keepFar() { // the best distance, and the ride itself: closing the game never loses it, only the last life ends it
-  const t = race.def.track, { lives, far, flips, worlds, before, time, jump } = race; store.far = Math.max(store.far, Math.floor(far)); store.ride = lives && far > 1 ? { seed: t.seed, ghost: t.ghost, x: t.here.start.x, lives, far, flips, worlds, before, time, jump } : null; return save();
+  const t = race.def.track, { lives, far, flips, worlds, before, time, jump } = race; store.far = Math.max(store.far, Math.floor(far)); store.ride = lives && far > 1 ? { seed: t.seed, ghost: t.ghost, pace: t.pace, x: t.here.start.x, lives, far, flips, worlds, before, time, jump } : null; return save();
 }
 function again() { if (!race.lives) return farthest(); race.def.track.again(); restart(true); }
 const NAMES = [['time', 'Zeit', lasted], ['worlds', 'Welten', v => v], ['flips', 'Saltos', v => v], ['jump', 'Weitester Sprung', v => metres(v)]];
@@ -285,7 +285,7 @@ function openGarage() { show('garage'); room = { x: 24, pick: store.bike }; view
 function fillGarage() {
   const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${starsOf(b.stars - sum())}`;
-  $('traits').innerHTML = `Tempo${bar(b.top > 17 ? 4 : b.top > 15 || b.pull > 13 ? 3 : b.top < 14 ? 1 : 2)}Drehung${bar(b.spin > 8.3 ? 4 : b.spin > 6.4 ? 3 : b.spin < 5.6 ? 1 : 2)}Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`;
+  $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 8.3 ? 4 : b.spin > 6.4 ? 3 : b.spin < 5.6 ? 1 : 2)}Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`;
   const box = $('designs'), now = lookOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
   LOOKS[b.id].forEach((d, i) => {
     const t = el('button', '', '<canvas width="204" height="132"></canvas>'), c = t.firstChild.getContext('2d'); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);

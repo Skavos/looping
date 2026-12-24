@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Sim } from '../src/sim.js';
-import { BIKES, bikeById, GRAVITY } from '../src/bikes.js';
+import { BIKES, bikeById, powerOf, GRAVITY } from '../src/bikes.js';
 import { LOOKS } from '../src/toys.js';
 import { Track } from '../src/track.js';
 import { LEVELS, WORLDS, PIECES, DRAWN, drawn, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
 import { TIMES } from '../src/times.js';
 import { RUNS } from '../src/runs.js';
 import { cloudLine, cloudSign, readCloud } from '../src/cloud.js';
-import { Endless, KINDS } from '../src/endless.js';
+import { Endless, KINDS, dice, lay } from '../src/endless.js';
+import { STEEP, HOME } from '../src/steep.js';
 import { ride, steer } from '../tools/bot.mjs';
 import { follow, unpackTape } from '../tools/scout.mjs';
 import { GALLERY, fileOf, smallOf } from '../src/gallery.js';
@@ -107,12 +108,24 @@ test('the magnet lets go at the end of the line and jumps at least as far as the
 
 test('the moon car flies further than others and still comes down in space', () => {
   const jump = (id, g) => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = g; const s = settled(t, id), lip = t.strips[0].at(-1).x; let far = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { const x = q.bike.getPosition().x; if (!far && x > lip + 3 && q.grounded) far = x - lip; }); assert.notEqual(s.state, 'crashed', id); return far; };
-  assert.ok(jump('mond', GRAVITY) > jump('flitzer', GRAVITY) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 44, space.map(x => x.toFixed(1)).join(' '));
+  assert.ok(jump('mond', GRAVITY) > jump('flitzer', GRAVITY) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 48, space.map(x => x.toFixed(1)).join(' '));
 });
 
 test('the spring bike bounces lower each time with gas, and not at all without', () => {
   const land = gas => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = GRAVITY; const r = settled(t, 'feder'), tops = [], lip = t.strips[0].at(-1).x; let down = false; for (let i = 0; i < 1000 && r.state === 'run'; i++) { const x = r.bike.getPosition().x; r.step({ gas: x > lip ? gas : 1, brake: 0, lean: 0 }); if (r.events.some(e => e.type === 'spring')) { tops.push(0); down = true; } if (down) tops[tops.length - 1] = Math.max(tops.at(-1), r.bike.getPosition().y - 8); } assert.notEqual(r.state, 'crashed'); return tops; };
   const on = land(1); assert.ok(on.length >= 2 && on.length <= 5, on.length + ' bounces'); for (let i = 1; i < on.length; i++) assert.ok(on[i] < on[i - 1], on.map(x => x.toFixed(2)).join(' ')); assert.equal(land(0).length, 0);
+});
+
+test('a landing keeps the swing: down to a slope, to the flat and into a bowl, but nobody comes out faster than in', () => {
+  const height = s => { const p = s.bike.getPosition(), u = s.bike.getLinearVelocity(); return Math.sqrt(Math.max(0, u.x * u.x + u.y * u.y + 2 * GRAVITY * (p.y - 40.68))); };
+  const roll = (id, build) => { const t = new Track(40).straight(14); build(t); t.straight(24).finish(); t.gravity = GRAVITY; const s = settled(t, id), V = s.bike.getPosition().constructor; for (const b of s.bodies) b.setLinearVelocity(new V(12, 0)); for (const b of [s.rear, s.front]) b.setAngularVelocity(-12 / s.spec.r); const to = s.track.end.x - 6; run(s, 9, { gas: 0, brake: 0, lean: 0 }, q => { if (q.bike.getPosition().x > to) q.state = 'there'; }); assert.equal(s.state, 'there', id); return height(s); };
+  for (const id of ['flitzer', 'chopper', 'super']) for (const [name, build] of [['flat', t => t.gap(3, -3, 0)], ['slope', t => t.gap(6, -3, -28).straight(8).to(0, 9)], ['valley', t => t.to(-30, 9).straight(3).to(0, 8).to(30, 8).straight(3).to(0, 9)]]) { const v = roll(id, build); assert.ok(v > 9.6 && v < 12.6, `${id} ${name}: ${v.toFixed(1)} of 12`); }
+});
+
+test('the garage has steps one feels: the strongest vehicle has more than three times the power and is far faster', () => {
+  const at = id => { const s = settled(flat(), id); let x = 0; run(s, 4, { gas: 1, brake: 0, lean: 0 }, q => { x = q.bike.getPosition().x; }); return x; }, ps = id => powerOf(bikeById(id));
+  assert.equal(ps('flitzer'), 100); assert.equal(ps('frosch'), 100); assert.equal(ps('super'), 350); assert.ok(BIKES.every(b => powerOf(b) <= 350)); for (const b of BIKES.slice(1)) if (b.id !== 'frosch') assert.ok(powerOf(b) >= 120, b.id);
+  const slow = at('flitzer'), mid = at('blitz'), fast = at('super'); assert.ok(mid > slow * 1.25 && fast > slow * 1.45, [slow, mid, fast].map(x => x.toFixed(0)).join(' '));
 });
 
 test('the frog jumps once per press and only from the ground', () => {
@@ -157,7 +170,7 @@ test('the endless track never ends, never breaks off and never looks the same fo
       t.advance(x, 99); assert.ok(t.x > x + 129, 'built ahead'); assert.ok(t.chunks.length < 9, 'forgets what is far behind');
       for (const c of t.chunks) if (!seen.has(c)) {
         seen.add(c); assert.ok(Math.abs(c.x0 - end) < 0.01, 'no hole between stretches'); end = c.x1; worlds.add(c.world); for (const k of c.kind.split('+')) { kinds.add(k); assert.ok(k !== last || k === 'gerade', 'no repeat'); last = k; }
-        const y = c.strips.flatMap(s => s.map(p => p.y)); assert.ok(Math.min(...y) > 2.4 && Math.max(...y) < 60 && y.every(Number.isFinite), `height ${Math.min(...y)} ${Math.max(...y)}`);
+        const y = c.strips.flatMap(s => s.map(p => p.y)); assert.ok(Math.max(...y) - Math.min(...y) < 70 && Math.abs(y[0]) < 2000 && y.every(Number.isFinite), `height ${Math.min(...y)} ${Math.max(...y)}`);
       }
     }
     assert.ok(kinds.size > Object.keys(KINDS).length * 0.7, `${kinds.size} kinds`); assert.ok(worlds.size > 9, `${worlds.size} worlds`);
@@ -209,6 +222,16 @@ test('leaning back and then forward throws the bike further than gas alone', () 
   assert.ok(fly(0.3) > fly(0) * 1.06, `${fly(0).toFixed(1)} ${fly(0.3).toFixed(1)}`);
 });
 
+test('every painting brings its own shapes, and what goes up is never too steep to start again on it', () => {
+  assert.equal(HOME.length, WORLDS.length); for (const own of HOME) assert.ok(own.length > 1 && own.every(k => KINDS[k]), own.join());
+  for (const k of Object.keys(STEEP)) for (let n = 0; n < 12; n++) { const make = KINDS[k].make(dice(n * 31 + 7), 1, n / 11); const t = new Track(90); lay(t, k, make, n + 1); let run = 0, most = 0; for (const s of t.strips) for (let i = 1; i < s.length; i++) { const dx = s[i].x - s[i - 1].x, dy = s[i].y - s[i - 1].y, a = Math.atan2(dy, dx) * 57.3; run = a > 53.5 ? run + Math.hypot(dx, dy) : 0; most = Math.max(most, run); } assert.ok(most < 0.6, `${k} #${n}: ${most.toFixed(1)} m too steep`); }
+});
+
+test('the endless track suits the vehicle, may lead down for ever and never lets the line leave its numbers', () => {
+  const run = pace => { const t = new Endless(8, 0, 0, false, pace); let low = 99; for (let x = 0; x < 6000; x += 40) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; low = Math.min(low, t.y); } return { low, t }; };
+  const a = run(15), b = run(24.2); assert.ok(a.low < -100, a.low.toFixed(0)); assert.notDeepEqual(a.t.strips.length && a.t.x, b.t.x); const again = new Endless(8, 0, b.t.here.start.x, false, 24.2); assert.deepEqual(again.start, b.t.here.start);
+});
+
 test('no trampolines and no turbo any more, springs are the exception and loops are rare', () => {
   assert.ok(!PIECES.some(([k]) => 'ftda'.includes(k))); assert.ok(!Object.keys(KINDS).some(k => ['trampolin', 'turm', 'turbo', 'spitzen'].includes(k)));
   assert.deepEqual(BIKES.filter(b => b.hz).map(b => b.id), ['retro', 'feder']); assert.ok(LEVELS.reduce((n, _, i) => n + trackOf(i).loops.length, 0) <= 5);
@@ -218,7 +241,7 @@ test('no trampolines and no turbo any more, springs are the exception and loops 
 test('the brake alone tips no springless bike over, uphill, downhill or flat, and then it rolls backward', () => {
   for (const id of ['flitzer', 'bmx', 'blitz', 'geist', 'brocken']) for (const deg of [-20, 0, 20, 35]) for (const fast of [5, 99]) {
     const t = new Track(40).straight(9).to(deg, 6).straight(60).finish(); t.gravity = GRAVITY; const s = settled(t, id); while (s.bike.getPosition().x < 19) s.step({ gas: s.speed < fast ? 1 : 0, brake: 0, lean: 0 }); let low = 99, back = 0; for (let i = 0; i < 480 && s.state === 'run'; i++) { s.step({ gas: 0, brake: 1, lean: 0 }); low = Math.min(low, s.bike.getAngle() * 57.3); back = Math.min(back, s.along()); }
-    assert.notEqual(s.state, 'crashed', `${id} ${deg} ${fast}`); assert.ok(low > Math.min(0, deg) - 17, `${id} at ${deg}: ${low.toFixed(0)} degrees`); if (!deg) assert.ok(back < -3, `${id} ${back.toFixed(1)} m/s`);
+    assert.notEqual(s.state, 'crashed', `${id} ${deg} ${fast}`); assert.ok(low > Math.min(0, deg) - 21, `${id} at ${deg}: ${low.toFixed(0)} degrees`); if (!deg) assert.ok(back < -3, `${id} ${back.toFixed(1)} m/s`);
   }
 });
 

@@ -5,7 +5,7 @@ import { sheet } from './tiles.js';
 import { helper } from './studio.js';
 
 const SIDE = 512, ROOM = 56e6; // dots along one square; bytes kept at most
-const id = (ix, iy) => (ix + 64) * 512 + iy + 64, column = key => Math.floor(key / 512) - 64;
+const id = (ix, iy) => (ix + 64) * 65536 + iy + 32768, column = key => Math.floor(key / 65536) - 64;
 
 export class Cells {
   constructor() { this.map = new Map(); this.asked = new Map(); this.bytes = this.turn = this.tick = this.late = 0; this.fresh = []; this.man = helper(m => this.take(m), () => { this.asked.clear(); }); }

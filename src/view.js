@@ -29,7 +29,7 @@ export class View {
   load(track, world) {
     this.track = track; this.world = world; this.bits = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q)); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
-    this.thins = (track.lines || []).map(beside); if (this.w) this.fresh();
+    this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
     this.hang = { x: track.start.x, y: track.start.y + 2, long: track.endless ? 480 : Math.max(60, track.end.x - track.start.x) }; if (world === WALL) { this.kit = null; return; }
     this.kit = studio.get(world); if (track.endless) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
@@ -45,18 +45,23 @@ export class View {
     if (++this.tick % 3 || !studio.work(dot)) this.cells.ahead(dot, [[x - w, y - q - 2, x + w + 4, y + q + 2], [x - w, y - q - 14, x + w + 34, y + q + 8]]);
     if (gate && gate !== this.near && this.look) { this.near = gate; if (GALLERY[gate.world].night !== GALLERY[this.world]?.night) this.warm(this.look, gate.world); }
     const find = t.finds?.find(q => !this.sky.has(q.id)); if (find) this.sky.set(find.id, pictureOf(find.id, Math.round(this.h * this.fine / 10.5 * AWAY)));
-    if (t.version === this.version) return; const all = [...t.strips, ...t.stars, ...t.roofs], next = all.find(q => !this.known.has(q));
-    if (next) this.known.set(next, next.line ? rock(next) : trace(next, t.stars.includes(next))); else { this.version = t.version; for (const q of this.known.keys()) if (!all.includes(q)) this.known.delete(q); }
-    this.lines = [...t.strips, ...t.stars].map(q => this.known.get(q)).filter(Boolean); this.rocks = t.roofs.map(q => this.known.get(q)).filter(Boolean); if (next) { const { x0, x1 } = this.known.get(next); this.cells.stale(x0, x1); }
+    if (t.version === this.version) return; const all = [...t.strips, ...t.stars, ...t.roofs, ...t.lines], next = all.find(q => !this.known.has(q));
+    if (next) this.known.set(next, next.line ? rock(next) : t.lines.includes(next) ? beside(next) : trace(next, t.stars.includes(next))); else { this.version = t.version; for (const q of this.known.keys()) if (!all.includes(q)) this.known.delete(q); }
+    this.lines = [...t.strips, ...t.stars].map(q => this.known.get(q)).filter(Boolean); this.rocks = t.roofs.map(q => this.known.get(q)).filter(Boolean); this.thins = t.lines.map(q => this.known.get(q)).filter(Boolean); if (next) { const { x0, x1 } = this.known.get(next); this.cells.stale(x0, x1); }
   }
 
+  below(x, y) { // how high the line is under this place; null: there is none
+    let best = null; for (const s of this.track?.strips || []) { const n = s.length - 1; if (n < 1 || s[0].x > x || s[n].x < x) continue; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (s[m].x <= x) a = m; else b = m; } if (s[a].y < y + 0.4 && (best == null || s[a].y > best)) best = s[a].y; } return best;
+  }
   follow(x, y, vx, vy, dt, snap) { // camera: glides, looks ahead, opens up with speed
-    const wide = Math.min(1, Math.hypot(vx, vy) / 20), narrow = Math.max(1, 1.9 / (this.w / this.h));
-    const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = (9.8 + Math.max(two, wide * 2.2)) * narrow, // two ways: show both
-      look = Math.max(-3, Math.min(5, vx * 0.3));
-    const tx = x + look + h * this.w / this.h * 0.1, ty = Math.max(h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
+    const land = vy < 7 ? this.below(x + vx * 0.45, y) : null, deep = land == null ? 0 : Math.min(26, y - land); // high up it opens so far that the ground stays in the picture
+    const wide = Math.min(1.45, Math.hypot(vx, vy) / 20), narrow = Math.max(1, 1.9 / (this.w / this.h));
+    const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = Math.max((9.8 + Math.max(two, wide * 2.2)) * narrow, deep > 6 ? Math.min(20, deep + 5.5) : 0), // two ways: show both
+      look = Math.max(-3, Math.min(7.5, vx * 0.3)); // at 100 PS as it always was, the strong ones see further
+    const tx = x + look + h * this.w / this.h * 0.1, ty = Math.max(this.track?.endless ? -Infinity : h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
+    const aim = deep > 6 ? Math.max(y + 2.6 - h / 2, Math.min(ty, land - 1.6 + h / 2)) : ty;
     const k = snap ? 1 : 1 - Math.exp(-dt * 6), ky = snap ? 1 : 1 - Math.exp(-dt * 5);
-    this.cam.x = mix(this.cam.x, tx, k); this.cam.y = mix(this.cam.y, ty, ky); this.cam.h = mix(this.cam.h, h, snap ? 1 : 1 - Math.exp(-dt * 1.8));
+    this.cam.x = mix(this.cam.x, tx, k); this.cam.y = mix(this.cam.y, aim, ky); this.cam.h = mix(this.cam.h, h, snap ? 1 : 1 - Math.exp(-dt * (h > this.cam.h + 2 ? 3.2 : 1.8)));
   }
   confetti(x, y) {
     const cols = ['#c5341f', '#e9b53c', '#93c4ad', '#22395c', CREAM];
