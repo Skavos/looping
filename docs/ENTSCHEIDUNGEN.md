@@ -32,7 +32,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Lücken nur alle 300 m, breite alle 1000 m | Mit mehr flog man zu oft raus. Ein Versuch mit Lücken alle 260 m, weit draußen alle 220 m, war nicht schwerer als der jetzige Stand, nur voller. |
+| Lücken nur alle 300 m, breite alle 1000 m | Mit mehr flog man zu oft raus. Löcher mit weniger als 30 m Abstand zählen als eine Lücke; so gezählt waren es vor dem Umbau 390 und 1750 m, es sind also etwas mehr geworden. Ein Versuch mit Lücken alle 260 m, weit draußen alle 220 m, war nicht schwerer als der jetzige Stand, nur voller. |
 | Gerade Stücke werden zu Mulden und Schwüngen | Vorher war gut die Hälfte flach, und nach jedem Sprung lag ein langes Brett. |
 | Genauso viel hoch wie runter, rund 65 m je Kilometer | Vorher ging es erst 7 hoch und 100 runter, dann 35 und 80. Der Nutzer: Es gehe irgendwie nur bergab. |
 | Kein tiefster Punkt | Mit einem Boden bei null ging es dauernd nur bergauf, um wieder fallen zu können. |
