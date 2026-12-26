@@ -8,7 +8,6 @@ import * as studio from './studio.js';
 import { pictureOf, HALF } from './finds.js';
 import { bikeById } from './bikes.js';
 import { Rainbow, ribbon } from './rainbow.js';
-import { rope, lift } from './hoist.js';
 const AWAY = 0.6; // discoveries are drawn a little smaller, they fly further back
 const WALL = -1;  // no painting but the wall of the museum (garage)
 
@@ -37,7 +36,7 @@ export class View {
     this.kit = studio.get(world); if (track.endless) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
-    this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM }); if (bikeById(look.bike).salto) ribbon(c, this.res); if (bikeById(look.bike).rise) rope(c, restPose(look.bike), 0.5, this.res); if (bikeById(look.bike).hover) drawBike(c, { ...restPose(look.bike), open: true }, { ...look, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM });
+    this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM }); if (bikeById(look.bike).salto) ribbon(c, this.res);
   }
   ghost(look) { const c = this.aside ||= document.createElement('canvas').getContext('2d'); drawBike(c, restPose(look.bike), { ...look, res: this.res, edge: INK }); } // the one to race against, ready as well
   prepare(...worlds) { studio.prepare(...worlds); for (const w of worlds) if (w != null) studio.small(w); } // these will be needed soon
@@ -72,8 +71,7 @@ export class View {
     for (let i = 0; i < 80; i++) { const a = Math.random() * TAU, s = Math.random(); this.bits.push({ x, y, vx: Math.cos(a) * 9 * s, vy: Math.abs(Math.sin(a)) * 12 * s, life: 0, max: 1.9, col: cols[i % 5], a }); }
   }
 
-
-  // f: { bikes: [{pose, look, alpha, rider, ghost, bow: how many turns, if it pulls the rainbow right now, hoist: how much of the way down is still ahead of the crane on its rope}], blocks, seesaws, debris, marks }
+  // f: { bikes: [{pose, look, alpha, rider, ghost, bow: how many turns, if it pulls the rainbow right now}], blocks, seesaws, debris, marks }
   draw(f, dt) {
     this.blank = false; if (dt) this.keepUp();
     const torn = this.track.here?.mode === 'riss'; if (torn !== this.torn) { this.torn = torn; this.cv.classList.toggle('torn', torn); } // the torn world: every colour turned around
@@ -94,7 +92,7 @@ export class View {
     for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);
     for (const s of f.seesaws || track.seesaws.map(q => ({ x: q.x, y: q.y - 0.06, a: 0.3, len: q.len }))) if (seen(s.x, s.len)) this.seesaw(s);
     for (const b of f.blocks || track.blocks.map(q => ({ ...q, a: 0 }))) if (seen(b.x, 1)) this.block(b);
-    for (const b of f.bikes || []) { c.globalAlpha = b.alpha ?? 1; c.save(); if (b.hoist) { c.translate(0, lift(b.hoist)); rope(c, b.pose, b.hoist, kept); } drawBike(c, b.pose, { ...b.look, rider: b.rider !== false, night: night && !b.ghost, res: kept, edge: b.ghost ? INK : CREAM }); c.restore(); c.globalAlpha = 1; }
+    for (const b of f.bikes || []) { c.globalAlpha = b.alpha ?? 1; drawBike(c, b.pose, { ...b.look, rider: b.rider !== false, night: night && !b.ghost, res: kept, edge: b.ghost ? INK : CREAM }); c.globalAlpha = 1; }
     for (const d of f.debris || []) { c.save(); c.translate(d.x, d.y); c.rotate(d.a); this.put(`loose ${d.k} ${d.look.bike} ${d.look.design}`, [-0.75, -0.6, 0.6, 0.65], c => loose(c, d.k, d.look), CREAM); c.restore(); }
     if (track.darks.length && f.bikes?.length) this.dark(f.bikes[f.bikes.length - 1].pose);
     if (f.stroke?.length > 1) for (const [col, w] of [['#2a1706', THICK + 0.1], ['#b9802a', THICK], ['#f8d680', 0.14]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (const p of f.stroke) c.lineTo(p.x, p.y); c.stroke(); } // the finger draws

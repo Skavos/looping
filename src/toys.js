@@ -1,4 +1,4 @@
-// Twenty-six tin toys, each after something that really existed. far: behind the wheels, near: in front of them, over: in front of the rider.
+// Twenty-two tin toys, each after something that really existed. far: behind the wheels, near: in front of them, over: in front of the rider.
 import { INK, TIN, GOLD, CREAM, SKIN, LEATHER, tone, round, oval, box, poly, flat, stroke, part, rod, pipe, rivets, cylinder, crank, lamp, saddle, number, star } from './tin.js';
 const P = (...a) => new Path2D(a.join(' ')), TAU = Math.PI * 2;
 const RED = '#c5341f', WINE = '#7d2019', SUN = '#e9b53c', SKY = '#6ea7bd', NAVY = '#22395c', LEAF = '#4b8a4a', PINE = '#274d3c', ORANGE = '#dc7a2b', ROSE = '#e2a196', BROWN = '#7a4a28', SLATE = '#4c5a60', MINT = '#93c4ad', STEEL = '#b9c0be', COAL = '#2c2a2b', PLUM = '#6b3d5e';
@@ -25,12 +25,6 @@ const print = (c, l) => { for (const [name, ...a] of l || []) PRINTS[name](c, ..
 const louvres = (c, x, y, n, h = 0.09, d = 0.055, a = -0.25) => { for (let i = 0; i < n; i++) stroke(c, P(`M${x + i * d} ${y} l${h * a} ${h}`), INK, 0.02); };
 const twin = (c, x, y, h = 0.2, w = 0.13, col) => { cylinder(c, x - 0.02, y, h, w, 0.42, 4, col); cylinder(c, x + 0.02, y, h, w, -0.42, 4, col); crank(c, x, y - 0.02, 0.135, col); };
 
-const GLASS = '#c5e2df', arch = (x, r = 0.36) => `L${x + r} -.23 C${x + r - 0.02} ${r - 0.27} ${x - r + 0.02} ${r - 0.27} ${x - r} -.23 `;
-function eye(c, x, y, r, k, lid) { // a lamp that looks ahead, with a lid of tin
-  part(c, round(x, y, r), k.night ? '#fff0a8' : CREAM, { light: 0, dark: 0, key: 0.028 }); flat(c, round(x + r * 0.32, y - r * 0.06, r * 0.5), INK); flat(c, round(x + r * 0.46, y + r * 0.14, r * 0.15), CREAM);
-  part(c, P(`M${x - r * 1.08} ${y + r * 0.3} Q${x - r * 0.7} ${y + r * 1.25} ${x + r * 0.2} ${y + r * 1.12} Q${x + r * 0.9} ${y + r * 0.95} ${x + r * 1.05} ${y + r * 0.34} Q${x} ${y + r * 0.62} ${x - r * 1.08} ${y + r * 0.3} Z`), tone(lid, -0.12), { light: 0, dark: 0, d1: 0, key: 0.022 });
-}
-const smile = (c, x, y, w) => { const d = P(`M${x} ${y} Q${x - w * 0.35} ${y - 0.1} ${x - w} ${y - 0.01}`); stroke(c, d, INK, 0.06); stroke(c, d, '#d3d6cf', 0.026); }; // the bumper
 export const TOYS = {
   // a racing single of the thirties: long tank, one tall cylinder, a megaphone
   flitzer: { wheel: 'wire', head: 'cap', seat: { hip: [-0.27, 0.4], bar: [0.38, 0.5], foot: [0.0, -0.16] },
@@ -195,68 +189,6 @@ export const TOYS = {
       part(c, 'M-.46 .42 Q-.48 .52 -.38 .5 Q-.2 .42 .06 .47 Q.14 .48 .12 .38 L.06 .14 L-.34 .14 Z', L.b, { d1: 0.03, inside: c => { stroke(c, 'M-.5 .2 H.3', L.c, 0.03); L.badge?.(c); } }); stroke(c, 'M-.12 .14 V-.03', INK, 0.045); stroke(c, 'M-.12 .14 V-.03', L.c, 0.022);
       part(c, box(-0.86, -0.405, 1.72, 0.075, 0.03), L.d, { d1: 0.025, inside: c => stroke(c, 'M-.8 -.372 H.8', L.c, 0.016) }); for (const w of [k.r, k.f]) part(c, round(w.x, w.y, 0.05), GOLD, { d1: 0.018, key: 0.022 }); } },
 
-  // ---- the garage of characters: cars with a face, the lamps are the eyes and the bumper is the mouth ----
-  // a racer as flat as a flounder, and like one it has both eyes on the same side. The key belongs to its clockwork and really turns
-  flunder: { wheel: 'tin', head: 'helmet', seat: { hip: [-0.3, 0.12], bar: [0.14, 0.32], sits: true }, key: [-0.2, 0.0],
-    over: (c, k) => { const { L } = k;
-      part(c, 'M-1.2 .2 Q-1.3 .5 -1.56 .62 Q-1.5 .3 -1.54 .02 Q-1.3 .02 -1.16 .06 Z', L.b, { d1: 0.03 }); part(c, 'M-.62 .3 Q-.6 .56 -.44 .6 L-.34 .28 Z', L.b, { d1: 0.03 });
-      part(c, 'M-1.36 .12 Q-1.1 .36 -.66 .34 L-.46 .22 L.02 .22 Q.3 .44 .72 .36 Q1.16 .26 1.42 .0 Q1.44 -.16 1.28 -.24' + arch(0.74) + arch(-0.74) + 'L-1.26 -.2 Q-1.38 -.06 -1.36 .12 Z', L.a, { d1: 0.05, inside: c => { flat(c, 'M-1.5 -.04 Q0 .04 1.5 -.12 L1.5 -.5 L-1.5 -.5 Z', L.b); stroke(c, 'M-1.5 -.04 Q0 .04 1.5 -.12', L.c, 0.035); print(c, L.print); } });
-      number(c, 0.2, 0.12, 0.13, L.nr, CREAM); eye(c, 0.92, 0.42, 0.13, k, L.a); eye(c, 0.66, 0.46, 0.13, k, L.a); smile(c, 1.4, -0.07, 0.3); } },
-
-  // a gentleman's bubble car for secret errands. Its umbrella opens in the air (see open)
-  schirm: { wheel: 'wire', head: 'topper', seat: { hip: [-0.2, 0.2], bar: [0.24, 0.42], sits: true }, open: [-0.72, 0.5],
-    over: (c, k) => { const { L } = k;
-      part(c, 'M-1.02 -.14 Q-1.1 .5 -.62 .56 L-.42 .4 L.08 .42 Q.24 .62 .5 .56 Q1.0 .44 1.07 .04 Q1.08 -.14 1.02 -.23' + arch(0.58) + arch(-0.58) + 'L-.98 -.24 Z', L.a, { d1: 0.05, inside: c => { print(c, L.print); flat(c, 'M-1.2 .0 H1.2 V-.5 H-1.2 Z', L.b); } });
-      stroke(c, 'M-1.0 .0 H1.0', L.c, 0.03); part(c, box(-0.2, 0.08, 0.3, 0.05, 0.02), L.c, { d1: 0.01, key: 0.02 }); part(c, 'M.14 .46 L.3 .76 L.38 .74 L.34 .54 Z', GLASS, { light: 0.6, dark: 0, key: 0.022 });
-      eye(c, 0.86, 0.3, 0.14, k, L.a); smile(c, 1.1, 0.05, 0.2); } },
-
-  // a tow truck with the neck of a crane, the bird: beak, eye and rope
-  kranich: { wheel: 'fat', head: 'cap', seat: { hip: [0.14, 0.24], bar: [0.44, 0.5], sits: true },
-    far: (c, k) => { rod(c, [-1.0, -0.12, 1.0, -0.12], 0.08, SLATE, 0); },
-    over: (c, k) => { const { L } = k;
-      stroke(c, 'M-1.5 .98 V.5', INK, 0.026); stroke(c, 'M-1.5 .5 Q-1.5 .36 -1.4 .4', INK, 0.04); part(c, 'M-.36 .1 Q-.24 .5 -.52 .76 Q-.72 .96 -.68 1.2 Q-.72 1.4 -.92 1.38 Q-1.1 1.36 -1.12 1.2 L-1.56 1.04 L-1.52 .98 L-1.0 1.06 Q-.9 1.06 -.86 .92 Q-.8 .72 -.66 .56 Q-.52 .36 -.62 .1 Z', L.c, { d1: 0.04, inside: c => flat(c, 'M-1.0 1.5 L-1.0 1.0 L-1.7 .8 L-1.7 1.3 Z', L.beak) }); part(c, round(-0.9, 1.24, 0.05), CREAM, { light: 0, dark: 0, key: 0.02 }); flat(c, round(-0.92, 1.24, 0.022), INK);
-      part(c, 'M-1.24 .16 L-.08 .16 L-.06 .44 L.02 .84 L.1 .84 L.08 .5 L.42 .5 L.56 .46 Q1.08 .46 1.17 .18 Q1.23 -.08 1.18 -.23' + arch(0.72, 0.42) + arch(-0.72, 0.42) + 'L-1.24 -.18 Z', L.a, { d1: 0.05, inside: c => { print(c, L.print); flat(c, 'M-1.4 .18 H-.08 V.06 H-1.4 Z', L.b); } });
-      part(c, 'M.46 .48 L.5 .82 L.56 .82 L.6 .46 Z', GLASS, { light: 0.6, dark: 0, key: 0.022 }); eye(c, 0.92, 0.33, 0.14, k, L.a); smile(c, 1.2, 0.08, 0.24); rivets(c, [[-1.16, -0.06], [-0.2, -0.06], [-0.02, 0.3]]); } },
-
-  // the bus one sleeps in at the beach: a board on its back
-  strandbus: { wheel: 'tin', head: 'boater', seat: { hip: [0.18, 0.5], bar: [0.5, 0.6], sits: true },
-    over: (c, k) => { const { L } = k;
-      part(c, 'M-1.44 .92 Q-.9 1.16 -.16 1.02 Q-.7 .9 -1.44 .92 Z', L.board, { d1: 0.03, inside: c => stroke(c, 'M-1.5 .98 L0 1.02', L.c, 0.03) }); for (const x of [-1.0, -0.45]) rod(c, [x, 0.84, x, 0.96], 0.03, INK, 0);
-      part(c, 'M-1.16 -.2 L-1.18 .6 Q-1.16 .86 -.9 .88 L-.04 .88 L.0 .78 L.4 .78 L.44 .88 Q.9 .86 1.0 .56 L1.12 .1 Q1.17 -.1 1.11 -.23' + arch(0.68) + arch(-0.68) + 'L-1.16 -.22 Z', L.a, { d1: 0.05, inside: c => { flat(c, 'M-1.4 .34 H1.3 V-.5 H-1.4 Z', L.b); stroke(c, 'M-1.4 .34 H1.3', L.c, 0.035); print(c, L.print); } });
-      for (const x of [-1.02, -0.62, -0.22]) part(c, box(x, 0.42, 0.32, 0.28, 0.05), GLASS, { light: 0.6, dark: 0, key: 0.024 }); part(c, 'M.56 .42 L.86 .42 Q.82 .64 .7 .7 L.56 .7 Z', GLASS, { light: 0.6, dark: 0, key: 0.024 }); eye(c, 0.92, 0.22, 0.14, k, L.b); smile(c, 1.15, 0.02, 0.2); } },
-
-  // the engine of the little fire brigade: ladder, hose, and a water gun that pushes
-  loeschzug: { wheel: 'tin', head: 'brand', seat: { hip: [0.24, 0.26], bar: [0.56, 0.5], sits: true },
-    over: (c, k) => { const { L } = k;
-      for (const y of [0.66, 0.84]) rod(c, [-1.5, y + 0.12, 0.0, y - 0.04], 0.035, L.c); for (let i = 0; i < 7; i++) { const x = -1.36 + i * 0.2; rod(c, [x, 0.76 - (x + 1.5) * 0.1, x, 0.94 - (x + 1.5) * 0.1], 0.026, L.c, 0); }
-      part(c, 'M-1.3 -.2 L-1.3 .56 L.0 .56 L.04 .42 L.5 .42 L.66 .46 Q1.12 .44 1.2 .14 Q1.25 -.08 1.2 -.23' + arch(0.8) + arch(-0.8) + 'L-1.3 -.22 Z', L.a, { d1: 0.05, inside: c => { print(c, L.print); stroke(c, 'M-1.4 .02 H1.3', L.b, 0.09, 'butt'); } });
-      part(c, round(-0.4, 0.28, 0.2), L.hose || CREAM, { d1: 0.03 }); for (const r of [0.13, 0.07]) stroke(c, round(-0.4, 0.28, r), L.c, 0.03); part(c, box(-1.2, 0.14, 0.46, 0.3, 0.03), tone(L.a, -0.25), { d1: 0.02, key: 0.024 }); louvres(c, -1.12, 0.29, 4, 0.18);
-      part(c, 'M.56 .44 L.6 .82 L.67 .82 L.72 .44 Z', GLASS, { light: 0.6, dark: 0, key: 0.022 }); part(c, 'M-1.44 .02 L-1.64 .08 L-1.64 .2 L-1.3 .16 Z', GOLD, { d1: 0.02, key: 0.024 }); eye(c, 0.97, 0.3, 0.14, k, L.a); smile(c, 1.23, 0.06, 0.22); } },
-
-  // the ice-cream van: striped awning, two scoops on the roof, tyres that hold on ice
-  eiswagen: { wheel: 'disc', head: 'paper', seat: { hip: [0.22, 0.4], bar: [0.52, 0.56], sits: true },
-    over: (c, k) => { const { L } = k;
-      part(c, 'M-.94 1.02 L-.62 .56 L-.42 1.02 Z', '#d79a4e', { d1: 0.02, inside: c => { for (let i = -3; i < 4; i++) { stroke(c, P(`M${-0.7 + i * 0.12} 1.1 l.3 -.6`), '#a8692c', 0.016); stroke(c, P(`M${-0.7 + i * 0.12} 1.1 l-.3 -.6`), '#a8692c', 0.016); } } }); part(c, round(-0.8, 1.1, 0.19), L.scoop[0], { d1: 0.03 }); part(c, round(-0.55, 1.12, 0.19), L.scoop[1], { d1: 0.03 }); part(c, round(-0.67, 1.34, 0.17), L.scoop[2], { d1: 0.03 }); part(c, round(-0.62, 1.52, 0.055), RED, { d1: 0.015, key: 0.02 });
-      part(c, 'M-1.14 -.2 L-1.14 .74 L.0 .74 L.04 .6 L.46 .6 L.62 .5 Q1.04 .44 1.1 .14 Q1.15 -.08 1.09 -.23' + arch(0.66) + arch(-0.66) + 'L-1.14 -.22 Z', L.a, { d1: 0.05, inside: c => { print(c, L.print); flat(c, 'M-1.3 .06 H1.2 V-.5 H-1.3 Z', L.b); } });
-      part(c, box(-0.96, 0.18, 0.72, 0.3, 0.02), tone(L.b, -0.35), { d1: 0.02, key: 0.024 }); part(c, 'M-1.04 .62 L-.16 .62 L-.08 .42 Q-.14 .36 -.2 .42 Q-.28 .35 -.36 .42 Q-.44 .35 -.52 .42 Q-.6 .35 -.68 .42 Q-.76 .35 -.84 .42 Q-.92 .35 -1.0 .42 Q-1.06 .36 -1.12 .42 Z', CREAM, { d1: 0.02, inside: c => { for (let i = 0; i < 4; i++) flat(c, box(-1.0 + i * 0.26, 0.3, 0.12, 0.4, 0), L.c); } });
-      part(c, 'M.5 .56 L.52 .86 L.58 .86 L.66 .52 Z', GLASS, { light: 0.6, dark: 0, key: 0.022 }); eye(c, 0.88, 0.29, 0.13, k, L.a); smile(c, 1.13, 0.06, 0.2); } },
-
-  // an old farm horse of a tractor: long nose, a chimney for an ear, a hoop over the seat
-  traktor: { wheel: 'iron', head: 'straw', seat: { hip: [-0.42, 0.34], bar: [0.02, 0.52], sits: true },
-    far: (c, k) => { rod(c, [-0.76, 0.2, -0.76, 1.3], 0.05, SLATE); },
-    guards: () => [['r', 0.35, 2.7, 0.12]],
-    over: (c, k) => { const { L } = k;
-      pipe(c, 'M-.8 .2 L-.8 1.2 Q-.8 1.32 -.66 1.32 L-.1 1.32', 0.05, L.c); part(c, 'M.42 .42 L.4 .98 L.54 .98 L.52 .42 Z', COAL); part(c, 'M.38 .96 L.62 1.04 L.58 .92 Z', COAL, { d1: 0.01, key: 0.02 });
-      part(c, 'M-.72 .3 L-.66 .04 L-.3 -.16 L.96 -.16 Q1.16 -.14 1.2 .1 Q1.2 .44 .98 .48 L.1 .5 L-.06 .3 Z', L.a, { d1: 0.05, inside: c => { print(c, L.print); stroke(c, 'M-.2 .02 H1.3', L.b, 0.07, 'butt'); } }); louvres(c, 0.2, 0.26, 5, 0.18); rod(c, [-0.02, 0.42, 0.06, 0.58], 0.03, INK, 0); stroke(c, 'M-.06 .56 L.14 .66', INK, 0.045);
-      eye(c, 0.96, 0.32, 0.15, k, L.a); smile(c, 1.2, 0.06, 0.26); } },
-
-  // a tall old taxi that knows every back street, also in reverse
-  taxi: { wheel: 'wire', head: 'flatcap', seat: { hip: [0.0, 0.3], bar: [0.36, 0.5], sits: true },
-    over: (c, k) => { const { L } = k;
-      part(c, 'M-1.18 -.16 Q-1.24 .3 -1.0 .42 L-.86 .8 Q-.8 .92 -.64 .92 L-.32 .92 L-.24 .44 L.24 .44 L.44 .46 Q1.02 .46 1.12 .16 Q1.18 -.08 1.12 -.23' + arch(0.7) + arch(-0.7) + 'L-1.14 -.22 Z', L.a, { d1: 0.05, inside: c => { print(c, L.print); for (let i = 0; i < 26; i++) flat(c, box(-1.3 + i * 0.1, i % 2 ? 0.1 : 0.18, 0.1, 0.08, 0), L.b); stroke(c, 'M-1.4 .27 H1.3 M-1.4 .09 H1.3', L.c, 0.018); } });
-      part(c, 'M-.86 .46 L-.76 .76 Q-.72 .82 -.64 .82 L-.44 .82 L-.38 .46 Z', GLASS, { light: 0.6, dark: 0, key: 0.024 }); part(c, 'M.28 .46 L.3 .8 L.37 .8 L.44 .46 Z', GLASS, { light: 0.6, dark: 0, key: 0.022 }); part(c, box(-0.74, 0.93, 0.36, 0.15, 0.04), k.night ? '#fff0a8' : CREAM, { d1: 0.02, key: 0.024 }); for (const x of [-0.66, -0.56, -0.46]) flat(c, round(x, 1.005, 0.026), INK);
-      eye(c, 0.88, 0.37, 0.14, k, L.a); smile(c, 1.16, 0.05, 0.2); } },
-
   // the hero's own machine: fins, chrome, a star
   super: { wheel: 'tin', head: 'hero', seat: { hip: [-0.32, 0.42], bar: [0.42, 0.44], foot: [-0.14, -0.14], leg: [0.34, 0.34] }, cape: true,
     far: (c, k) => { rod(c, [-0.2, -0.06, k.r.x, k.r.y], 0.09, STEEL); rod(c, [0.46, 0.3, k.f.x, k.f.y], 0.07, STEEL); },
@@ -289,14 +221,6 @@ function wing(c, L, a, len, k) { // glass with veins
 // a, b, c: main colour, second, line; rim, tyre, wall: wheels; suit, legs, hat, skin: the rider
 const d = (id, a, b, c, rim, suit, hat, print = [], more = {}) => ({ id, a, b, c, rim, suit, hat, print, ...more });
 export const LOOKS = {
-  flunder: [d('klassik', '#2f8f88', CREAM, ORANGE, ORANGE, CREAM, ORANGE, [], { nr: '12' }), d('scholle', '#b98a4e', '#ead9b0', BROWN, CREAM, BROWN, CREAM, [['dots', '#8a5f2e', 0.05]], { nr: '3' }), d('tinte', NAVY, SKY, CREAM, SKY, SKY, CREAM, [], { nr: '8' }), d('limette', '#a9c04a', PINE, CREAM, CREAM, PINE, SUN, [], { nr: '21' })],
-  schirm: [d('klassik', '#4a4446', CREAM, GOLD, GOLD, COAL, COAL, [], { stoff: WINE }), d('regent', PINE, '#ead9b0', GOLD, CREAM, BROWN, COAL, [], { stoff: SUN }), d('ballon', ROSE, CREAM, WINE, WINE, WINE, COAL, [], { stoff: NAVY }), d('nebel', '#b9bdb8', NAVY, RED, RED, NAVY, COAL, [], { stoff: ORANGE })],
-  kranich: [d('klassik', NAVY, CREAM, '#d3d6cf', CREAM, ORANGE, NAVY, [], { beak: ORANGE }), d('flamingo', MINT, CREAM, ROSE, ROSE, WINE, WINE, [], { beak: COAL }), d('reiher', SUN, SLATE, SLATE, SUN, SLATE, BROWN, [], { beak: GOLD }), d('storch', PINE, SUN, CREAM, SUN, RED, COAL, [], { beak: RED })],
-  strandbus: [d('klassik', CREAM, SKY, NAVY, SKY, SUN, '#ecd9a0', [], { board: ORANGE }), d('mango', CREAM, ORANGE, RED, ORANGE, PINE, '#ecd9a0', [], { board: MINT }), d('lagune', '#ead9b0', PINE, SUN, PINE, RED, '#ecd9a0', [], { board: ROSE }), d('abend', ROSE, NAVY, CREAM, NAVY, SKY, '#ecd9a0', [], { board: SUN })],
-  loeschzug: [d('klassik', RED, CREAM, GOLD, SUN, COAL, GOLD), d('nacht', NAVY, SUN, CREAM, SUN, COAL, SUN, [], { hose: WINE }), d('dorf', LEAF, CREAM, '#c98f4e', CREAM, BROWN, RED), d('kreide', CREAM, RED, SLATE, RED, SLATE, RED)],
-  eiswagen: [d('klassik', CREAM, ROSE, RED, ROSE, CREAM, CREAM, [], { scoop: [ROSE, '#7a4a2a', CREAM] }), d('pistazie', CREAM, MINT, PINE, MINT, PINE, CREAM, [], { scoop: ['#b8cf8a', CREAM, '#7a4a2a'] }), d('zitrone', SKY, SUN, NAVY, SUN, NAVY, CREAM, [], { scoop: [SUN, CREAM, ORANGE] }), d('mokka', '#7a4a2a', CREAM, ORANGE, ORANGE, ORANGE, CREAM, [], { scoop: [CREAM, '#4a2c1a', ROSE] })],
-  traktor: [d('klassik', '#5f8f4a', SUN, COAL, SUN, NAVY, '#e2bd6c'), d('rost', '#b5532e', CREAM, SLATE, CREAM, SKY, '#e2bd6c'), d('blau', '#3f6f92', RED, CREAM, RED, WINE, '#e2bd6c'), d('grau', '#a9aca4', ORANGE, COAL, ORANGE, PINE, '#e2bd6c')],
-  taxi: [d('klassik', '#ead9b0', COAL, COAL, COAL, SLATE, BROWN), d('gelb', SUN, COAL, COAL, CREAM, PINE, COAL), d('nacht', COAL, SUN, SUN, SUN, WINE, SLATE), d('minze', MINT, NAVY, NAVY, CREAM, NAVY, NAVY)],
   flitzer: [d('klassik', RED, INK, GOLD, TIN, BROWN, LEATHER, [], { nr: '7' }), d('hai', SKY, NAVY, CREAM, TIN, NAVY, NAVY, [], { nr: '4', legs: '#5a4a3a' }), d('feuer', COAL, INK, ORANGE, GOLD, COAL, RED, [['flames', RED, SUN]], { nr: '13', bare: true }), d('gold', CREAM, PINE, PINE, GOLD, PINE, LEATHER, [['band', PINE, GOLD]], { nr: '1', bare: true, plate: GOLD })],
   holz: [d('kiefer', '#c98f4e', '#b5683a', WINE, '#c98f4e', '#2f4a4a', COAL, [['grain', '#9a6630']], { coat: '#2f4a4a', legs: '#cdbb93' }), d('spielzeug', SKY, GOLD, RED, SUN, WINE, '#3a2a4a', [], { coat: WINE, legs: CREAM }), d('nuss', '#6b4024', '#5b6f63', PINE, '#8a5a34', '#8a6a34', '#4a3524', [['grain', '#4a2a16']], { coat: '#8a6a34', legs: '#3a3f45' }), d('birke', '#eadfc4', COAL, NAVY, '#d9c79e', NAVY, NAVY, [['tiger', '#57504a']], { coat: NAVY, legs: '#a99b80' })],
   retro: [d('klassik', '#8f2a1c', CREAM, GOLD, '#8f2a1c', '#6a5a3a', '#8a7a58', [], { tyre: '#efe3c8', legs: '#4a4030', neckerchief: RED }), d('holz', PINE, CREAM, GOLD, GOLD, '#7a5136', '#5a3a26', [], { wall: CREAM, neckerchief: CREAM }), d('polizei', COAL, CREAM, CREAM, TIN, NAVY, NAVY, [['half', CREAM]], { wall: CREAM, neckerchief: CREAM, legs: NAVY }), d('eis', CREAM, SKY, RED, SKY, SKY, CREAM, [['half', MINT]], { wall: CREAM, neckerchief: RED, legs: '#6a6458' })],
@@ -320,5 +244,5 @@ export const LOOKS = {
   magnet: [d('klassik', RED, STEEL, SUN, STEEL, '#efe8d6', '#e6e2d6', [], { coat: '#efe8d6', legs: '#5a5a58' }), d('blau', NAVY, STEEL, SUN, SUN, '#efe8d6', '#cfcac0', [], { coat: '#efe8d6', legs: BROWN }), d('strom', PINE, GOLD, ORANGE, GOLD, '#d9b88a', '#8a4a24', [['line', GOLD, 0.34, 0.03]], { coat: '#d9b88a', legs: PINE }), d('warnung', SUN, COAL, RED, COAL, '#efe8d6', '#4a4440', [['stripes', COAL, 7, 0.06]], { coat: '#efe8d6', legs: COAL })],
   rakete: [d('klassik', '#d3d6cf', RED, GOLD, RED, RED, CREAM, [], { legs: RED, two: GOLD }), d('comic', RED, SUN, CREAM, SUN, NAVY, SUN, [], { legs: NAVY, two: SUN }), d('ufo', MINT, PINE, CREAM, CREAM, ORANGE, CREAM, [], { legs: ORANGE, two: PINE }), d('komet', NAVY, ORANGE, CREAM, ORANGE, SUN, ORANGE, [['stars', CREAM]], { legs: SUN, two: ORANGE })],
 };
-const PALE = d('gegner', '#e9e4d4', '#cfc9b8', '#cfc9b8', '#cfc9b8', '#e9e4d4', '#e9e4d4', [], { legs: '#d9d3c2', boots: '#cfc9b8', gloves: '#cfc9b8', skin: '#e9e4d4', coat: '#e9e4d4', capecol: '#e9e4d4', two: '#cfc9b8', neckerchief: '#cfc9b8', plate: '#e9e4d4', d: '#cfc9b8', mane: ['#cfc9b8', '#d9d3c2', '#cfc9b8', '#d9d3c2'], hoof: '#cfc9b8', nose: '#d9d3c2', horn: '#d9d3c2', wing: '#d9d3c2', fin: '#d9d3c2', sad: '#cfc9b8', eye: '#cfc9b8', beard: '#cfc9b8', hair: '#cfc9b8', tongue: '#cfc9b8', lamp: '#d9d3c2', gem: '#cfc9b8', wall: '#e9e4d4', cat: '#cfc9b8', stripe: '#cfc9b8' }); // the ghost to race against
+const PALE = d('gegner', '#e9e4d4', '#cfc9b8', '#cfc9b8', '#cfc9b8', '#e9e4d4', '#e9e4d4', [], { legs: '#d9d3c2', boots: '#cfc9b8', gloves: '#cfc9b8', skin: '#e9e4d4', coat: '#e9e4d4', capecol: '#e9e4d4', two: '#cfc9b8', neckerchief: '#cfc9b8', plate: '#e9e4d4', d: '#cfc9b8', mane: ['#cfc9b8', '#d9d3c2', '#cfc9b8', '#d9d3c2'], hoof: '#cfc9b8', nose: '#d9d3c2', horn: '#d9d3c2', wall: '#e9e4d4', cat: '#cfc9b8', stripe: '#cfc9b8' }); // the ghost to race against
 export const lookOf = (bike, id) => { if (id === 'gegner') return PALE; const all = LOOKS[bike] || LOOKS.flitzer; return all.find(q => q.id === id) || all[0]; };

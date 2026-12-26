@@ -16,10 +16,6 @@ const HOLD = 1.2; // the tyres carry a little more than they really could, so on
 const FLOW = 0.92, SOFT = 0.75, HARD = 1.45; // a landing keeps the swing: what the ground would take, this share of it is given back as long as the way down meets the line at up to SOFT (43 degrees), less the steeper, nothing from HARD (83 degrees)
 const GLOW = 0.4; // how long the swing of a somersault pushes, in seconds
 const CLAMP = 1.2; // how much faster with the line between the wheels
-const WAVE = 8; // the most a dip pushes (m/s²)
-const FLOAT = 0.9, SETTLE = 0.5; // how long the carpet hangs in the air, and how fast it comes to a stop there, in seconds
-const WOUND = 13, SHOT = 0.8, PUFF = 21; // the clockwork: braking away so much speed winds it up, so long it lasts, so hard it pushes (m/s²)
-export const RISE = 0.7; // on the rope, in seconds
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
 export class Sim {
@@ -33,8 +29,6 @@ export class Sim {
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
     this.grounds = new Map();
-    this.float = FLOAT; this.wound = this.spec.wind ? 1 : 0; this.bend = 0; // what is left of the hovering in this jump, how far the clockwork is wound up (it starts ready), how much the line bends upward under it
-    this.risen = !this.spec.rise; this.rising = 0; this.safe = []; // the crane: used up or not, still being hoisted, and the places it stood well on
     w.on('begin-contact', c => this.contact(c, 1));
     w.on('end-contact', c => this.contact(c, -1));
     w.on('post-solve', (c, imp) => {
@@ -62,7 +56,7 @@ export class Sim {
           if (before) chain.setPrevVertex(v(before.x, before.y));
           if (after) chain.setNextVertex(v(after.x, after.y));
           const half = strip[from + 1].half;
-          ground.createFixture(chain, { friction: strip[from + 1].ice && !this.spec.sure ? ICE : 1, userData: 'track', filterCategoryBits: half === 1 ? UP : half === 2 ? DOWN : TRACK }); yield;
+          ground.createFixture(chain, { friction: strip[from + 1].ice ? ICE : 1, userData: 'track', filterCategoryBits: half === 1 ? UP : half === 2 ? DOWN : TRACK }); yield;
         }
         from = i - 1;
       }
@@ -213,11 +207,9 @@ export class Sim {
     this.events.length = 0;
     const live = this.state === 'run';
     if (live) this.time += DT;
-    if (live && this.rising > 0) this.rise();
-    else if (live) { this.drive(input); this.gift(input); this.checkHung(input); }
+    if (live) { this.drive(input); this.checkHung(input); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
     this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35; { const q = this.road, t = this.tyre; for (const k of ['x', 'y', 'load']) { q[k] += (t[k] - q[k]) * 0.35; t[k] = 0; } }
-    if (this.pending && live && !this.risen && this.ashes()) this.pending = null;
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
@@ -283,37 +275,6 @@ export class Sim {
         if (f > 0) for (const b of this.bodies) b.applyForceToCenter(v(dx * f * b.getMass(), dy * f * b.getMass()), true);
       }
     }
-  }
-
-  // ---- what only one vehicle can do ----
-  gift({ gas, brake }) {
-    const s = this.spec, g = this.grounded; if (g) this.float = FLOAT;
-    if (s.swell) { // the beach bus: where the line bends upward it carries it like a wave, the tighter and faster the more
-      const u = this.along(), omega = this.bike.getAngularVelocity(); this.bend += ((g === 3 ? Math.max(0, omega * Math.sign(u)) : 0) - this.bend) * 0.12;
-      if (g && !brake && this.bend > 0.15 && Math.abs(u) > 3) this.surge(Math.min(WAVE, s.swell * this.bend * Math.abs(u)), Math.sign(u), s.top * 1.22);
-    }
-    if (s.hover) { // the umbrella: braking in the air opens it, it stops falling and comes to a halt, once a jump
-      const on = this.open = !g && !!brake && this.float > 0; if (on) { this.float -= DT; for (const b of this.bodies) { const q = b.getLinearVelocity(); b.setLinearVelocity(v(q.x * (1 - DT / SETTLE), q.y * (1 - DT / 0.07))); } } else if (!g && this.float < FLOAT) this.float = 0;
-      for (const b of this.bodies) b.setGravityScale(on ? 0 : 1);
-    }
-    if (s.wind) { // the clockwork of the flounder: braking or rolling backward winds it up, the next gas lets go
-      const u = this.along(); if (g && brake) this.wound = Math.min(1, this.wound + Math.max(0, (this.was || 0) - Math.abs(u)) / WOUND); if (g && u < -0.4 && !gas) this.wound = Math.min(1, this.wound - u * DT / 6); this.was = Math.abs(u);
-      if (g && gas && !brake && this.wound > 0) { this.wound = Math.max(0, this.wound - DT / SHOT); this.surge(PUFF, 1, s.top * 1.12); }
-    }
-    if (s.rise && !this.risen && g === 3 && this.time - (this.safe[this.safe.length - 1]?.t ?? -1) > 0.1) { const n = this.normal(); if (n?.y > 0.75 && this.speed > 1) { const p = this.bike.getPosition(), q = this.bike.getLinearVelocity(); this.safe.push({ t: this.time, x: p.x, y: p.y, a: this.bike.getAngle(), u: q.x, w: q.y, up: this.mode.map(m => m.up) }); if (this.safe.length > 60) this.safe.shift(); } }
-  }
-  surge(a, way, most) { // pushes along the line, all of it at once, so nothing tips
-    const n = this.normal(); if (!n) return; const dx = n.y * way, dy = -n.x * way, u = this.bike.getLinearVelocity(); if (u.x * dx + u.y * dy > most) return;
-    for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * a * DT, w.y + dy * a * DT)); if (b !== this.bike) b.setAngularVelocity(b.getAngularVelocity() - way * a * DT / this.spec.r); }
-  }
-  ashes() { // the crane falls once, and hoists itself up where it last rode well, with a little run-up to spare
-    const from = this.track.endless ? this.track.chunks[0].x0 + 3 : -Infinity, all = this.safe.filter(q => q.x > from), last = all[all.length - 1]; if (!last) return false; const until = Math.min(this.time - 1, last.t - 0.6), q = [...all].reverse().find(q => q.t <= until) || all[0]; // on the endless track the ground far behind is gone
-    this.risen = true; this.rising = RISE; this.back = q; this.events.push({ type: 'rise' }); return true;
-  }
-  rise() { // hangs still for a moment, then goes on as fast as it was there
-    const { ax, ay } = this.spec, q = this.back, c = Math.cos(q.a), s = Math.sin(q.a), end = (this.rising -= DT) <= 0, put = (b, x, y) => { b.setTransform(v(q.x + c * x - s * y, q.y + s * x + c * y), b === this.bike ? q.a : b.getAngle()); b.setLinearVelocity(end ? v(q.u, q.w) : v(0, this.g * this.light * DT)); b.setAngularVelocity(end && b !== this.bike ? -Math.hypot(q.u, q.w) * Math.sign(q.u) / this.spec.r : 0); };
-    if (this.track.loops.length) this.mode.forEach((m, i) => { if (m.up !== q.up[i]) { m.up = q.up[i]; for (let f = this.bodies[i].getFixtureList(); f; f = f.getNext()) f.setFilterData({ groupIndex: 0, categoryBits: BIKE, maskBits: this.maskFor(f.getUserData(), m.up) }); } });
-    put(this.bike, 0, 0); put(this.rear, -ax, ay); put(this.front, ax, ay); this.aloft = this.air = this.airSpin = this.spun = this.hung = this.still = 0; this.swing = this.came = null;
   }
 
   // A clean landing turns the fall into speed along the line instead of losing it. Never faster than it came down; whoever comes down crooked gets less.
