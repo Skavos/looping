@@ -1,7 +1,6 @@
 // What each vehicle has reached on each track, what it has to reach there, and whom it rides against.
 import { LEVELS } from './levels.js';
 import { TIMES } from './times.js';
-import { BIKES } from './bikes.js';
 import { GOALS } from './goals.js';
 import { RUNS } from './runs.js';
 import { store, save, unpack, tight, loose } from './store.js';
@@ -12,11 +11,6 @@ export const threeOf = (t, id) => r1(DRAWN.has(id) ? t * 1.18 + 0.5 : t * 1.04 +
 export const twoOf = (three, id) => r1(DRAWN.has(id) ? (three - 0.5) / 1.18 * 1.6 + 1.5 : (three - 0.1) / 1.04 * 1.24 + 0.7);
 export const goalsOf = (bike, id) => { const three = GOALS[bike]?.[id]; return three ? [three, twoOf(three, id)] : TIMES[id]; }; // the Flitzer has its own, and whoever does not manage a track by himself gets those as well
 export const starsFor = (t, par) => par ? 1 + (t <= par[1] + 1e-6) + (t <= par[0] + 1e-6) : 0;
-// The place among all vehicles: how many of the others would be faster here, each measured by its own time for three stars. null as long as nobody is beaten, being the last is nothing to be told.
-export function rankOf(bike, id, t) {
-  if (!(t > 0) || !TIMES[id]) return null; const all = BIKES.filter(b => b.id !== bike && (b.id === 'flitzer' || GOALS[b.id]?.[id])).map(b => ({ bike: b.id, t: goalsOf(b.id, id)[0] })), ahead = all.filter(q => q.t < t - 1e-6).sort((a, b) => b.t - a.t);
-  return ahead.length < all.length ? { p: ahead.length + 1, of: all.length + 1, next: ahead[0] ? { bike: ahead[0].bike, gap: t - ahead[0].t } : null } : null;
-}
 
 // ---------- what was ridden ----------
 export const bestOf = (bike, id) => store.rides[bike]?.[id];

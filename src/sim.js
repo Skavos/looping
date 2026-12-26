@@ -16,14 +16,12 @@ const HOLD = 1.2; // the tyres carry a little more than they really could, so on
 const FLOW = 0.92, SOFT = 0.75, HARD = 1.45; // a landing keeps the swing: what the ground would take, this share of it is given back as long as the way down meets the line at up to SOFT (43 degrees), less the steeper, nothing from HARD (83 degrees)
 const GLOW = 0.4; // how long the swing of a somersault pushes, in seconds
 const CLAMP = 1.2; // how much faster with the line between the wheels
-export const RISE = 0.8; // how long one stands before a race goes on after a crash, in seconds
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
 export class Sim {
   constructor(track, spec) {
     this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
     this.time = 0; this.state = 'ready'; this.events = [];
-    this.mend = false; this.safe = []; this.noted = -1; this.rising = 0; this.fell = null; this.tries = this.falls = 0; // in a race: see getUp
     this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
     this.tyre = { x: 0, y: 0, load: 0 }; this.road = { x: 0, y: 0, load: 0 }; // what the ground does to the wheels: this step, and evened out
     this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.spun = this.glow = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, and how long the swing they brought still pushes
@@ -204,30 +202,14 @@ export class Sim {
   along() { const u = this.bike.getLinearVelocity(), n = this.bike.getWorldVector(v(1, 0)); return u.x * n.x + u.y * n.y; } // speed towards its own front
   get speed() { return this.bike.getLinearVelocity().length(); }
 
-  // ---- in a race (mend) a crash does not end the ride: one is put back to a place where it still went well, and the clock runs on ----
-  remember() {
-    if (this.grounded !== 3 || this.time - this.noted < 0.1 || this.speed < 1) return; const n = this.normal(); if (!(n?.y > 0.75)) return; this.noted = this.time;
-    const p = this.bike.getPosition(), q = this.bike.getLinearVelocity(); this.safe.push({ x: p.x, y: p.y, a: this.bike.getAngle(), u: q.x, w: q.y, up: this.mode.map(m => m.up) }); if (this.safe.length > 160) this.safe.shift();
-  }
-  getUp() { // the first time a short run-up, at the same spot again a longer one each time; after four tries it is better to begin the track anew
-    const last = this.safe[this.safe.length - 1]; if (!last) return false; const same = this.fell && Math.hypot(last.x - this.fell.x, last.y - this.fell.y) < 5; this.tries = same ? this.tries + 1 : 0; if (this.tries > 3) return false; if (!same) this.fell = { x: last.x, y: last.y };
-    this.safe.length = Math.max(1, this.safe.length - [6, 14, 26, 45][this.tries]); this.back = this.safe[this.safe.length - 1]; this.rising = RISE; this.falls++; this.events.push({ type: 'rise' }); return true;
-  }
-  rise() { // stands still for a moment, so that one can look around, then goes on as fast as it was there
-    const { ax, ay } = this.spec, q = this.back, c = Math.cos(q.a), s = Math.sin(q.a), end = (this.rising -= DT) <= 0, put = (b, x, y) => { b.setTransform(v(q.x + c * x - s * y, q.y + s * x + c * y), b === this.bike ? q.a : b.getAngle()); b.setLinearVelocity(end ? v(q.u, q.w) : v(0, this.g * this.light * DT)); b.setAngularVelocity(end && b !== this.bike ? -Math.hypot(q.u, q.w) * Math.sign(q.u) / this.spec.r : 0); };
-    if (this.track.loops.length) this.mode.forEach((m, i) => { if (m.up !== q.up[i]) { m.up = q.up[i]; for (let f = this.bodies[i].getFixtureList(); f; f = f.getNext()) f.setFilterData({ groupIndex: 0, categoryBits: BIKE, maskBits: this.maskFor(f.getUserData(), m.up) }); } });
-    put(this.bike, 0, 0); put(this.rear, -ax, ay); put(this.front, ax, ay); this.aloft = this.air = this.airSpin = this.spun = this.hung = this.still = 0; this.swing = this.came = null;
-  }
-
   // input: { gas: 0..1, brake: 0..1, lean: -1 (back) .. 1 (forward) }
   step(input) {
     this.events.length = 0;
     const live = this.state === 'run';
     if (live) this.time += DT;
-    if (live && this.rising > 0) this.rise(); else if (live) { this.drive(input); this.checkHung(input); if (this.mend) this.remember(); }
+    if (live) { this.drive(input); this.checkHung(input); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
     this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35; { const q = this.road, t = this.tyre; for (const k of ['x', 'y', 'load']) { q[k] += (t[k] - q[k]) * 0.35; t[k] = 0; } }
-    if (this.pending && live && this.mend && this.getUp()) this.pending = null;
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
