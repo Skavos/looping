@@ -76,7 +76,7 @@ export const LEVELS = [
       .slope(1.6, 42, 3).straight(2.6).slope(1.6, 42, 3).straight(2.6).slope(1.6, 42, 3).straight(7).kick(20, 7).gap(6, -0.4).straight(8).bricks(2, 4).straight(4).finish() },
   { world: 5, name: 'Ochsentour', rev: 1, build: () => T(6).straight(10).over(3, -0.6).straight(5).over(3.2, -0.8).straight(7).slope(3, 34, 5).straight(4).over(3.4, -1).straight(5).over(3.6, -1).straight(7).kick(22, 7).gap(6, 0.6).straight(13)
       .seesaw(6).straight(6).gap(3.4, -1).straight(5).gap(3.6, -1.2).straight(8).finish() },
-  { world: 5, name: 'Turmbau', rev: 2, build: () => T(4).straight(11).bricks(1, 6).straight(7).slope(3, 36, 5).straight(3).slope(3, 40, 5).straight(5).kick(16, 7).gap(6, -1.6).straight(8).bricks(2, 4).straight(8)
+  { world: 5, name: 'Turmbau', rev: 3, build: () => T(4).straight(11).bricks(1, 4).straight(10).slope(3, 36, 5).straight(3).slope(3, 40, 5).straight(5).kick(16, 7).gap(6, -1.6).straight(8).bricks(1, 4).straight(8)
       .stones(3, 3.8, 2.8, -0.35, false).straight(8).bricks(3, 3).straight(6).finish() },
   { world: 5, name: 'Purzelbaum', rev: 2, build: () => T(12).straight(8).slope(-4.6, 36, 6).straight(3).pit(40, 6, 3, 7).straight(8).slope(2.6, 34).straight(3).slope(-3, 36).straight(3).hops(24, 5, 2, 9, false).straight(8).kick(26, 7).gap(8.5, 0.4).straight(6)
       .dive(3).crest(56, 4).straight(9).waves(4, 4.2, 0.9).straight(7).finish() },
@@ -101,18 +101,18 @@ export const LEVELS = [
   { world: 7, name: 'Inseln', rev: 2, build: () => T(5).straight(10).kick(16, 7).over(5, 0.4).straight(5).kick(18, 7, 0.2).over(5.5, 0.5).straight(7).kick(18, 7, 0.2).gap(5.5, 0.4).straight(7)
       .kick(20, 7, 0.2).gap(6, 0.5).straight(4).over(3.4, -1.6).straight(5).over(3.4, -1.4).straight(8).waves(4, 5, 1.2).straight(6)
       .kick(22, 7).gap(7, 0.5).straight(3.4).over(4, -1).straight(3.4).over(4, -1).straight(3.4).over(4, -1).straight(7).kick(24, 7).gap(7, 0).straight(7).finish() },
-  { world: 7, name: 'Steilwand', rev: 2, build: () => T(12.5).straight(8).dive(3).to(62, 6).straight(3.4).to(0, 4).straight(4).to(-55, 4).straight(4).to(0, 6).straight(3).dive(3)
-      .to(66, 6).straight(5).to(0, 4).straight(11).kick(10, 8).gap(6.5, -4, -28).straight(4).to(0, 8).straight(7)
-      .dive(3).to(74, 6).straight(5).to(0, 4).straight(4).to(-62, 4).straight(6).to(0, 7).straight(3).pit(44, 7, 3, 8).straight(7).finish() },
+  { world: 7, name: 'Steilwand', rev: 3, build: () => T(19.2).straight(8).dive(3).to(62, 6).straight(2).to(0, 4).straight(4).to(-55, 4).straight(4).to(0, 6).straight(3).dive(3)
+      .to(66, 6).straight(2.6).to(0, 4).straight(11).kick(10, 8).gap(6.5, -4, -28).straight(4).to(0, 8).straight(7)
+      .dive(3).to(74, 6).straight(1.6).to(0, 4).straight(4).to(-62, 4).straight(6).to(0, 7).straight(3).pit(44, 7, 3, 8).straight(7).finish() },
   { world: 7, name: 'Achterbahn', rev: 2, build: () => T(23.5).straight(8).to(-48, 6).straight(5).to(0, 8).straight(3).loop(4.2).straight(9).to(30, 7).straight(3).to(-30, 7).straight(3).to(0, 7)
       .straight(3).zigzag(40, 2).straight(7).kick(30, 7).gap(10, 0.6, -14).straight(3).to(0, 8).waves(3, 7, 1.6).hops(22, 4.8, 2, 9, false).straight(8)
       .slope(4, 48, 5).straight(3).to(-50, 5).straight(4).to(0, 7).straight(3).pit(52, 7, 5, 10).straight(10).waves(3, 6, 1.6).straight(7).finish() },
-  { world: 7, name: 'Finale', rev: 2, build: () => T(15.5).straight(8).slope(-5, 38, 7).straight(3).pit(48, 7, 4, 9).straight(7).kick(34, 8).gap(11, 0.6, -14).straight(3).to(0, 8).straight(5).seesaw(7).straight(5)
-      .bricks(2, 5).slope(3, 45, 4).straight(3).kick(20, 6).gap(5, -1).straight(7).over(3.2, -1.2).straight(7).straight(3).hops(21, 5.6, 2, 11, false).straight(7)
+  { world: 7, name: 'Finale', rev: 3, build: () => T(15.5).straight(8).slope(-5, 38, 7).straight(3).pit(48, 7, 4, 9).straight(7).kick(34, 8).gap(11, 0.6, -14).straight(3).to(0, 8).straight(5).seesaw(7).straight(5)
+      .bricks(1, 4).straight(6).slope(3, 45, 4).straight(3).kick(20, 6).gap(5, -1).straight(7).over(3.2, -1.2).straight(7).straight(3).hops(21, 5.6, 2, 11, false).straight(7)
       .dive(3).kick(32, 8).gap(20, 0, -18).straight(4).to(0, 8).straight(6).bricks(3, 4).slope(-3, 40, 5).straight(3).stones(4, 3.2, 3, -0.35, false).straight(9).crest(60, 5).straight(7).finish() },
   { world: 8, name: 'Dächer', rev: 1, build: () => T(9).straight(11).over(3.6, -0.8).straight(9).kick(18, 7).gap(7, 0.4).straight(9).over(4.2, -1.6).straight(9).slope(3, 22, 9).straight(14)
       .kick(24, 7).gap(7, -0.2).straight(9).over(3.4, -1).straight(5).over(3.4, -1).straight(8).kick(26, 7).gap(10, -1.4, -12).straight(3).to(0, 8).straight(7).finish() },
-  { world: 8, name: 'Hochhaus', rev: 2, build: () => T(7).straight(9).dive(3).to(66, 7).straight(7).to(0, 5).straight(7).kick(32, 7).over(9, 1.6).straight(14)
+  { world: 8, name: 'Hochhaus', rev: 3, build: () => T(10.6).straight(9).dive(3).to(66, 7).straight(3).to(0, 5).straight(7).kick(32, 7).over(9, 1.6).straight(14)
       .kick(10, 8).gap(9, -7, -36).straight(5).to(0, 9).straight(7).pit(44, 7, 3, 8).straight(9).kick(24, 7).over(8, 0).straight(8).finish() },
   { world: 8, name: 'Unterführung', rev: 2, build: () => T(17).straight(8).to(-52, 6).straight(6).to(0, 7).straight(3).to(42, 7).straight(4).to(-46, 6).straight(5).to(0, 7).dive(3).crest(62, 6).straight(10)
       .to(32, 6).to(-32, 6).to(32, 6).to(-32, 6).to(0, 7).straight(5).hops(22, 4.6, 2, 9, false).straight(9).kick(26, 7).gap(9, 0.4).straight(8).finish() },
@@ -172,7 +172,7 @@ export const LEVELS = [
   { world: 14, name: 'Bretterweg', rev: 1, build: () => T(7).straight(11).over(2.8, -0.4).straight(7).over(3, -0.6).straight(7).slope(2.4, 28, 6).straight(4).over(3.2, -0.8).straight(6).gap(3.2, -0.8).straight(8).kick(20, 7).gap(7, 0).straight(9).finish() },
   { world: 14, name: 'Holzstapel', build: () => T(5).straight(10).waves(8, 2.8, 0.36).straight(3).land(30, s => 3.2 * Math.sin(Math.PI * s) ** 2 + 0.16 * (1 - Math.cos(s * Math.PI * 20))).straight(3).waves(6, 3.6, 0.55).straight(4).land(26, s => 2.6 * Math.sin(Math.PI * s) ** 2 + 0.14 * (1 - Math.cos(s * Math.PI * 18)))
     .straight(4).kick(22, 7).gap(8, 0).straight(9).finish() },
-  { world: 14, name: 'Balkenwerk', rev: 1, build: () => T(6).straight(10).slope(1.8, 40, 3).straight(3.4).slope(1.8, 42, 3).straight(3.4).slope(2, 44, 3).straight(5).bricks(2, 4).straight(6).straight(4).kick(22, 7).way(t => t.gap(5.4, -0.2).straight(6).straight(3).straight(16)).gap(0.7, -3.9, -32).straight(1.5).to(0, 7).straight(4).seesaw(7).straight(6).waves(3, 3.6, 0.5).to(-24, 8).straight(4).to(0, 9).straight(12).bricks(1, 5).straight(6).kick(22, 7).over(7, 0).straight(9).finish() },
+  { world: 14, name: 'Balkenwerk', rev: 2, build: () => T(6).straight(10).slope(1.8, 40, 3).straight(6).slope(1.8, 42, 3).straight(6).slope(2, 44, 3).straight(8).bricks(1, 4).straight(6).straight(4).kick(22, 7).way(t => t.gap(5.4, -0.2).straight(6).straight(3).straight(16)).gap(0.7, -3.9, -32).straight(1.5).to(0, 7).straight(4).seesaw(7).straight(6).waves(3, 3.6, 0.5).to(-24, 8).straight(4).to(0, 9).straight(12).bricks(1, 5).straight(6).kick(22, 7).over(7, 0).straight(9).finish() },
   { world: 14, name: 'Sägewerk', rev: 1, build: () => T(20.5).straight(8).dive(6).kick(34, 9).gap(20, 0, -26).straight(9).to(0, 11).straight(10).dive(4.5).kick(30, 9).gap(20, -1, -22).straight(10).to(0, 11).straight(12).finish() },
   { world: 14, name: 'Abriss', rev: 2, build: () => T(22.5).straight(9).to(-54, 7).straight(6).to(0, 9).straight(3).bricks(2, 5).straight(6).cave(t => t.straight(4).slope(2.2, 32, 5).straight(3).slope(-2.2, 32, 5).straight(3).waves(5, 3.4, 0.5).straight(4), 4.9, 0.5, 3).straight(5)
     .dive(4.5).kick(30, 8).gap(15, 0, -20).straight(5).to(0, 9).straight(7).dive(3).crest(60, 5).straight(10).finish() },
@@ -181,7 +181,7 @@ export const LEVELS = [
   { world: 15, name: 'Felsgrotte', rev: 1, build: () => T(11).straight(9).to(-36, 6).straight(4).to(0, 8).straight(2).cave(t => t.dark(q => q.straight(5).waves(2, 9, 1.8).straight(3).slope(2.4, 20, 9).straight(3).waves(4, 4.6, 0.8).straight(3).slope(-2.4, 30, 6).straight(5)), 5.2, 0.4, 21).straight(5)
     .kick(24, 7).gap(8, 0).straight(9).finish() },
   { world: 15, name: 'Klippensprung', rev: 1, build: () => T(29).straight(11).kick(10, 8).gap(7, -7, -40).straight(6).to(0, 10).straight(9).waves(2, 9, 1.8).straight(3).kick(12, 8).gap(8, -8, -40).straight(6).to(0, 10).straight(8).kick(22, 7).over(8, 0).straight(9).finish() },
-  { world: 15, name: 'Wellenritt', rev: 1, build: () => T(6).straight(9).straight(2).waves(2, 16, 5).straight(3).waves(3, 9, 2).straight(3).straight(3).waves(2, 20, 6.4).straight(4).waves(6, 3.4, 0.5).straight(13).kick(26, 7).gap(9, 0).straight(9).finish() },
+  { world: 15, name: 'Wellenritt', rev: 2, build: () => T(6).straight(9).straight(2).waves(2, 18, 4).straight(3).waves(3, 9, 2).straight(3).straight(3).waves(2, 20, 5.4).straight(4).waves(6, 3.4, 0.5).straight(13).kick(26, 7).gap(9, 0).straight(9).finish() },
   { world: 15, name: 'Weltreise', rev: 2, build: () => T(29.5).straight(10).waves(3, 9, 1.8).straight(4).straight(3).stones(3, 4, 2.6, -0.35, false).straight(10).kick(22, 7).gap(8, -0.5).straight(9).to(-46, 7).straight(5).to(0, 9).straight(4).waves(6, 3.4, 0.5).straight(4).kick(32, 7).gap(8, 1.6).straight(14)
     .slope(3, 40, 5).straight(4).slope(3, 44, 5).straight(6).gap(5, -7, -38).straight(6).to(0, 10).straight(4).cave(t => t.straight(4).waves(3, 7, 1.4).straight(3).slope(2, 30, 5).straight(4), 5.2, 0.4, 9).straight(5).dark(t => t.straight(3).to(30, 6).to(-30, 6).to(30, 6).to(-30, 6).to(0, 7).straight(4))
     .straight(3).pit(48, 8, 4, 10).straight(10).hops(21, 5.6, 2, 11, false).straight(9).over(4, -2).straight(7).gap(4, -2).straight(8).dive(6).kick(36, 9).gap(20, 0.5, -26).straight(9).to(0, 11).straight(6).waves(2, 12, 2.4).straight(6).finish() },

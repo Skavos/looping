@@ -68,6 +68,7 @@ Werkzeuge, alle mit `node tools/<name>`:
 | `record.mjs` | danach Fahrten aufnehmen und `src/times.js` schreiben. Ziele werden nie strenger, außer mit `neu` |
 | `ghosts.mjs ride <Teil> <Teile> 4.5 <Datei>` | Ziele und Gegner der anderen Fahrzeuge: fährt alles ab, danach schreibt `ghosts.mjs write <Dateien>` `src/goals.js` und `public/geister/` |
 | `endless.mjs 20 0 1` | jede Art von Abschnitt in Endlos einzeln |
+| `flow.mjs kinds 10 0 4` | wo ein Fahrer mit menschlicher Reaktion holpert, steht und stürzt, auch für ganze Fahrten (`trips`) und feste Strecken (`tracks`) |
 | `risk.mjs` | Stürze in Endlos bei gleichmäßigem Tempo |
 | `journey.mjs 5 2500 1` | lange Fahrten in Endlos mit Stürzen |
 | `hearts.mjs` | ob die schweren Wege Übung brauchen und schaffbar sind |

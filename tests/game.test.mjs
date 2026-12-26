@@ -16,7 +16,7 @@ import { Trail, lead } from '../src/trail.js';
 import { RATE, pack, unpack, tight, loose } from '../src/store.js';
 import { goalsOf } from '../src/records.js';
 import { GOALS } from '../src/goals.js';
-import { STEEP, HOME } from '../src/steep.js';
+import { STEEP, HOME, setPace } from '../src/steep.js';
 import { ride, steer } from '../tools/bot.mjs';
 import { follow, unpackTape } from '../tools/scout.mjs';
 import { GALLERY, fileOf, smallOf } from '../src/gallery.js';
@@ -287,9 +287,16 @@ test('the endless track climbs and falls and has hard roads for good riders, for
   assert.ok(up / m > 0.045 && Math.abs(down - up) / m < 0.025, `up ${(up / m * 1000).toFixed(0)}, down ${(down / m * 1000).toFixed(0)} m per km`); assert.ok(hearts / m * 1000 > 0.7 && hearts / m * 1000 < 2.5, `${(hearts / m * 1000).toFixed(1)} hearts per km`);
 });
 
+test('nothing rattles, and every wall leaves room to land and to take a new run', () => {
+  const waves = (kind, n) => { setPace(15); const make = KINDS[kind].make(dice(n), 1, 1, 14), t = new Track(90); t.straight(5); const x0 = t.x; lay(t, kind, make, n); const p = t.strips.flat().filter(q => q.x > x0 + 4 && q.x < t.x - 4), tops = p.filter((q, i) => i && i < p.length - 1 && q.y > p[i - 1].y && q.y >= p[i + 1].y).map(q => q.x); return tops.slice(1).map((x, i) => x - tops[i]).filter(d => d > 0.5); };
+  for (const kind of ['huckel', 'wildes', 'geroell']) for (let n = 1; n <= 30; n++) { const d = waves(kind, n).sort((a, b) => a - b); if (d.length > 2) assert.ok(d[d.length >> 1] > 4.2, `${kind} #${n}: the bumps are only ${d[d.length >> 1].toFixed(1)} m apart`); }
+  for (const kind of ['mauer', 'treppauf', 'kehlen']) for (let n = 1; n <= 30; n++) { setPace(15); const t = new Track(90); t.straight(5); lay(t, kind, KINDS[kind].make(dice(n), 1, 1, 14), n); const p = t.strips.flat(); let from = null, steep = false; for (let i = 1; i < p.length; i++) { const up = (p[i].y - p[i - 1].y) / Math.max(0.001, p[i].x - p[i - 1].x) > 0.7; if (up && !steep && from != null) assert.ok(p[i].x - from > 10.5, `${kind} #${n}: only ${(p[i].x - from).toFixed(1)} m between two walls`); if (!up && steep) from = p[i].x; steep = up; } }
+  for (const from of [4, 8, 10, 20]) assert.ok(new Endless(3, from).here, `begins ${from} parts further on`); // for the tools
+});
+
 test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
   let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
-  assert.deepEqual([EDITION, sum], [4, 947403819]);
+  assert.deepEqual([EDITION, sum], [5, 265174536]);
 });
 
 test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {

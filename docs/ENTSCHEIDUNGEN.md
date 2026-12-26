@@ -26,16 +26,19 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Freischalten mit den besten Sternen, egal womit | Sonst wäre die Garage nach dem Umbau wieder zu gewesen. |
 | Ziele einmal strenger gemacht | Der Nutzer schlug den Testfahrer immer. Verdiente Sterne blieben. |
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
+| Sechs feste Strecken entschärft (Steilwand, Hochhaus, Turmbau, Finale, Balkenwerk, Wellenritt) | Dort blieb man an einzelnen Wänden und Klötzen hängen, etwa Hochhaus 16 % der Zeit, jetzt 7 %, Finale 24 und jetzt 3 %. Nur diese Stellen sind anders. Bestzeit und Ziele beginnen neu, Sterne bleiben. Bei Bauklötze und Fischerboot half derselbe Versuch nicht, sie blieben, wie sie waren. Die übrigen flossen schon gut. |
 
 ## Endlos
 
 | Entscheidung | Grund |
 |---|---|
-| Lücken nur alle 260 m, breite alle 700 m | Mit mehr flog man zu oft raus. |
+| Lücken nur alle 300 m, breite alle 1000 m | Mit mehr flog man zu oft raus. Ein Versuch mit Lücken alle 260 m, weit draußen alle 220 m, war nicht schwerer als der jetzige Stand, nur voller. |
 | Gerade Stücke werden zu Mulden und Schwüngen | Vorher war gut die Hälfte flach, und nach jedem Sprung lag ein langes Brett. |
 | Genauso viel hoch wie runter, rund 65 m je Kilometer | Vorher ging es erst 7 hoch und 100 runter, dann 35 und 80. Der Nutzer: Es gehe irgendwie nur bergab. |
 | Kein tiefster Punkt | Mit einem Boden bei null ging es dauernd nur bergauf, um wieder fallen zu können. |
 | Früher schwer: volle Maße ab 1,5 km, am dichtesten ab 3,5 km | Der Nutzer wollte es spannender, vorher 2 und 6 km. |
+| Wellen ab 4,4 m statt ab 2,4 m, Wände mit rundem Fuß und Platz zum Landen | Der Nutzer fragte, ob es zu ruckelig sei. Gemessen mit einem Testfahrer, der so spät reagiert wie ein Mensch (`tools/flow.mjs`, 56 Fahrten je Fassung): Kurze Wellen schüttelten nur, und an Mauern prallte man gegen die nächste Wand und stand. An Mauern lagen die meisten Stürze (24), jetzt kaum noch einer. Stillstand 4,0 auf 2,8 % der Zeit, Holpern 5,5 auf 4,6 je 100 m, Tempo 10,5 auf 11,2 m/s. |
+| `HARD` nach Messung, weit draußen öfter | Von 19 als schwer geführten Formen warf gut die Hälfte einen Geübten nie ab, deshalb wurde es weit draußen kaum schwerer. Jetzt stehen dort nur Formen mit 8 bis 40 Stürzen je 100 Fahrten. Kilometer 1 bis 4 gleich schwer (0,36 Stürze je km), Kilometer 5 bis 8 von 0,43 auf 0,61. Noch mehr davon kostete Abwechslung: 52 statt 55 verschiedene Formen auf 6 km (vorher 62). |
 | Kamera zieht schon beim Steigen auf | Mit dem Super war vorher 10 % der Zeit keine Linie im Bild, jetzt unter 1 %. |
 | Schwerer Weg über dem leichten, mit Herz am Ende | Können soll sich lohnen. Unter 3 m Abstand stößt man unten mit dem Kopf an, ohne Auffahrt trifft der Helm die Kante. |
 | Anlauf nie über einen Buckel | Wer in der Luft ist, wird nicht schneller. Mit Buckeln blieben Testfahrten stecken. |
