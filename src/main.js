@@ -115,7 +115,7 @@ const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: 
 const ghostly = () => !!bikeById(store.bike).ghost;
 const rematch = (t = store.trip) => endlessDef(t.seed, 0, t.ghost, t.pace); // the same track from its beginning
 const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top) => { const track = new Endless(seed, 0, x, ghost, pace); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
-const goOn = wait => { const { seed, x, ghost = false, pace = 15, ...ride } = wait, def = endlessDef(seed, x, ghost, pace); if (ride.ed !== EDITION) ride.run = ''; for (const h of def.track.hearts) if (h.x <= ride.took) h.got = true; return { ...def, ride }; }; // the ride that waits
+const goOn = wait => { const { seed, x, ghost = false, pace = 15, ...ride } = wait, def = endlessDef(seed, x, ghost, pace); if (ride.ed !== EDITION) { ride.run = ''; ride.worlds = 1; } for (const h of def.track.hearts) if (h.x <= ride.took) h.got = true; return { ...def, ride }; }; // the ride that waits
 const mapDef = (m, from) => ({ track: buildOwn(m.pieces, m.world), world: m.world, id: 'map-' + m.id, name: m.name, par: [m.par, Math.round(m.par * 12.5) / 10], map: m, from });
 const pale = id => ({ bike: id, design: 'gegner' }); // whoever rides ahead is made of plain paper, so that nobody takes it for himself
 const rivalOn = t => { const g = store.trip; return g && g.ed === EDITION && g.seed === t.seed && !!g.ghost === t.ghost && g.pace === t.pace ? { run: unpack(g.run), spec: bikeById(g.bike), look: pale(g.bike), far: g.far, k: 1 } : null; };
@@ -133,7 +133,7 @@ function restart(snap = true) {
   const mine = bestOf(spec.id, d.id); if (!d.track.endless && !d.map) d.par = goalsOf(spec.id, d.id);
   Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, halt: false, scene: null, best: mine?.t, prev: null });
   race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); race.at = d.track.here; meet(ghostFor(d)); if (!race.ghost && !d.track.endless) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
-  if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Jede neue Welt bringt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
+  if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Etwa alle 350 m kommt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
   say('time', '0,00'); $('aim').textContent = [d.par && (mine?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
@@ -178,7 +178,7 @@ function happen(e) {
   else if (e.type === 'knock') snd.play.knock();
   else if (e.type === 'flip') { pop(race.sim.flips > 1 ? `Salto ${race.sim.flips}` : 'Salto'); snd.play.flip(race.sim.flips); }
   else if (e.type === 'crash') { snd.play.crash(); buzz(60); snd.stopEngine(); race.free = false; tally(); if (race.def.track.endless) { further(); race.lives--; if (race.lives) race.trail.fall(); else race.trail.keep(); lives(); keepFar(); if (race.lives) pop(race.lives > 1 ? `Noch ${race.lives} Leben` : 'Letztes Leben'); else snapshot(); } }
-  else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; race.worlds++; if (!race.spec.ghost) race.lives = Math.max(race.lives, Math.min(3, race.lives + 1)); lives(); keepFar(); }
+  else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.world !== race.def.world) race.worlds++; if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; keepFar(); }
   else if (e.type === 'heart') { const more = race.lives < MOST; if (more) race.lives++; race.took = race.sim.far + 2; lives(); keepFar(); pop(more ? 'Extraleben' : `Schon ${MOST} Leben`); snd.play.star(2); buzz(20); }
   else if (e.type === 'find') { discover(e.id, FINDS.find(f => f.id === e.id).name); snd.play.star(2); buzz(20); }
   else if (e.type === 'peg') { snd.play.knock(); if (e.force > 1) buzz(8); }
@@ -188,7 +188,8 @@ function happen(e) {
 const MOST = 5; // lives, with the hearts from the hard roads
 function stretch(q) { // the way behind grows stretch by stretch
   const t = race.def.track, w = race.trail; w.add(q, race.sim.time); if (race.at === t.here) return;
-  race.at = t.here; w.keep(); if (race.rival && store.ghost !== 'aus') { race.lead = lead(race.rival.run, q[0], w.time(race.sim.time)); lives(); }
+  const part = t.here.stage > race.at.stage; race.at = t.here; w.keep(); if (race.rival && store.ghost !== 'aus') { race.lead = lead(race.rival.run, q[0], w.time(race.sim.time)); lives(); }
+  if (!part) return; if (!race.spec.ghost && race.lives < 3) { race.lives++; lives(); if (!t.here.gate) { pop('Ein Leben zurück'); snd.play.star(1); } } if (!t.here.gate) keepFar(); // every part brings one back. In front of a new painting its name is told instead, and it is saved there
 }
 function discover(id, name) { pop(store.found[id] ? name : `Entdeckt: ${name}`); store.found[id] = (store.found[id] || 0) + 1; save(); }
 function further() {

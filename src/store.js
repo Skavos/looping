@@ -4,7 +4,7 @@ import { LOOKS } from './toys.js';
 import { LEVELS, WORLDS, PIECES, DRAWN } from './levels.js';
 import { FINDS, RIFT } from './rare.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0 }, total: { m: 0, s: 0, flips: 0 } });
+const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
 // keeps what is usable and drops damaged parts, so that one bad entry never stops the game
 export const goodMap = m => !!m?.id && !!m.name && m.world >= 0 && m.world < WORLDS.length && Array.isArray(m.pieces) && m.pieces.length <= 80 && m.pieces.every(p => Array.isArray(p) && PIECES.some(q => q[0] === p[0]) && [0, 1, 2].includes(p[1]) && (p[0] !== 'z' || DRAWN.test(p[2]))) && m.par > 0;
 export const goodDesign = (q, bike) => !!LOOKS[bike]?.some(d => d.id === q);
@@ -26,6 +26,7 @@ function tidy(d) {
   if (!d?.fars && (q.far > 0 || d?.ride)) { // saved by a version that did not yet tell the vehicles apart: the endless records belong to the one that was ridden last
     const last = q.trip?.bike || q.bike; if (q.far > 0) q.fars[last] = q.far; if (WAIT(d?.ride)) q.waits[q.bike] = { ...d.ride, run: typeof d.ride.run === 'string' && RUN.test(d.ride.run) ? d.ride.run : '' };
   }
+  if (d?.top?.worlds > 0 && d.top.many === undefined) q.top = { ...q.top, worlds: 0, many: q.top.worlds }; // the most worlds of a ride, from when each was only 350 m long: kept, but nobody could reach it any more, so the record begins anew
   for (const k of ['top', 'total']) q[k] = Object.fromEntries(Object.keys(f[k]).map(n => [n, q[k][n] >= 0 && q[k][n] < 1e9 ? q[k][n] : 0])); // records of the endless rides, and everything ever ridden
   for (const [k, all] of [['tilt', ['sanft', 'normal', 'stark']], ['control', ['neigen', 'knoepfe']], ['ghost', ['beste', 'sterne', 'aus']], ['music', ['klassik', 'modern', 'aus']]]) if (!all.includes(q[k])) q[k] = f[k];
   return q;

@@ -209,14 +209,25 @@ test('the endless track never ends, never breaks off and never looks the same fo
         const y = c.strips.flatMap(s => s.map(p => p.y)); assert.ok(Math.max(...y) - Math.min(...y) < 70 && Math.abs(y[0]) < 2000 && y.every(Number.isFinite), `height ${Math.min(...y)} ${Math.max(...y)}`);
       }
     }
-    assert.ok(kinds.size > Object.keys(KINDS).length * 0.7, `${kinds.size} kinds`); assert.ok(worlds.size > 9, `${worlds.size} worlds`);
+    assert.ok(kinds.size > Object.keys(KINDS).length * 0.65, `${kinds.size} kinds`); assert.ok(worlds.size > 1 && worlds.size < 5, `${worlds.size} worlds`);
   }
   const a = new Endless(5), b = new Endless(5), c = new Endless(6); assert.deepEqual(a.strips, b.strips); assert.notDeepEqual(a.strips, c.strips);
 });
 
+test('a painting stays for minutes, longer the faster the vehicle, and only a frame leads out of it', () => {
+  for (const pace of [15, 24.2]) for (const seed of [1, 2, 3, 4]) {
+    const t = new Endless(seed, 0, 0, false, pace), all = []; for (let x = 0; x < 12000; x += 40) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) if (!all.includes(c)) all.push(c); }
+    let from = 0, torn = 0; for (let i = 1; i < all.length; i++) {
+      const a = all[i - 1], b = all[i]; assert.equal(!!b.gate, a.world !== b.world || (a.mode === 'riss') !== (b.mode === 'riss'), 'a frame wherever something else begins, and nowhere else'); assert.ok(b.stage === a.stage || b.stage === a.stage + 1); if (!b.gate) assert.equal(b.g, a.g, 'things weigh the same until the next frame');
+      if (b.mode === 'riss' && b.gate) { torn++; assert.equal(b.world, a.world, 'the painting one knows is torn'); } if (a.world !== b.world) { const long = b.x0 - from, k = pace / 15; assert.ok(long > 1800 * k && long < 2800 * k + 1400, `${long.toFixed(0)} m`); assert.equal(b.room.x, b.x0); from = b.x0; }
+    }
+    assert.ok(torn > 0 && torn < 5, `${torn} times the torn world`); const n = all.at(-1).stage, part = all.at(-1).x0 / n; assert.ok(part > 300 && part < 410, `a part is ${part.toFixed(0)} m, so often a life comes back`);
+  }
+});
+
 test('a rider gets far on the endless track, also after falls, and through the gates into other gravity', () => {
-  const t = new Endless(12); let x = 0, falls = 0, tries = 0, gates = 0, bodies = 0, spot = null;
-  while (x < 1500 && falls < 60) {
+  const t = new Endless(12), hall = t.hall; t.room.long = 0; t.hall = () => { hall.call(t); t.room.long = 0; }; let x = 0, falls = 0, tries = 0, gates = 0, bodies = 0, spot = null;
+  while (x < 1500 && falls < 60) { // every part in another painting here, or there would hardly be a gate on the way
     const s = settled(t, 'flitzer'), limit = [13, 10, 16, 8, 30][tries % 5]; let c, i = 0; s.state = 'run';
     while (s.state === 'run' && x < 1500 && i < 40000) { if (i++ % 3 === 0) c = steer(s, t, limit); s.step(c); x = s.bike.getPosition().x; for (const e of s.events) if (e.type === 'gate') { gates++; assert.equal(-s.world.getGravity().y, t.chunks.find(q => q.gate?.x === e.x).g); } bodies = Math.max(bodies, s.world.getBodyCount()); }
     if (x < 1500) { falls++; tries = t.here === spot ? tries + 1 : 0; spot = t.here; t.again(); assert.ok(t.start.x <= t.here.x1 && t.start.x >= t.here.x0, 'begins again where the last stretch began'); x = 0; }
@@ -278,7 +289,7 @@ test('the endless track climbs and falls and has hard roads for good riders, for
 
 test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
   let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
-  assert.deepEqual([EDITION, sum], [3, 121455397]);
+  assert.deepEqual([EDITION, sum], [4, 947403819]);
 });
 
 test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {

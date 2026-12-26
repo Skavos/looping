@@ -30,7 +30,7 @@ export class View {
     this.track = track; this.world = world; this.bits = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q)); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
-    this.hang = { x: track.start.x, y: track.start.y + 2, long: track.endless ? 480 : Math.max(60, track.end.x - track.start.x) }; if (world === WALL) { this.kit = null; return; }
+    this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.endless) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
     this.kit = studio.get(world); if (track.endless) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
@@ -38,8 +38,8 @@ export class View {
   }
   ghost(look) { const c = this.aside ||= document.createElement('canvas').getContext('2d'); drawBike(c, restPose(look.bike), { ...look, res: this.res, edge: INK }); } // the one to race against, ready as well
   prepare(...worlds) { studio.prepare(...worlds); for (const w of worlds) if (w != null) studio.small(w); } // these will be needed soon
-  enter(world, x) { // the endless track: the next painting fades in
-    this.old = { kit: this.kit, world: this.world, hang: this.hang, k: 1 }; this.world = world; this.kit = studio.get(world); this.hang = { x, y: this.cam.y, long: 480 }; this.prepare(this.track.ahead(x));
+  enter(world, x) { // the endless track: the next painting fades in. In front of the torn world it stays the same
+    if (world !== this.world) { this.old = { kit: this.kit, world: this.world, hang: this.hang, k: 1 }; this.world = world; this.kit = studio.get(world); this.hang = { ...this.track.here.room, y: this.cam.y }; } this.prepare(this.track.ahead(x));
   }
   keepUp() { // small jobs, never much in one picture
     const t = this.track, { x, y, h } = this.cam, w = h * this.w / this.h / 2, q = h / 2, gate = t.gates?.find(g => g.x > x - 3 && g.x < x + 90), dot = img => this.c.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); // browsers prepare a picture only when it is first shown: show one dot of it now, under everything else

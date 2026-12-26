@@ -41,6 +41,10 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Anlauf nie über einen Buckel | Wer in der Luft ist, wird nicht schneller. Mit Buckeln blieben Testfahrten stecken. |
 | Bergauf höchstens 52 Grad | damit man auch aus dem Stand wieder herauskommt |
 | Letzter Versuch und beste Fahrt als Gegner | Man sieht sofort, ob man besser wird. Stürze zählen nicht als Zeit, die Uhr springt mit zurück. |
+| Ein Gemälde bleibt rund drei Minuten (2,3 km), vorher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
+| Leben kommen weiter etwa alle 350 m zurück, nicht erst am Rahmen | Sonst wäre Endlos nebenbei viel schwerer geworden. Schwierigkeit, Höhenmeter und Herzen hängen aus demselben Grund an den Teilen, nicht am Gemälde. |
+| Der Riss am Ende eines Gemäldes statt als eigene Welt | So wechselt die Musik nur einmal. Zum ersten Mal kommt er weiter nach etwa 4,5 km. |
+| Rekord „Meiste Welten“ beginnt neu | Mit langen Gemälden wäre der alte nicht mehr zu schlagen. Er liegt weiter im Spielstand (`top.many`). |
 | Jedes Gemälde hat eigene Formen | Sonst sehen die Welten nur verschieden aus und fahren sich gleich. |
 | Entdeckungen ohne Hinweis, was fehlt | Neugier statt Liste zum Abarbeiten. |
 

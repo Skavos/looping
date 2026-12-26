@@ -106,22 +106,23 @@ export const KINDS = {
 Object.assign(KINDS, STEEP, SKILL);
 for (const k of ['sprung', 'inseln', 'loecher', 'doppel', 'anlauf', 'bruch', 'weitsprung', 'schanze', 'wellenloch', 'steine', 'stufen', 'wand', 'anstieg', 'kehre', 'looping', 'gabel', 'eis', 'senke', 'schlucht']) KINDS[k].fast = 1;
 const ALL = Object.keys(KINDS).filter(k => !HEARTS.includes(k)), BIG = [...ALL.filter(k => KINDS[k].big), 'achterbahn', 'kaskade', 'achterbahn', 'klippe', 'riesentreppe', 'skisprung', 'megarampe', 'gipfel', 'zelt', 'brecher'], SMALL = ALL.filter(k => !KINDS[k].big), RARE = ['looping'], FIRST = ['klippe', 'zelt', 'brecher', 'riesentreppe', 'tiere', 'haufen', 'daecher', 'obst', 'seile', 'megarampe', 'achterbahn', 'woge', 'schalen', 'kuppel', 'kaskade', 'wildes', 'sprung', 'senke', 'kuppe', 'abgrund', 'gabel', 'treppe', 'huckel', 'abfahrt', 'zacken', 'dunkel', 'steilhang', 'loecher', 'doppel'];
-export const EDITION = 3; // raise it whenever the same number lays another track than before: the ghosts of the old one then stay away
+export const EDITION = 4; // raise it whenever the same number lays another track than before: the ghosts of the old one then stay away
 const BASE = 24; // where it begins. There is no lowest place: the track may lead down for ever
 const HOLES = ['kaskade', 'senke', 'schlucht', 'abgrund', 'steine', 'anlauf', 'loecher', 'doppel', 'bruch', 'sprung', 'inseln', 'wellenloch', 'stufen', 'weitsprung'], OPEN = [450, 190], SELDOM = [0.2, 0.45]; // so many metres at most without a hole in the ground, and how often one comes up by chance: seldom, the ground is there to be ridden. A ghost ([1]) can only fall, it meets them more often
 const OFTEN = { looping: 0.15, klippe: 1.2, skisprung: 1, wasserfall: 1.4, riesentreppe: 1.6, stollen: 1.6, grube: 1.4, gipfel: 1.6, zelt: 1.4, brecher: 1.6, puls: 1.2, megarampe: 1.6, seile: 1.6, obst: 1.2, haufen: 1.2, daecher: 1.6, krater: 1.2, tiere: 1.6, formen: 1.4, kaskade: 2, achterbahn: 2.2, woge: 1.6, schalen: 1.8, kuppel: 1.8, flossen: 1.4, sturz: 2.6, kehre: 2, prellwand: 1.8, wippe: 1.6, kloetze: 1.4, senke: 1.8, kuppe: 1.6, steine: 1.2, huckel: 1.6, huegel: 1.6, wildes: 1.6, berg: 2, abgrund: 2.2, dunkel: 2.2, hoehle: 2.6, gabel: 3, sprung: 1.4, zacken: 1.4, rhythmus: 2.2, treppauf: 1.6, aufstieg: 1.6, mauer: 1.4, welle: 1.6 }, HARD = ['sturz', 'kehre', 'weitsprung', 'wellenloch', 'hoehle', 'schanze', 'inseln', 'wildes', 'zacken', 'abgrund', 'steilhang', 'schlucht', 'steine', 'mauer', 'treppauf', 'gipfel', 'puls', 'brecher', 'kaskade'], LISTS = ['strips', 'loops', 'blocks', 'seesaws', 'darks', 'roofs', 'ways', 'stars', 'tips', 'pegs', 'finds', 'lines', 'hearts'];
 const FLOW = ['huckel', 'huegel', 'wildes', 'zacken', 'mulde', 'abfahrt', 'woge', 'schalen', 'achterbahn', 'kaskade', 'steilhang', 'berg', 'kuppel', 'treppe', 'wand', 'anstieg', 'wendel', 'flossen', 'senke', 'kuppe', 'seile', 'krater', 'haufen', 'obst', 'zelt', 'gipfel', 'riesentreppe', 'daecher', 'brecher', 'puls', 'formen', 'wasserfall', 'rhythmus', 'rhythmus', 'welle', 'aufstieg']; // what follows right behind another shape
 const BOLD = [...Object.keys(STEEP), 'achterbahn', 'schalen', 'kuppel', 'woge', 'kaskade', 'flossen', 'senke', 'kehre', 'gabel', 'steilhang', 'kuppe', 'sturz', 'berg', 'mulde', 'zacken']; // shapes that make a line worth looking at: one of the two themes is always such a one
 const TREAT = [...Object.keys(STEEP), 'gabel', 'kehre', 'sturz', 'prellwand', 'hoehle', 'dunkel', 'dunkel', 'steilhang', 'wendel', 'wippe', 'wippe', 'kloetze', 'kloetze', 'kuppe', 'gabel', 'hoehle', 'kehre', 'sturz']; // what would otherwise hardly ever come: now and then it takes the place of a surprise
-const ODD = ['hoehle', 'dunkel', 'gabel', 'kehre', 'sturz', 'prellwand', 'wippe', 'kloetze', 'grube', 'stollen', 'krater', 'steilhang']; // caves, darkness, two ways, falls, things that give way: every third world or so has one
-// How hard the parts of one world are, one after the other: an easy one to find the rhythm, a hard one, a breath, and the hardest at the end
+const ODD = ['hoehle', 'dunkel', 'gabel', 'kehre', 'sturz', 'prellwand', 'wippe', 'kloetze', 'grube', 'stollen', 'krater', 'steilhang']; // caves, darkness, two ways, falls, things that give way: every third part or so has one
+// How hard the stretches of one part are, one after the other: an easy one to find the rhythm, a hard one, a breath, and the hardest at the end
 const WAVE = [0.55, 1.1, 0.6, 1.25, 0.8, 1.2];
+const LASTS = [1800, 2800], TORN_FROM = 9; // so many metres before one painting gives way to the next, for the first vehicle: longer than its piece of music. Beyond so many parts it ends in the torn world
 const CALM = ['weite', 'huegel', 'berg', 'woge', 'kuppel', 'abfahrt'], TORN = ['splitter', 'knick'];
 const pen = (x, y) => { const t = new Track(y); t.finds = []; t.strips = []; t.lines = []; t.cur = null; t.x = x; t.y = y; return t; };
 export const lay = (t, kind, make, seed) => { t.dice = dice(seed); t.calm = KINDS[kind].still; t.straight = len => roll(t, len); make(t); delete t.straight; return t; }; // the same number lays the same ground
 
 export class Endless {
-  constructor(seed = Math.floor(Math.random() * 2 ** 31), from = 0, x = 0, ghost = false, pace = 15) { // a new number every time; from: begin as far on as this many worlds, x: go on here, ghost: for one that can only fall, pace: how fast the vehicle is, the landings are as long as it needs
+  constructor(seed = Math.floor(Math.random() * 2 ** 31), from = 0, x = 0, ghost = false, pace = 15) { // a new number every time; from: begin as far on as this many parts, x: go on here, ghost: for one that can only fall, pace: how fast the vehicle is, the landings are as long as it needs
     this.endless = true; this.seed = seed; this.ghost = ghost; this.pace = pace; this.D = dice(seed); this.start = { x: 3, y: BASE }; this.end = { x: Infinity, y: 0 }; this.version = 0;
     this.chunks = []; this.recent = []; this.used = {}; this.order = []; this.plan = []; this.stage = from - 1; this.x = this.hole = this.nth = 0; this.y = this.base = BASE; this.made = ['start'];
     this.enter(); this.gravity = this.g; this.first = this.world;
@@ -134,20 +135,24 @@ export class Endless {
     while (this.x <= x) { this.grow(this.x + 1); if (this.chunks.length > 3) this.chunks.shift(); }
     this.here = this.chunks.find(c => x < c.x1); this.grow(x + 150); this.fresh(); this.again(); this.first = this.here.world;
   }
-  enter() { // a new world with its own mix: two themes that come back, surprises between them, something big at the end
+  hall() { // the next painting, never one that was there lately. A fast vehicle stays for as many minutes as a slow one
     const D = this.D; if (this.order.length < 2) { const more = WORLDS.map((_, i) => i).filter(i => i !== this.world && !this.order.includes(i)); for (let i = more.length - 1; i > 0; i--) { const k = D.int(0, i); [more[i], more[k]] = [more[k], more[i]]; } this.order.unshift(...more); }
-    this.world = this.order.pop(); this.stage++; this.nth = 0; this.since = this.x; this.base += D.of(-7, 7); const s = this.stage; // now and then a calm world, and far outside a torn one where things weigh less
-    this.mode = s >= 12 && s % 4 === 0 || s >= 40 && s % 2 === 0 ? 'riss' : s % 5 === 3 ? 'ruhe' : ''; this.g = this.mode === 'riss' ? Math.min(7.4, gravityOf(this.world)) : gravityOf(this.world);
+    this.world = this.order.pop(); this.room = { x: this.x, long: D.of(...LASTS) * this.pace / 15 };
+  }
+  enter() { // a new part, about 350 m with a mix of its own: two themes that come back, surprises between them, something big at the end. A painting has several of them
+    const D = this.D, s = ++this.stage, over = !this.room || this.x > this.room.x + this.room.long, torn = over && s >= TORN_FROM && this.mode !== 'riss', stays = this.room && !over; if (over && !torn) this.hall();
+    this.nth = 0; this.since = this.x; this.base += D.of(-7, 7); this.mode = torn ? 'riss' : s % 5 === 3 ? 'ruhe' : ''; // now and then a calm part, and far outside a torn one where things weigh less
+    this.g = this.mode === 'riss' ? Math.min(7.4, gravityOf(this.world)) : gravityOf(this.world);
     if (this.mode) { const [a, b, c] = this.mode === 'riss' ? [D.pick(TORN), D.pick(TORN), null] : [D.pick(['weite', 'bergland']), D.pick(CALM), D.pick(CALM)]; this.plan = [a, c, b, this.mode === 'riss' ? a : null]; return; }
-    const far = D.yes(this.late * 0.8), pool = (this.stage ? SMALL : FIRST).filter(k => !RARE.includes(k) && this.fits(k)), bold = BOLD.filter(k => this.fits(k)), own = HOME[this.world], a = this.D.pick(own), o = own.find(k => k !== a), b = this.world === 2 && D.yes(0.6) ? 'eis' : far ? this.rarer(HARD.filter(k => this.fits(k))) : this.rarer(D.pick([bold, pool.filter(k => k !== a), TREAT.filter(k => this.fits(k))])), any = null; // what belongs to the painting: both of its shapes, one of them first
-    const c = D.yes(s % 2 ? 0.7 : 0.95) ? 'heart' : far || D.yes(0.5) ? any : o; // most worlds have a hard road with one more life at its end; far outside more and more of the rest comes from the hard ones
+    const far = D.yes(this.late * 0.8), pool = (this.stage ? SMALL : FIRST).filter(k => !RARE.includes(k) && this.fits(k)), bold = BOLD.filter(k => this.fits(k)), own = HOME[stays && D.yes(0.6) ? D.int(0, HOME.length - 1) : this.world], a = this.D.pick(own), o = own.find(k => k !== a), b = this.world === 2 && D.yes(0.6) ? 'eis' : far ? this.rarer(HARD.filter(k => this.fits(k))) : this.rarer(D.pick([bold, pool.filter(k => k !== a), TREAT.filter(k => this.fits(k))])), any = null; // what belongs to the painting: both of its shapes, one of them first; later on also what belongs to others, or it would be the same again and again
+    const c = D.yes(s % 2 ? 0.7 : 0.95) ? 'heart' : far || D.yes(0.5) ? any : o; // most parts have a hard road with one more life at its end; far outside more and more of the rest comes from the hard ones
     const r = D.next(), e = r < 0.45 ? a : r < 0.6 ? any : this.rarer(ODD.filter(k => this.fits(k))); // often a surprise in its place
     this.plan = this.stage ? D.pick([[c, e, 'up', 'big'], ['up', c, e, 'big'], [c, 'up', 'big', e], [e, c, 'up', 'big'], ['up', 'big', c, b], [b, 'up', c, 'big'], ['up', 'peak', 'big', c], [c, 'up', 'peak', 'big'], [e, 'up', c, 'big']]) : D.pick([[a, 'up', 'big', c], [a, c, 'up', 'big'], [b, 'up', 'big', c]]); // lively from the first metres on, and first up, then deep down
   }
   grow(x) {
     while (this.x < x) {
-      const t = pen(this.x, this.y); let gate = null; if (this.plan.length > 1 && this.x - this.since > 185) this.plan = this.plan.slice(-1); // the scenery reaches 480 m
-      if (!this.plan.length) { this.enter(); gate = { x: t.x + 2, y: t.y, world: this.world, mode: this.mode }; t.straight(4); }
+      const t = pen(this.x, this.y); let gate = null; if (this.plan.length > 1 && this.x - this.since > 185) this.plan = this.plan.slice(-1);
+      if (!this.plan.length) { const { world, mode } = this; this.enter(); if (this.world !== world || (this.mode === 'riss') !== (mode === 'riss')) { gate = { x: t.x + 2, y: t.y, world: this.world, mode: this.mode }; t.straight(4); } } // a frame only where something else begins
       if (this.base - t.y > 22 && !this.mode && this.plan.length && this.x - this.since < 185 && !['up', 'peak'].includes(this.plan[0]) && !CLIMBS.includes(this.recent[this.recent.length - 1])) this.plan.unshift('up'); // too deep down: up again first
       const next = this.plan.shift(), up = next === 'up' || next === 'peak', due = t.x + 14 - this.holed(t) > OPEN[+this.ghost] * (1 - this.late * 0.35); if (due && next === 'heart') this.plan.unshift(next); this.part(t, due ? this.rarer(next === 'big' ? ['weitsprung', 'schanze', 'kaskade', 'schlucht', 'abgrund', 'inseln'] : HOLES.filter(k => !this.recent.includes(k))) : next === 'peak' ? 'up' : next || this.mode || !this.stage || !this.D.yes(0.55) ? next : this.rarer(TREAT.filter(k => this.fits(k))), false, next === 'peak' ? 15 : 0); if (!up) this.more(t); this.hang(t); t.straight(1); this.holed(t); // often one thing runs straight into the next
       this.close(t, gate ? 4 : 2.5, gate); this.nth++;
@@ -189,7 +194,7 @@ export class Endless {
     let r = this.D.next() * w.reduce((a, b) => a + b, 0); return pool[w.findIndex(q => (r -= q) < 0)] || pool[0];
   }
   close(t, at, gate = null) { // what was just built becomes one stretch
-    const c = { x0: this.x, x1: t.x, gate, g: this.g, world: this.world, mode: this.mode, kind: this.made.join('+') }; this.made = []; for (const k of LISTS) c[k] = t[k];
+    const c = { x0: this.x, x1: t.x, gate, g: this.g, world: this.world, room: this.room, stage: this.stage, mode: this.mode, kind: this.made.join('+') }; this.made = []; for (const k of LISTS) c[k] = t[k];
     const p = c.strips[0].reduce((a, q) => Math.abs(q.x - this.x - at) < Math.abs(a.x - this.x - at) ? q : a); c.start = { x: p.x, y: p.y };
     c.before = { x: c.x0 - 0.2, y: this.y }; c.after = { x: t.x + 0.2, y: t.y }; this.x = t.x; this.y = t.y;
     c.low = Math.min(...c.strips.map(s => s.reduce((m, q) => Math.min(m, q.y), Infinity))); this.chunks.push(c); this.fresh();

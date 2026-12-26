@@ -1,4 +1,4 @@
-// Rides the endless track from start to far away, beginning again at the last stretch after every fall: node tools/journey.mjs <seeds> <metres> <part> <worlds already behind> [bike]
+// Rides the endless track from start to far away, beginning again at the last stretch after every fall: node tools/journey.mjs <seeds> <metres> <part> <parts already behind> [bike]
 import { Endless } from '../src/endless.js';
 import { Sim } from '../src/sim.js';
 import { BIKES } from '../src/bikes.js';
