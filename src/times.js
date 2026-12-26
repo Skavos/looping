@@ -95,4 +95,9 @@ export const TIMES = {
   tafel3: [12.7, 18.0],
   tafel4: [16.4, 23.0],
   tafel5: [25.3, 35.0],
+  regenbogen1: [17.8, 25.0],
+  regenbogen2: [16.4, 23.0],
+  regenbogen3: [14.0, 19.8],
+  regenbogen4: [11.2, 16.1],
+  regenbogen5: [20.8, 29.0],
 };

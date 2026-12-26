@@ -23,6 +23,7 @@ export const GALLERY = [
   pic('block', '#c2b197', [0.36, 0.55], [0.64, 0.5], 0.7, met(336318, 'Vincent van Gogh', 'Straße in Saintes-Maries', '1888')),
   pic('flipper', '#77807c', [0.5, 0.75], [0.5, 0.3], 1, saam('saam_1986.92.103', 'Stuart Walker', 'Komposition Nr. 61', '1939')),
   pic('tafel', '#5d594e', [0.27, 0.5], [0.73, 0.5], 0.5, met(44919, 'Itō Jakuchū', 'Flussfahrt', 'um 1767'), true),
+  pic('regenbogen', '#635441', [0.36, 0.45], [0.66, 0.5], 0.66, met(10480, 'Frederic Edwin Church', 'Die Ägäis', 'um 1877')),
 ];
 export const CREAM = '#fdf6e4'; // the pale edge around everything that moves
 export const fileOf = world => `art/${GALLERY[world].id}.webp`, smallOf = world => `art/klein/${GALLERY[world].id}.webp`;

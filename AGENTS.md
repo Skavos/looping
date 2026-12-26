@@ -63,7 +63,7 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 
 ## Strecken und Editor
 - **Die Strecke ist eine Linie**, nie eine gefüllte Fläche. Sonst passen die Geist-Fahrzeuge nicht, die nur mit den Rädern aufliegen.
-- **Gezeichnete Welten** (`drawn.js`, wie die Community-Strecken des Vorbilds): Kehren, Rückwärtsrollen, Türme, Stürze durch Kreise ohne richtigen Weg, knappe Lücken, Spitzen. Sie dürfen richtig schwer sein.
+- **Gezeichnete Welten** (`drawn.js`, wie die Community-Strecken des Vorbilds): Kehren, Rückwärtsrollen, Türme, Stürze durch Kreise ohne richtigen Weg, knappe Lücken, Spitzen. Sie dürfen richtig schwer sein. Am schwersten ist **Regenbogen** (`bow.js`, auf Wunsch): fünf kurze Strecken, die Leiste in sechs Farben (`bow` in `track.js`).
 - **Editor:** Die Strecke zeichnet man mit dem Finger (Teil `z`, `drawn` in `levels.js`), geglättet, immer nach rechts. Loopings und alles Besondere bleiben fertige Teile.
 
 ## Endlos (`endless.js`, `steep.js`, `skill.js`, `trail.js`, `rare.js`)

@@ -102,7 +102,7 @@ function after(run, ease) {
 
 export function scout(track, spec, { secs = 20, seed = 1, tape = null, guides = [], enough = 0, onFail } = {}) {
   const R = rng(seed), P = wayOf(track), goal = P.length - 1, until = Date.now() + secs * 1000, rows = P.map(() => new Map()), sim = begin(track, spec); sim.crash = () => { sim.dead = true; };
-  let claimed = 0, kept = 0, done = null, far = 0, tries = 0, root = { k: 0, q: shot(sim), up: null, m: null, t: 0 };
+  let first = 0, claimed = 0, kept = 0, done = null, far = 0, tries = 0, root = { k: 0, q: shot(sim), up: null, m: null, t: 0 };
   const note = n => { // keeps the fastest way to every state worth telling apart
     const b = n.q.b, sp = Math.hypot(b[3], b[4]), id = `${Math.round(sp / 3)}|${b[3] < 0 ? 1 : 0}|${Math.round(wrap(b[2]) / 0.6)}|${Math.round(b[5] / 3)}`, row = rows[n.k], old = row.get(id); n.score = n.t - sp * 0.05;
     if (!old || n.t < old.t - 1e-6) { row.set(id, n); if (n.k > far) far = n.k; return true; } return false;
@@ -125,12 +125,12 @@ export function scout(track, spec, { secs = 20, seed = 1, tape = null, guides = 
       const kind = R(), r = R(), flat = sim.bike.getAngle(), a = P[n.k], z = P[Math.min(goal, n.k + 5)], fore = Math.cos(flat) * (z.x - a.x) + Math.sin(flat) * (z.y - a.y) < -0.3 ? 0.15 : 0.72, m = { n: 12 + Math.floor(R() * R() * 72), g: r < fore ? 1 : 0, b: r > (fore < 0.5 ? 0.6 : 0.86) ? 1 : 0, ...(kind < 0.45 ? { k: 'land', v: 0 } : kind < 0.75 ? { k: 'lean', v: [-1, -0.6, 0, 0, 0.6, 1][Math.floor(R() * 6)] } : { k: 'turn', v: +wrap(flat + (R() - 0.5) * 3).toFixed(2) }) };
       let k = n.k, miss = 0; tries++;
       play(sim, track, m); if (sim.state === 'run') fresh(sim); if (sim.dead || sim.state === 'crashed') break; const p = sim.bike.getPosition();
-      if (sim.state === 'done') { const e = { k: goal, t: sim.time, up: n, m, done: true }; if (!done || e.t < done.t) { claimed++; const l = list(e), real = follow(track, spec, l); if (!real.ok) onFail?.(e); if (real.ok) { kept++; e.t = real.time; if (!done || e.t < done.t) { done = e; seedWith(l); } } else if (R() < 0.5) seedWith(l); } break; } // only what also works without a stop counts
+      if (sim.state === 'done') { const e = { k: goal, t: sim.time, up: n, m, done: true }; first ||= tries; if (!done || e.t < done.t) { claimed++; const l = list(e), real = follow(track, spec, l); if (!real.ok) onFail?.(e); if (real.ok) { kept++; e.t = real.time; if (!done || e.t < done.t) { done = e; seedWith(l); } } else if (R() < 0.5) seedWith(l); } break; } // only what also works without a stop counts
       const at = place(P, k, p.x, p.y, 7); if (at < 0) break; k = at; const next = { k, q: shot(sim), up: n, m, t: sim.time }; if (done && next.t > done.t) break; if (!note(next)) break; n = next;
     }
   }
   const moves = done ? list(done) : list([...rows[far].values()].sort((a, b) => a.t - b.t)[0]), r = follow(track, spec, moves);
-  return { ok: !!done && r.ok, time: r.time, tape: moves, far, goal, at: P[far], tries, claimed, real: kept };
+  return { first, ok: !!done && r.ok, time: r.time, tape: moves, far, goal, at: P[far], tries, claimed, real: kept };
 }
 
 if (process.argv[1]?.endsWith('scout.mjs')) {
@@ -141,7 +141,7 @@ if (process.argv[1]?.endsWith('scout.mjs')) {
     if (old?.plan && !old.tape && bike === 'flitzer' && !ride(t, bikeById(bike), old.plan).ok) old.time = 999;
     let known = old && bike === 'flitzer' ? old.tape && unpackTape(old.tape) || old.plan && written(t, bikeById(bike), old.plan) : null;
     const r = scout(t, bikeById(bike), { secs: +secs, seed: i + 1 + Date.now() % 1000, tape: known });
-    console.log(i, LEVELS[i].name.padEnd(16), bike, r.ok ? 'OK' : 'FAIL', r.time.toFixed(2), old ? `before ${old.time.toFixed(2)}` : '', r.ok ? `${r.tape.length} moves` : `at ${r.at.x.toFixed(0)},${r.at.y.toFixed(0)}`, `${r.tries} tries`);
+    console.log(i, LEVELS[i].name.padEnd(16), bike, r.ok ? 'OK' : 'FAIL', r.time.toFixed(2), old ? `before ${old.time.toFixed(2)}` : '', r.ok ? `${r.tape.length} moves` : `at ${r.at.x.toFixed(0)},${r.at.y.toFixed(0)}`, `${r.tries} tries${r.first ? `, first way after ${r.first}` : ''}`); // the first way: how hard the track is
     if (r.ok && !only && bike === 'flitzer' && (!old || r.time < old.time - 0.005)) fs.writeFileSync(file, JSON.stringify({ x: t.end.x, time: r.time, tape: packTape(r.tape), plan: old?.plan }));
   }
 }

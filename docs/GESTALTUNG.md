@@ -15,6 +15,7 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Dunkle Tafel ohne Linie innen | dunkel, helle Schrift | sagt nur etwas: Zeit, Werte, Hinweis |
 | Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
+| Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
 | Roter Zacken mit Goldrand | spitz | Spitze: Der Fahrer darf sie nicht berühren |
 | Regenbogen | Papierband in sechs Farben, cremefarbene Kante | Das Einhorn fliegt. Länger heißt schneller, breiter heißt: Salto geschafft, das gibt beim Landen Schwung |
 | Gestreifte rote Wand | Tapete | ein Raum zwischen den Bildern: Menüs |

@@ -1,6 +1,7 @@
 import { Track } from './track.js';
 import { GRAVITY } from './bikes.js';
 import * as D from './drawn.js';
+import * as B from './bow.js';
 
 export const WORLDS = [
   { id: 'canyon', name: 'Canyon' },
@@ -22,6 +23,7 @@ export const WORLDS = [
   { id: 'block', name: 'Dorfstraße' },
   { id: 'flipper', name: 'Formen' },
   { id: 'tafel', name: 'Flussfahrt' },
+  { id: 'regenbogen', name: 'Regenbogen' },
 ];
 
 const T = h => new Track(h);
@@ -189,6 +191,9 @@ export const LEVELS = [
   ...[['Kehrtwende', D.kehrtwende], ['Walfahrt', D.walfahrt, 1], ['Murmelbahn', D.murmelbahn], ['Hoch hinaus', D.turm], ['Tiefer Schacht', D.schacht, 1]].map(([name, build, rev]) => ({ world: 16, name, build, rev })),
   ...[['Kreisregen', D.kreisregen], ['Lange Rutsche', D.rutsche], ['Bällebad', D.ballbad], ['Trichter', D.trichter, 1], ['Großer Sturz', D.grossersturz, 1]].map(([name, build, rev]) => ({ world: 17, name, build, rev })),
   ...[['Nadelöhr', D.nadeloehr, 1], ['Rückspiegel', D.rueckspiegel, 1], ['Herzschlag', D.herzschlag], ['Hüpfkasten', D.huepfkasten, 1], ['Meisterstück', D.meisterstueck, 1]].map(([name, build, rev]) => ({ world: 18, name, build, rev })),
+  // the rainbow track (bow.js): the hardest of all
+  { world: 19, name: 'Doppelbogen', build: B.doppelbogen }, { world: 19, name: 'Brückenbogen', build: B.brueckenbogen }, { world: 19, name: 'Schaukel', build: B.schaukel },
+  { world: 19, name: 'Sieben Farben', build: B.siebenFarben }, { world: 19, name: 'Goldtopf', build: B.goldtopf },
 ];
 
 const cache = new Map();

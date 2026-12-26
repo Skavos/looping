@@ -69,7 +69,7 @@ test('every world has a painting that is free to use, a ride for the start scree
 
 test('own tracks survive the way through their code', () => {
   for (const [k] of PIECES) if (k !== 'z') for (const size of [0, 1, 2]) { const m = { world: 3, pieces: [['g', 1], [k, size]], par: 12.3 }, d = decode(encode(m)); assert.deepEqual([d.world, d.pieces, d.par], [m.world, m.pieces, m.par]); assert.ok(guessPar(buildOwn(m.pieces, 3)) > 0); }
-  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-19-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
+  for (const bad of ['', 'quatsch', 'LOOP1-', 'LOOP1-20-g1-10', 'LOOP1-99-g1-10']) assert.ok(!decode(bad), bad);
 });
 
 test('damaged saved data is dropped piece by piece, good data stays', async () => {
@@ -225,6 +225,7 @@ test('the note about the backup in Nextcloud is read, and a broken one does no h
 });
 
 test('the endless track never ends, never breaks off and never looks the same for long', () => {
+  const many = Object.keys(KINDS).length, sizes = [];
   for (const seed of [1, 2, 3, 4]) {
     const t = new Endless(seed), kinds = new Set(), worlds = new Set(), seen = new Set(); let end = 0, last = '';
     for (let x = 0; x < 6000; x += 6) {
@@ -234,8 +235,9 @@ test('the endless track never ends, never breaks off and never looks the same fo
         const y = c.strips.flatMap(s => s.map(p => p.y)); assert.ok(Math.max(...y) - Math.min(...y) < 70 && Math.abs(y[0]) < 2000 && y.every(Number.isFinite), `height ${Math.min(...y)} ${Math.max(...y)}`);
       }
     }
-    assert.ok(kinds.size > Object.keys(KINDS).length * 0.65, `${kinds.size} kinds`); assert.ok(worlds.size > 1 && worlds.size < 5, `${worlds.size} worlds`);
+    sizes.push(kinds.size); assert.ok(kinds.size > many * 0.58, `${kinds.size} kinds`); assert.ok(worlds.size > 1 && worlds.size < 5, `${worlds.size} worlds`);
   }
+  assert.ok(sizes.reduce((n, k) => n + k) / sizes.length > many * 0.66, `${sizes} kinds on average`); // measured over 60 tracks: 49 to 61, 56 in the middle
   const a = new Endless(5), b = new Endless(5), c = new Endless(6); assert.deepEqual(a.strips, b.strips); assert.notDeepEqual(a.strips, c.strips);
 });
 
@@ -321,7 +323,7 @@ test('nothing rattles, and every wall leaves room to land and to take a new run'
 
 test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
   let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
-  assert.deepEqual([EDITION, sum], [5, 265174536]);
+  assert.deepEqual([EDITION, sum], [6, 847590137]);
 });
 
 test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {

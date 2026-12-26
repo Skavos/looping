@@ -63,6 +63,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Gegner aus hellem Papier mit dunklem Rand | Auf manchen Gemälden war er kaum zu sehen und mit dem eigenen Fahrzeug zu verwechseln. |
 | Orchester, zu jedem Gemälde ein Stück | Der Nutzer mag es sehr. Die alten Songs bleiben unter „Modern“. |
 | Motor rau, aber nicht laut | mehrmals nachgestellt |
+| Gemälde „Regenbogen“ mit fünf kurzen, sehr schweren Strecken | Als Einziges aus der letzten Erweiterung behalten: Es bringt keinen neuen Knopf mit. Die Wand im „Doppelbogen“ ist so hoch, weil schnelle Fahrzeuge sonst darüberflogen und den inneren Bogen ausließen. |
 | Aufgeräumt: Start mit vier Zielen, Streckenkarten nur mit Name und Sternen, „Mehr“ und „Rekorde“ | Der Nutzer fand das Spiel zu überladen. Entfallen ist auf den Karten nur, was beim Fahren oben steht (Ziel, Bestzeit), und der kleine Umriss der Strecke. Alles andere liegt eine Seite tiefer. |
 
 ## Verworfen, nicht wieder vorschlagen

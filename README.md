@@ -24,7 +24,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 
 - Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Klippen, Skischanzen, Riesentreppen, brechenden Wellen, Dächern, Tierumrissen, Höhlen, Dunkelheit, Abgründen, zwei Wegen, Stürzen durch Kreise und ruhigen Stücken. Alle paar Minuten fährt man durch einen Goldrahmen ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Es geht genauso viel hoch wie runter, und es wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Sterne, Fahrzeuge und Entdeckungen hinter dem Sternezähler auf dem Start, Rekorde eine Seite weiter
-- 95 Strecken in 19 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Je drei Sterne nach Zeit
+- 100 Strecken in 20 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Besonders schwer ist die letzte, „Regenbogen“: fünf kurze Strecken hoch über dem Meer. Je drei Sterne nach Zeit
 - Jedes Fahrzeug hat auf jeder Strecke eigene Ziele, Sterne, eine Bestzeit und einen Gegner im gleichen Fahrzeug, in Endlos eine eigene Bestweite
 - 22 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
@@ -90,6 +90,7 @@ Werkzeuge, alle mit `node tools/<name>`:
 - „Bilder einer Ausstellung“ von Modest Mussorgski, Skidmore College Orchestra ([Free Music Archive](https://freemusicarchive.org/music/Skidmore_College_Orchestra/Mussorgskys_Pictures_at_an_Exhibition), Public Domain)
 - Ouvertüre zu „Figaros Hochzeit“ und Sinfonie Nr. 40, erster Satz, von Wolfgang Amadeus Mozart, Czech National Symphony Orchestra ([Musopen Kickstarter Project](https://en.wikipedia.org/wiki/Musopen), Public Domain)
 - Air aus der dritten Orchestersuite von Johann Sebastian Bach, USAF Strings (Werk der US-Regierung, Public Domain)
+- Aus der Wassermusik von Georg Friedrich Händel, US Army Old Guard Fife and Drum Corps, Album „Celebrating 50 Years“ (Werk der US-Regierung, Public Domain)
 - Modern, alle CC0: „Chronos“, „Fireworks“ und „Favorite“ von Alexander Nakarada und „3 am West End“ von statusq (FreePD), „Trance Adventure“ von MintoDog und „Specular City“ von vitalezzz (OpenGameArt)
 
 Die Orchesteraufnahmen stammen aus der Sammlung [CC0-1.0-Music](https://github.com/SoundSafari/CC0-1.0-Music). Motor: „Some sounds“ von Ziph (OpenGameArt, CC0).

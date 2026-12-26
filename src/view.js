@@ -30,7 +30,7 @@ export class View {
   fresh() { this.cells.reset(this, this.res, () => this.track.start.x); }
   load(track, world) {
     this.track = track; this.world = world; this.bits = []; this.bow.way = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
-    this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q)); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
+    this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q), track.bow); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
     this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.endless) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
     this.kit = studio.get(world); if (track.endless) this.prepare(track.ahead(Math.max(track.start.x, 1)));
