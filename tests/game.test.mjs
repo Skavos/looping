@@ -193,6 +193,26 @@ test('the broom flies where its handle points, but never gains anything out of n
   for (const q of [up, level, down]) assert.ok(q.most < 1.03, q.most.toFixed(3));
 });
 
+test('the mermaid gets faster in the bottom of a dip, on the flat she does not, and whoever brakes gets nothing', () => {
+  const dip = (id, cmd) => { const t = new Track(60).straight(40).to(-34, 12).to(34, 9).to(0, 12).straight(60).finish(); t.gravity = GRAVITY; const s = settled(t, id); let most = 0; run(s, 9, cmd, s => { if (s.bike.getPosition().x > 40) most = Math.max(most, s.speed); }); return most; }, gas = { gas: 1, brake: 0, lean: 0 };
+  assert.ok(run(settled(flat(), 'nixe'), 3.4, gas).speed < bikeById('nixe').top + 0.4); const own = dip('nixe', gas), other = dip('mond', gas); assert.ok(own > bikeById('nixe').top + 1.2, `${own.toFixed(1)}`); assert.ok(own < bikeById('nixe').top * 1.4); assert.ok(other < own);
+});
+
+test('the carpet hangs still in the air for a moment, once a jump', () => {
+  const jump = brakes => { const t = new Track(60).straight(40).kick(26, 9).gap(9, -14).straight(160).finish(); t.gravity = GRAVITY; const q = settled(t, 'teppich'), lip = t.strips[0].at(-1).x; let slow = 0, high = 0, down = false; for (let i = 0; i < 1700 && q.state === 'run'; i++) { const air = q.bike.getPosition().x > lip && !q.grounded; down ||= air && q.bike.getLinearVelocity().y < 0; q.step({ gas: air ? 0 : 1, brake: +(air && brakes && down), lean: 0 }); if (air) { high += 1 / 120; const v = q.bike.getLinearVelocity(); if (Math.hypot(v.x, v.y) < 4) slow += 1 / 120; } else if (high > 0.3) break; } return { high, slow, state: q.state }; };
+  const falls = jump(false), hangs = jump(true); assert.equal(falls.slow, 0); assert.ok(hangs.slow > 0.25 && hangs.slow < 1, hangs.slow.toFixed(2)); assert.ok(hangs.high > falls.high + 0.4 && hangs.high < falls.high + 1.6, `${falls.high.toFixed(2)} ${hangs.high.toFixed(2)}`);
+});
+
+test('the dragon starts wound up, braking winds it up again, and it never keeps more than its shot', () => {
+  const s = settled(flat(), 'drache'), gas = { gas: 1, brake: 0, lean: 0 }, stop = { gas: 0, brake: 1, lean: 0 }; assert.equal(s.wound, 1); run(s, 1, gas); assert.equal(s.wound, 0); assert.ok(s.speed > run(settled(flat(), 'blitz'), 1, gas).speed); run(s, 0.75, stop); assert.ok(s.wound > 0.6, s.wound.toFixed(2)); const v = s.speed; run(s, 0.5, gas); assert.ok(s.speed > v + 7, `${v.toFixed(1)} ${s.speed.toFixed(1)}`); assert.ok(run(s, 0.8, gas).speed < bikeById('drache').top * 1.14);
+});
+
+test('the phoenix gets up once, where it last rode well, and the second fall counts', () => {
+  const t = new Track(60).straight(60).gap(60, 0).straight(60).finish(); t.gravity = GRAVITY; const s = settled(t, 'phoenix'), all = []; run(s, 14, { gas: 1, brake: 0, lean: 0 }, s => { for (const e of s.events) if (e.type === 'rise' || e.type === 'crash') all.push([e.type, s.time]); if (s.risen && !s.rising) s.safe.length = 0; });
+  assert.deepEqual(all.map(q => q[0]), ['rise', 'crash']); assert.ok(all[1][1] > all[0][1] + 1); assert.ok(s.back.x < 60 && s.back.x > 25, s.back.x); assert.equal(s.state, 'crashed');
+  const road = new Endless(7, 0, 0, false, 22), q = new Sim(road, bikeById('phoenix')); q.state = 'run'; for (let i = 0; i < 9000 && q.state === 'run'; i++) { q.step(steer(q, road, 99)); if (q.rising > 0) assert.ok(q.back.x > road.chunks[0].x0, 'the ground is still there'); }
+});
+
 test('the rainbow follows in the air only: longer the quicker, wider with every turn, gone soon after the landing', () => {
   const ride = (v, turns, on = true) => { const r = new Rainbow(); for (let i = 0; i < 120; i++) r.follow({ x: v * i / 60, y: 5 }, 1 / 60, on, turns); return r; }, long = r => r.way.length ? r.now.x - r.way[0].x : 0;
   assert.ok(long(ride(20, 0)) > long(ride(8, 0)) * 2 && long(ride(20, 0)) < 14); assert.ok(ride(20, 1).now.w > ride(20, 0).now.w * 1.2 && ride(20, 0).now.w > ride(8, 0).now.w); assert.equal(ride(20, 0, false).way.length, 0);

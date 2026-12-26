@@ -42,9 +42,9 @@ function place(P, k, x, y, reach) { // how far along the way
   let best = -1, d = reach; for (let i = Math.max(0, k - 24), n = Math.min(P.length, k + 60); i < n; i++) { const q = Math.hypot((P[i].x - x) * (P[i].wide ? 0.25 : 1), P[i].y - y + 0.6); if (q < d) { d = q; best = i; } } return best;
 }
 
-function begin(track, spec) { const s = new Sim(track, spec); let n = 0; for (let b = s.world.getBodyList(); b; b = b.getNext()) for (let f = b.getFixtureList(); f; f = f.getNext()) names.set(f, ++n); const find = s.world.findNewContacts; s.world.findNewContacts = function () { find.call(this); tidy(s); }; for (let i = 0; i < 40; i++) s.step({ gas: 0, brake: 1, lean: 0 }); s.state = 'run'; return s; }
+function begin(track, spec) { const s = new Sim(track, spec); let n = 0; for (let b = s.world.getBodyList(); b; b = b.getNext()) for (let f = b.getFixtureList(); f; f = f.getNext()) names.set(f, ++n); const find = s.world.findNewContacts; s.world.findNewContacts = function () { find.call(this); tidy(s); }; for (let i = 0; i < 40; i++) s.step({ gas: 0, brake: 1, lean: 0 }); s.state = 'run'; s.risen = true; /* he never needs a second chance */ return s; }
 const things = s => [...s.bodies, ...s.blocks.map(b => b.body), ...s.seesaws.map(b => b.body)];
-const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly', 'still', 'hung', 'aloft'];
+const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly', 'still', 'hung', 'aloft', 'bend', 'float', 'wound', 'was'];
 // what the solver remembers from step to step: with it a ride goes on exactly as if it had never stopped
 const POWERS = ['m_impulse', 'm_motorImpulse', 'm_springImpulse'], joints = s => [s.jRear, s.jFront];
 function contacts(s) { const l = []; for (let c = s.world.getContactList(); c; c = c.getNext()) if (c.isTouching()) l.push([number(c.getFixtureA()), number(c.getFixtureB()), c.getChildIndexA() * 4096 + c.getChildIndexB(), c.m_manifold.points.slice(0, c.m_manifold.pointCount).map(p => [p.normalImpulse, p.tangentImpulse])]); return l; }

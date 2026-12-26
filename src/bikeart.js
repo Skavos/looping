@@ -39,7 +39,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   const r = local(pose.rear), f = local(pose.front), home = [{ x: -spec.ax, y: spec.ay }, { x: spec.ax, y: spec.ay }];
   const stiff = !spec.hz && Math.hypot(r.x + spec.ax, r.y - spec.ay) < 0.05 && Math.hypot(f.x - spec.ax, f.y - spec.ay) < 0.05; // the wheels sit where they belong
   c.save(); c.translate(pose.x, pose.y); c.rotate(pose.a); const alpha = c.globalAlpha; if (id === 'geist') c.globalAlpha = alpha * 0.82;
-  const neck = [spec.head[0], spec.head[1] - 0.13], man = { ...seat, neck, head: toy.head, suit: L.suit, hat: L.hat, legs: L.legs, two: L.two, stripe: L.stripe, coat: toy.coat && (L.coat || L.suit), neckerchief: toy.neckerchief && L.neckerchief, sleeve: L.sleeve, skin: L.skin || SKIN };
+  const neck = [spec.head[0], spec.head[1] - 0.13], man = { ...seat, neck, head: toy.head, suit: L.suit, hat: L.hat, legs: L.legs, two: L.two, stripe: L.stripe, coat: toy.coat && (L.coat || L.suit), neckerchief: toy.neckerchief && L.neckerchief, sleeve: L.sleeve, hair: L.hair, beard: L.beard, gem: L.gem, skin: L.skin || SKIN };
   for (const k of ['boots', 'gloves', 'skin', 'sleeve']) if (L[k]) man[k] = L[k]; else if (k !== 'skin') delete man[k];
   if (L.shirt) man.shirt = c => { for (let i = -2; i < 9; i++) stroke(c, new Path2D(`M-.9 ${0.34 + i * 0.075} L.5 ${0.42 + i * 0.075}`), L.shirt, 0.028, 'butt'); };
   if (toy.cape) man.behind = c => part(c, new Path2D(`M${neck[0] + 0.02} ${neck[1] + 0.03} Q${neck[0] - 0.3} ${neck[1] - 0.02} ${neck[0] - 0.62} ${neck[1] - 0.16} Q${neck[0] - 0.84} ${neck[1] - 0.24} ${neck[0] - 0.98} ${neck[1] - 0.12} Q${neck[0] - 0.94} ${neck[1] - 0.36} ${neck[0] - 0.76} ${neck[1] - 0.46} Q${neck[0] - 0.46} ${neck[1] - 0.44} ${neck[0] - 0.16} ${neck[1] - 0.3} Z`), L.capecol || L.suit, { d1: 0.04 });
@@ -57,12 +57,16 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   for (const [which, from, to, wide] of toy.guards?.({ L }) || []) { const w = which === 'r' ? r : f, B = spec.r + 0.2, go = c => guard(c, spec.r, from, to, id === 'roller' || id === 'krebs' ? L.a : id === 'blitz' ? L.b : id === 'brocken' || id === 'retro' || id === 'chopper' || id === 'super' ? L.a : L.b === INK ? L.a : L.b, L.c, wide); c.save(); c.translate(w.x, w.y); res ? stamp(c, `guard ${tag} ${which}`, res, [-B, -0.1, B, B], go) : go(c); c.restore(); }
 
   const frame = c => {
-    const k = { L, night, r: home[0], f: home[1] }; toy.near?.(c, k);
+    const k = { L, night, rider, r: home[0], f: home[1] }; toy.near?.(c, k);
     if (rider && toy.sheet) sheet(c, seat, neck, L); else if (rider) person(c, man);
     toy.over?.(c, k);
   };
   if (res) stamp(c, `near ${tag} ${night} ${edge}`, res, [-1.7, -0.75, 1.5, 1.6], frame, edge); else frame(c);
+  if (toy.key) { c.save(); c.translate(...toy.key); c.rotate(pose.key || 0); res ? stamp(c, `key ${L.id} ${res} ${design === 'gegner'}`, res, [-0.36, -0.36, 0.36, 0.36], c => wingKey(c, design === 'gegner')) : wingKey(c, design === 'gegner'); c.restore(); }
   c.globalAlpha = alpha; c.restore();
+}
+function wingKey(c, pale) { // the key of the clockwork: two eyes on a shaft. It turns, so one sees how far it is wound up
+  const col = pale ? '#d9d3c2' : GOLD; for (const s of [-1, 1]) { const p = new Path2D(); p.ellipse(s * 0.17, 0, 0.13, 0.1, 0, 0, TAU); p.ellipse(s * 0.18, 0, 0.055, 0.042, 0, 0, TAU, true); part(c, p, col, { d1: 0.022, key: 0.026 }); } part(c, new Path2D('M-.075 -.05 H.075 V.05 H-.075 Z'), col, { d1: 0.018, key: 0.024 }); c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 0.022, 0, TAU); c.fill();
 }
 function sheet(c, { hip: [hx, hy], bar }, [nx, ny], L) { // a bed sheet with a face
   part(c, new Path2D(`M${nx + 0.21} ${ny + 0.12} Q${nx + 0.2} ${ny + 0.35} ${nx} ${ny + 0.35} Q${nx - 0.2} ${ny + 0.34} ${nx - 0.22} ${ny + 0.12} Q${hx - 0.14} ${hy + 0.24} ${hx - 0.34} ${hy + 0.12} Q${hx - 0.52} ${hy + 0.04} ${hx - 0.7} ${hy + 0.12} Q${hx - 0.6} ${hy - 0.06} ${hx - 0.44} ${hy - 0.08} Q${hx - 0.36} ${hy - 0.18} ${hx - 0.24} ${hy - 0.09} Q${hx - 0.12} ${hy - 0.17} ${hx} ${hy - 0.06} Q${hx + 0.12} ${hy - 0.12} ${hx + 0.22} ${hy - 0.02} L${nx + 0.1} ${ny - 0.2} L${bar[0] + 0.03} ${bar[1] - 0.07} L${bar[0] + 0.05} ${bar[1] + 0.06} L${nx + 0.13} ${ny - 0.0} Z`), L.hat, { d1: 0.05 });
