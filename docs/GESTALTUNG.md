@@ -16,6 +16,7 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
 | Roter Zacken mit Goldrand | spitz | Spitze: Der Fahrer darf sie nicht berühren |
+| Regenbogen | Papierband in sechs Farben, cremefarbene Kante | Das Einhorn fliegt. Länger heißt schneller, breiter heißt: Salto geschafft, das gibt beim Landen Schwung |
 | Gestreifte rote Wand | Tapete | ein Raum zwischen den Bildern: Menüs |
 
 | Farbe | Bedeutung |
@@ -64,6 +65,8 @@ Der Platz ändert sich nie von selbst. Wie oft etwas gebraucht wird, ist geschä
 
 ## Fahrzeuge
 Jedes hat ein echtes Vorbild, meist Blechspielzeug oder ein Motorrad seiner Zeit, und einen eigenen Umriss. Man erkennt es auch als Schatten. Vier Designs je Fahrzeug, jedes ein stimmiges Ganzes aus Lack, Fahrer und Zeichen. Zeichnung in `src/toys.js`, Farben in `src/tin.js`.
+
+Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.php/archiv/43-spielzeug-archiv/1659-pferd-auf-raedern-fell-und-glasaugen-m-e-19-jh) aus den Kinderzimmern des 19. Jahrhunderts, hier mit Horn und einem Kind mit Papierhut, und die [Hexe auf dem rollenden Besen](http://www.ubbcentral.com/store/item/vintage-halloween-hard-plastic-witch-on-motorcycle,-tico-toysrosbro-early-1950s_111784000728.html), nach Angaben von Händlern ein Halloween-Spielzeug der fünfziger Jahre, hier auf Kürbissen und mit Katze.
 
 ## Eine Sache, ein Wort
 

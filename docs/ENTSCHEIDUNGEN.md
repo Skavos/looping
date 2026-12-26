@@ -25,6 +25,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Jedes Fahrzeug mit eigenen Zielen, Sternen, Bestzeiten und Gegnern | Mit dem Super war jeder Geist zu langsam und jeder Stern geschenkt, es gab keinen Grund mehr für ein anderes Fahrzeug. |
 | Freischalten mit den besten Sternen, egal womit | Sonst wäre die Garage nach dem Umbau wieder zu gewesen. |
 | Ziele einmal strenger gemacht | Der Nutzer schlug den Testfahrer immer. Verdiente Sterne blieben. |
+| Einhorn auf Rädern mit Regenbogen im Flug, Schwung nach einem Salto | Wunsch des Nutzers, Räder und Spielzeug hat er bestätigt. Der Salto war bisher nur schön, hier lohnt er sich. Das Tier am Himmel in Endlos bleibt der seltene Fund. |
+| Hexe auf dem Besen, sie fliegt dahin, wohin der Stiel zeigt | Wunsch des Nutzers. Gleiten (Libelle) und Schub (Rakete) gab es schon, Lenken in der Luft noch nicht. Vom selben Absprung landet sie nach 46 m mit dem Stiel nach unten und nach 89 m mit dem Stiel nach oben. |
+| Beide zwischen Ninja (52 Sterne) und Super (64) | Gemessen auf sechs Strecken: meist schneller als der Ninja, meist langsamer als der Super. |
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
 | Sechs feste Strecken entschärft (Steilwand, Hochhaus, Turmbau, Finale, Balkenwerk, Wellenritt) | Dort blieb man an einzelnen Wänden und Klötzen hängen, etwa Hochhaus 16 % der Zeit, jetzt 7 %, Finale 24 und jetzt 3 %. Nur diese Stellen sind anders. Bestzeit und Ziele beginnen neu, Sterne bleiben. Bei Bauklötze und Fischerboot half derselbe Versuch nicht, sie blieben, wie sie waren. Die übrigen flossen schon gut. |
 

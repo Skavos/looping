@@ -6,6 +6,8 @@ import { THICK, trace, rock, beside, within, paintTrack } from './trace.js';
 import { Cells } from './cells.js';
 import * as studio from './studio.js';
 import { pictureOf, HALF } from './finds.js';
+import { bikeById } from './bikes.js';
+import { Rainbow, ribbon } from './rainbow.js';
 const AWAY = 0.6; // discoveries are drawn a little smaller, they fly further back
 const WALL = -1;  // no painting but the wall of the museum (garage)
 
@@ -15,7 +17,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
-    this.cam = { x: 0, y: 5, h: 10.5 }; this.bits = []; this.tick = 0; this.sky = new Map(); this.torn = false; this.cells = new Cells(); studio.piece('leiste'); studio.piece('rahmen');
+    this.cam = { x: 0, y: 5, h: 10.5 }; this.bits = []; this.tick = 0; this.sky = new Map(); this.torn = false; this.cells = new Cells(); this.bow = new Rainbow(); studio.piece('leiste'); studio.piece('rahmen');
   }
   size(w, h, dpr) { // the screen, and how fine everything is painted for it
     if (this.w === w && this.h === h && this.fine === dpr) return;
@@ -27,14 +29,14 @@ export class View {
   }
   fresh() { this.cells.reset(this, this.res, () => this.track.start.x); }
   load(track, world) {
-    this.track = track; this.world = world; this.bits = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
+    this.track = track; this.world = world; this.bits = []; this.bow.way = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q)); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
     this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.endless) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
     this.kit = studio.get(world); if (track.endless) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
-    this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM });
+    this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM }); if (bikeById(look.bike).salto) ribbon(c, this.res);
   }
   ghost(look) { const c = this.aside ||= document.createElement('canvas').getContext('2d'); drawBike(c, restPose(look.bike), { ...look, res: this.res, edge: INK }); } // the one to race against, ready as well
   prepare(...worlds) { studio.prepare(...worlds); for (const w of worlds) if (w != null) studio.small(w); } // these will be needed soon
@@ -69,7 +71,7 @@ export class View {
     for (let i = 0; i < 80; i++) { const a = Math.random() * TAU, s = Math.random(); this.bits.push({ x, y, vx: Math.cos(a) * 9 * s, vy: Math.abs(Math.sin(a)) * 12 * s, life: 0, max: 1.9, col: cols[i % 5], a }); }
   }
 
-  // f: { bikes: [{pose, look, alpha, rider, ghost}], blocks, seesaws, debris, marks }
+  // f: { bikes: [{pose, look, alpha, rider, ghost, bow: how many turns, if it pulls the rainbow right now}], blocks, seesaws, debris, marks }
   draw(f, dt) {
     this.blank = false; if (dt) this.keepUp();
     const torn = this.track.here?.mode === 'riss'; if (torn !== this.torn) { this.torn = torn; this.cv.classList.toggle('torn', torn); } // the torn world: every colour turned around
@@ -84,6 +86,7 @@ export class View {
     if (track.finds) for (const q of track.finds) { const img = this.sky.get(q.id); if (img && seen(q.x, HALF[0])) { c.scale(1, -1); c.drawImage(img, q.x - HALF[0] * AWAY, -q.y - HALF[1] * AWAY, HALF[0] * 2 * AWAY, HALF[1] * 2 * AWAY); c.scale(1, -1); } }
     if (this.world !== WALL && !f.marks && !f.stroke && seen(track.end.x, 4) && !track.endless) this.frame(track.end.x, track.end.y, this.world, 'Ziel'); if (track.endless) for (const q of track.gates) if (seen(q.x, 4)) this.frame(q.x, q.y, q.world); // out of this painting, or into the next one
     if (f.flag && seen(f.flag, 2)) this.flag(f.flag);
+    const own = f.bikes?.[f.bikes.length - 1]; if (own) { this.bow.follow(own.pose, dt, own.bow != null, own.bow); this.bow.draw(c, kept); } // behind the track, so that it never hides anything
     if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, left, low, S, W, H); c.restore(); }
     else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
     for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);

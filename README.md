@@ -26,7 +26,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - Fortschritt: Marken, Rekorde und Entdeckungen in Endlos, alles auf einen Blick hinter dem Sternezähler auf dem Start
 - 95 Strecken in 19 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Je drei Sterne nach Zeit
 - Jedes Fahrzeug hat auf jeder Strecke eigene Ziele, Sterne, eine Bestzeit und einen Gegner im gleichen Fahrzeug, in Endlos eine eigene Bestweite
-- 20 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
+- 22 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
 - Eis in den Schneebergen: kaum Halt, es zählt der Schwung
 - Editor für eigene Strecken: mit dem Finger zeichnen, dazu fertige Teile wie Sprung, Looping, Wippe und Kreise. Teilen per Code

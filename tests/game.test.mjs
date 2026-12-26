@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { Sim } from '../src/sim.js';
 import { BIKES, bikeById, powerOf, GRAVITY } from '../src/bikes.js';
+import { Rainbow } from '../src/rainbow.js';
 import { LOOKS } from '../src/toys.js';
 import { Track } from '../src/track.js';
 import { LEVELS, WORLDS, PIECES, DRAWN, drawn, trackOf, buildOwn, encode, decode, guessPar } from '../src/levels.js';
@@ -173,6 +174,30 @@ test('the frog jumps once per press and only from the ground', () => {
 test('the rocket flies further than the first vehicle', () => {
   const far = ['flitzer', 'rakete'].map(id => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = GRAVITY; const s = settled(t, id), lip = t.strips[0].at(-1).x; let x = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { const p = q.bike.getPosition().x; if (!x && p > lip + 3 && q.grounded) x = p - lip; }); return x; });
   assert.ok(far[1] > far[0] + 3, far.map(x => x.toFixed(1)).join(' '));
+});
+
+const leap = (id, low, steer, after = 0.7) => { // off a ramp, steered in the air; how far, how high, how fast after the landing
+  const t = new Track(60).straight(40).kick(26, 9).gap(9, low).straight(160).finish(); t.gravity = GRAVITY; const s = settled(t, id), lip = t.strips[0].at(-1).x, energy = () => s.speed ** 2 / 2 + GRAVITY * s.bike.getPosition().y; let down = 0, far = 0, most = 0, start = 0;
+  for (let i = 0; i < 1500 && s.state === 'run' && !(down && i > down + after * 120); i++) { const p = s.bike.getPosition(), fly = p.x > lip && !s.grounded && !down; if (fly) { start ||= energy(); most = Math.max(most, energy() / start); } if (!down && p.x > lip + 4 && s.grounded) { down = i; far = p.x - lip; } s.step(fly ? steer(s) : { gas: 1, brake: down && steer.brake ? 1 : 0, lean: 0 }); } return { far, most, v: s.speed, flips: s.flips, state: s.state };
+};
+const hold = angle => s => ({ gas: 0, brake: 0, lean: Math.max(-1, Math.min(1, (s.bike.getAngle() - angle) * 3 + s.bike.getAngularVelocity() * 0.5)) });
+const somersault = s => s.flips ? hold(2 * Math.PI)(s) : { gas: 0, brake: 0, lean: -1 };
+
+test('the unicorn gets swing from a clean somersault, others do not, and whoever brakes gives it away', () => {
+  const plain = leap('einhorn', -4, hold(0)), turned = leap('einhorn', -4, somersault), brakes = leap('einhorn', -4, Object.assign(s => somersault(s), { brake: true })), other = [hold(0), somersault].map(q => leap('blitz', -7, q)); for (const q of [plain, turned, other[0], other[1]]) assert.equal(q.state, 'run'); assert.equal(turned.flips, 1); assert.equal(other[1].flips, 1);
+  assert.ok(turned.v > plain.v + 1 && turned.v < plain.v + 4, `${plain.v.toFixed(1)} without, ${turned.v.toFixed(1)} with`); assert.ok(brakes.v < plain.v); assert.ok(other[1].v < other[0].v + 0.4, 'nothing for the others');
+});
+
+test('the broom flies where its handle points, but never gains anything out of nothing', () => {
+  const [up, level, down] = [0.5, 0, -0.5].map(a => leap('hexe', -14, hold(a))), other = [0.5, -0.5].map(a => leap('blitz', -14, hold(a))); assert.ok(up.far > level.far + 10 && level.far > down.far + 10, [up, level, down].map(q => q.far.toFixed(0)).join(' ')); assert.ok(Math.abs(other[0].far - other[1].far) < 3, 'others fall as they fall');
+  for (const q of [up, level, down]) assert.ok(q.most < 1.03, q.most.toFixed(3));
+});
+
+test('the rainbow follows in the air only: longer the quicker, wider with every turn, gone soon after the landing', () => {
+  const ride = (v, turns, on = true) => { const r = new Rainbow(); for (let i = 0; i < 120; i++) r.follow({ x: v * i / 60, y: 5 }, 1 / 60, on, turns); return r; }, long = r => r.way.length ? r.now.x - r.way[0].x : 0;
+  assert.ok(long(ride(20, 0)) > long(ride(8, 0)) * 2 && long(ride(20, 0)) < 14); assert.ok(ride(20, 1).now.w > ride(20, 0).now.w * 1.2 && ride(20, 0).now.w > ride(8, 0).now.w); assert.equal(ride(20, 0, false).way.length, 0);
+  const r = ride(20, 0), n = r.way.length; r.follow(r.now, 0, true); assert.equal(r.way.length, n, 'stands still in the pause'); for (let i = 0; i < 40; i++) r.follow({ x: 41 + i / 3, y: 5 }, 1 / 60, false); assert.equal(r.way.length, 0);
+  r.follow({ x: 90, y: 5 }, 1 / 60, true); r.follow({ x: 0, y: 5 }, 1 / 60, true); assert.equal(r.way.length, 1, 'no ribbon across the world after a new start');
 });
 
 test('both wheels on the ground pull as well as one, and a hill costs little unless it is very steep', () => {

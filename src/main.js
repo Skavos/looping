@@ -140,7 +140,7 @@ function restart(snap = true) {
 }
 const lives = () => { $('aim').innerHTML = Array.from({ length: Math.max(3, race.lives) }, (_, i) => `<i class="life${i < race.lives ? '' : ' off'}"></i>`).join('') + (race.lead != null ? `  ${Math.abs(race.lead) < 0.05 ? 'gleichauf' : `${Math.abs(race.lead).toFixed(1).replace('.', ',')} s ${race.lead < 0 ? 'zurück' : 'vorn'}`}` : race.before ? `  Beste ${metres(race.before)}` : ''); };
 const lifeNews = s => s.ghost ? 'endlos-geist' : 'endlos'; // a ghost can only fall, so it gets no life back
-const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage || s.light || s.bounce) && !store.seen.includes(s.id);
+const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage || s.light || s.bounce || s.salto || s.wing) && !store.seen.includes(s.id);
 const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
 const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front), blocks: s.blocks.map(b => body(b.body)), saws: s.seesaws.map(b => body(b.body)), debris: (s.debris || []).map(d => body(d.body)) });
 const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, a: p.a + (q.a - p.a) * k });
@@ -162,7 +162,7 @@ function ride(dt) {
   const k = race.left / DT, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k) }, v = sim.bike.getLinearVelocity();
   const crashed = sim.state === 'crashed', bikes = [];
   if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = g === race.rival ? race.trail.time(sim.time) : sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: 0.7, ghost: true }); }
-  bikes.push({ pose, look: race.look, rider: !crashed });
+  bikes.push({ pose, look: race.look, rider: !crashed, bow: spec.salto && !crashed && (sim.air > 0.1 || sim.glow > 0) ? Math.max(sim.spun, sim.glow > 0 ? 1 : 0) : null });
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
   view.follow(eye.x, eye.y, crashed ? 0 : v.x, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
@@ -302,7 +302,7 @@ function goWide() { // full screen and locked, so that tilting does not turn the
 // ---------- garage ----------
 let room = null;
 const flat = new Track(4).straight(60).finish(); flat.gravity = gravityOf(0);
-const small = (b, k, high) => Math.min(k, high / (b.r - b.ay + b.head[1] + 0.24)); // tall ones a little smaller, so that the helmet stays in the picture
+const small = (b, k, high) => Math.min(k, high / (b.r - b.ay + (b.high || b.head[1] + 0.24))); // tall ones a little smaller, so that the helmet stays in the picture
 function openGarage(from) { show('garage'); room = { x: 24, pick: store.bike, from }; view.load(flat, WALL); fillGarage(); const s = $('shelf').querySelector('[aria-pressed=true]'); s?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 function fillGarage() {
   const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;

@@ -14,6 +14,7 @@ const PUSH = 0.94; // what of the engine reaches the ground, the rest turns the 
 const HILL = 0.6; // how much of its own weight the engine carries uphill on top, up to 35 degrees; from there it gets less, at 58 nothing is left
 const HOLD = 1.2; // the tyres carry a little more than they really could, so only what is really steep makes them slip
 const FLOW = 0.92, SOFT = 0.75, HARD = 1.45; // a landing keeps the swing: what the ground would take, this share of it is given back as long as the way down meets the line at up to SOFT (43 degrees), less the steeper, nothing from HARD (83 degrees)
+const GLOW = 0.4; // how long the swing of a somersault pushes, in seconds
 const CLAMP = 1.2; // how much faster with the line between the wheels
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
@@ -23,7 +24,7 @@ export class Sim {
     this.time = 0; this.state = 'ready'; this.events = [];
     this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
     this.tyre = { x: 0, y: 0, load: 0 }; this.road = { x: 0, y: 0, load: 0 }; // what the ground does to the wheels: this step, and evened out
-    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; // how long and how fast it was in the air, and the swing a landing gives back
+    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.spun = this.glow = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, and how long the swing they brought still pushes
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
@@ -255,6 +256,9 @@ export class Sim {
       b.applyForceToCenter(v(x / l * f, y / l * f), true); break;
     }
     if (this.spec.thrust && !g && gas && this.speed < 26) { const n = this.bike.getWorldVector(v(1, 0)); this.bike.applyForceToCenter(v(n.x * m * this.spec.thrust, n.y * m * this.spec.thrust), true); }
+    if (this.spec.wing && !g) { // carried across its way towards where the nose points; it never gets faster by that
+      const n = this.bike.getWorldVector(v(1, 0)), u = this.bike.getLinearVelocity(), s = u.length(); if (s > 2) { const up = clamp((u.x * n.y - u.y * n.x) / s * 2.5) * this.spec.wing * this.g * Math.min(1, s / 12) * (u.x * n.x + u.y * n.y > 0 ? 1 : 0); for (const b of this.bodies) b.applyForceToCenter(v(-u.y / s * up * b.getMass(), u.x / s * up * b.getMass()), true); }
+    }
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
     // Engine and brakes tip the bike by what the tyres bring to the ground: much with good grip, hardly anything on ice. Alone they never flip it, not even on a slope, that takes leaning as well.
     const W = m * this.g * this.light;
@@ -276,19 +280,28 @@ export class Sim {
   // A clean landing turns the fall into speed along the line instead of losing it. Never faster than it came down; whoever comes down crooked gets less.
   glideOn(brake) {
     const u = this.bike.getLinearVelocity();
-    if (!this.grounded) { this.aloft += DT; this.came = v(u.x, u.y); return; }
+    if (!this.grounded) { this.aloft += DT; this.glow -= DT; this.came = v(u.x, u.y); return; }
     if (this.aloft) {
       const n = (this.aloft > 0.06 || this.swing) && this.normal(), c = this.came, fast = c && Math.hypot(c.x, c.y); this.aloft = 0;
       if (n && fast > 3) {
         const along = c.x * n.y - c.y * n.x, a = Math.acos(Math.min(1, Math.abs(along) / fast)), lean = Math.abs(Math.atan2(Math.sin(this.bike.getAngle() - Math.atan2(-n.x, n.y)), Math.cos(this.bike.getAngle() - Math.atan2(-n.x, n.y))));
+        if (this.spec.salto && this.spun && lean < 0.6 && a < HARD) { this.gain = this.spec.salto * Math.min(2, this.spun) * Math.sign(along); this.glow = GLOW; }
         const keep = FLOW * Math.max(0, Math.min(1, (HARD - a) / (HARD - SOFT))) * Math.max(0.4, Math.min(1, (1.5 - lean) / 0.9));
         this.swing = { v: Math.abs(along) + (fast - Math.abs(along)) * keep, way: Math.sign(along), left: 14, wait: 36 };
-      }
+      } this.spun = 0;
     }
+    if (this.glow > 0) this.carry(brake);
     const q = this.swing; if (!q || brake || (this.grounded < 3 && q.wait > 0 ? !q.wait-- : !q.left--)) { this.swing = null; return; } // until the second wheel is down as well; whoever brakes wants to be slower
     const n = this.normal(); if (!n) return; const dx = n.y * q.way, dy = -n.x * q.way; q.v -= this.g * this.light * dy * DT; // uphill it gets slower as always
     const lack = q.v - (u.x * dx + u.y * dy); if (lack <= 0) return; const d = lack / Math.min(6, q.left + 1); // over a few steps, no jerk
     for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * d, w.y + dy * d)); if (b !== this.bike && -b.getAngularVelocity() * q.way * this.spec.r < q.v) b.setAngularVelocity(b.getAngularVelocity() - q.way * d / this.spec.r); } // the wheels roll along, they do not spin
+  }
+
+  // the swing a clean somersault brings, spread over a moment so that it pushes and does not kick
+  carry(brake) {
+    if (brake) { this.glow = 0; return; } this.glow -= DT; const n = this.normal(), way = Math.sign(this.gain); if (!n) return;
+    const dx = n.y * way, dy = -n.x * way, u = this.bike.getLinearVelocity(), d = Math.abs(this.gain) / GLOW * DT; if (u.x * dx + u.y * dy > this.spec.top * 1.35) return;
+    for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * d, w.y + dy * d)); if (b !== this.bike) b.setAngularVelocity(b.getAngularVelocity() - way * d / this.spec.r); }
   }
 
   onRoof() { for (let e = this.bike.getContactList(); e; e = e.next) if (e.contact.isTouching()) return true; return false; }
@@ -339,7 +352,7 @@ export class Sim {
     this.air += DT;
     this.airSpin += this.bike.getAngularVelocity() * DT;
     if (this.air > 0.12 && Math.abs(this.airSpin) > 5.6) {
-      this.flips++; this.events.push({ type: 'flip', back: this.airSpin > 0 });
+      this.flips++; this.spun++; this.events.push({ type: 'flip', back: this.airSpin > 0 });
       this.airSpin -= Math.sign(this.airSpin) * 2 * Math.PI;
     }
   }

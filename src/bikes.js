@@ -3,7 +3,7 @@
 // hz/damp springs, front share of the engine at the front wheel, grip tyres, back reverse speed, stars needed to unlock, head where the rider's helmet is
 // ghost: only the wheels touch the track, bricks are air. glide: gas in the air slows the fall. cage: landing on the roof is no crash.
 // hop: gas and brake together jump. magnet: pulls the wheels onto the line. thrust: gas in the air pushes forward.
-// hz 0: no springs, the wheels are bolted to the frame; only two vehicles have some. lift: how much more leaning lifts it on the ground. light: share of the gravity it feels. bounce: landing with gas throws it up again with this share of the speed.
+// hz 0: no springs, the wheels are bolted to the frame; only two vehicles have some. lift: how much more leaning lifts it on the ground. light: share of the gravity it feels. bounce: landing with gas throws it up again with this share of the speed. salto: every full turn in the air makes it so much faster (m/s) once it is set down cleanly. wing: in the air it flies where its nose points, carried by at most this share of the gravity. high: how far up its picture reaches, if that is more than the rider's hat.
 export const GRAVITY = 9.6;
 const base = { r: 0.34, ax: 0.68, ay: -0.32, top: 15, pull: 11.5, spin: 6.1, twist: 28.8, hz: 0, front: 0, grip: 2.4, back: 4.5, head: [0.02, 0.93] };
 const QUICK = { spin: 9, twist: 47.5 };
@@ -26,6 +26,8 @@ export const BIKES = [
   { ...base, id: 'brocken', name: 'Brocken', note: 'Riesige Räder, rollt über alles', front: 0.5, stars: 42, top: 19, pull: 20.4, r: 0.48, ax: 0.78, ay: -0.3, spin: 5.2, twist: 23, grip: 3.2 },
   { ...base, id: 'frosch', name: 'Frosch', note: 'Gas und Bremse zusammen: Sprung', stars: 47, hop: 6.6, spin: 6.8, twist: 33.1 },
   { ...base, ...QUICK, id: 'ninja', name: 'Ninja', note: 'Stark, dreht schnell und ist ein Geist', stars: 52, top: 20.6, pull: 20.2, ghost: true },
+  { ...base, id: 'hexe', name: 'Hexe', note: 'Fliegt in der Luft dahin, wohin der Besenstiel zeigt', stars: 55, top: 21, pull: 20.8, r: 0.3, ax: 0.68, ay: -0.36, spin: 6.8, twist: 33.1, wing: 0.6, head: [0.06, 0.88], high: 1.48 },
+  { ...base, id: 'einhorn', name: 'Einhorn', note: 'Zieht im Flug einen Regenbogen, ein sauberer Salto gibt Schwung', stars: 58, top: 21.8, pull: 21.8, r: 0.3, ax: 0.66, ay: -0.36, spin: 7.4, twist: 37, grip: 2.8, salto: 2.6, high: 1.5 },
   { ...base, ...QUICK, id: 'super', name: 'Super', note: 'Der Stärkste: rast, dreht schnell und ist ein Geist', stars: 64, top: 24.2, pull: 24.95, ghost: true, ax: 0.74, ay: -0.3 },
   { ...base, id: 'magnet', name: 'Magnet', note: 'Haftet auch kopfüber an der Strecke', front: 0.5, stars: 80, top: 21, pull: 22.4, magnet: 1.7, grip: 3 },
   { ...base, id: 'rakete', name: 'Rakete', note: 'Gas in der Luft schiebt nach vorn', stars: 100, top: 22, pull: 23.6, thrust: 11, spin: 7, twist: 34.6 },
