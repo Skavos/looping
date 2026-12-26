@@ -25,44 +25,38 @@ body[data-screen=home] #home,body[data-screen=garage] #garage,body[data-screen=e
 button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .round{color:var(--ink);width:48px;height:48px;border-radius:50%;border:0;background:var(--cream);box-shadow:inset 0 0 0 2.5px var(--cream),inset 0 0 0 4px var(--ink),0 2px 0 var(--shade);display:grid;place-items:center;flex:none;padding:0}
 svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.round svg{width:22px;height:22px}
-.stars-all{font-weight:700;display:flex;gap:6px;align-items:center}
 .star{display:inline-block;width:1em;height:1em;background:var(--yellow);clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%);flex:none}
 .star.off{background:rgba(30,23,18,.2)}
 header{display:flex;align-items:center;gap:12px}.gap{flex:1}
 h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 .wall{background:repeating-linear-gradient(90deg,var(--wall) 0 34px,var(--stripe) 34px 68px)}
-.credit{font-size:15px;line-height:1.2;font-weight:500}
 /* a real frame of the 17th century */
 .framed{border:var(--f,16px) solid #8a5a1c;border-image:url(art/rahmen.webp) 108 107 110 109 round}
 
 /* start */
-#home h1{font:400 clamp(46px,16vh,88px)/.95 "Bowlby One",sans-serif;color:var(--cream);letter-spacing:-.01em;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);padding-left:4px}
-#total{flex-wrap:wrap;align-content:center;padding:5px 13px 7px;width:max-content;margin-top:12px;font-size:17px}
-#total .bar-line{flex:0 0 100%;height:6px}#total svg{width:15px;height:15px;stroke-width:3;margin-left:auto}
-/* riding: tickets to the right, where the thumb is. Pages: plates below. Rarely needed: in the corner */
+#home h1{font:400 clamp(46px,16vh,72px)/.95 "Bowlby One",sans-serif;color:var(--cream);letter-spacing:-.01em;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);padding-left:4px}
+/* riding: tickets to the right, where the thumb is. Pages: plates below. Rarely needed: in the corner above */
 .ways{position:absolute;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 6px);width:254px;display:grid;gap:9px}
 .ways .ticket{min-height:72px;padding:11px 40px 11px 24px}.ways .ticket b{display:block;font:400 26px/1 "Bowlby One",sans-serif}.ways .ticket span{display:block;font:600 17px/19px "Barlow Semi Condensed",sans-serif;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ways .plate{min-height:50px;font-size:17px;text-align:center}
-.corner{position:absolute;left:var(--l);bottom:var(--b);display:flex;gap:10px;align-items:center;max-width:calc(100% - 300px - var(--l) - var(--r))}.corner .plate{flex:none}
-#credit{background:var(--ink);color:var(--cream);padding:6px 10px;border-radius:3px;text-wrap:balance}#credit:empty{display:none}
+.corner{position:absolute;right:calc(var(--r) + 14px);top:var(--t);display:flex;gap:10px;align-items:center}.corner .plate{font-size:17px;display:flex;gap:7px;align-items:center}
 
 /* tracks: paintings on the wall, labels below */
 #tracks{flex-direction:column;gap:8px;overflow:hidden;color:var(--cream)}body[data-screen=tracks] #tracks{display:flex}
-#credit2{flex:1;text-align:right;text-wrap:balance}#with{display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;font-size:17px;flex:none}#with canvas{width:52px;height:38px;flex:none}#with span{display:flex;gap:9px;align-items:center}#with em{font-style:normal;font-weight:700;display:flex;gap:4px;align-items:center}
+#with{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;font-size:17px;flex:none}#with canvas{width:52px;height:38px;flex:none}
 .cards,.list,.shelf,.pieces{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;margin-inline:calc(var(--l)*-1) calc(var(--r)*-1);padding-inline:var(--l) var(--r);overscroll-behavior:contain}
 .turned :is(.cards,.list,.shelf,.pieces),.turned dialog{touch-action:none}/* moved by slide.js */
 .cards::-webkit-scrollbar,.list::-webkit-scrollbar,.shelf::-webkit-scrollbar,.pieces::-webkit-scrollbar{display:none}
 .cards{gap:14px;padding-block:2px 4px}
-.card{flex:none;border:0;background:none;color:inherit;padding:0;width:clamp(148px,42vh,220px);display:grid;gap:6px;text-align:center}
+.card{flex:none;border:0;background:none;color:inherit;padding:0;width:clamp(148px,54vh,250px);display:grid;gap:6px;text-align:center}
 .card .framed{display:block;aspect-ratio:1.42;box-shadow:0 5px 9px rgba(0,0,0,.45)}.card img{width:100%;height:100%;object-fit:cover;display:block;background:#3a1a18}
 .card .own{display:grid;place-items:center;background:var(--blue);color:var(--cream)}.card .own svg{width:62%;height:auto}
 .card .name{justify-self:center;display:flex;gap:9px;align-items:center;font-weight:700;font-size:17px;line-height:1;padding:5px 10px;background:var(--cream);color:var(--ink);border-radius:2px;white-space:nowrap}.card .name i{margin-right:-5px}
 .card[aria-pressed=true] .name{background:var(--ink);color:var(--cream);box-shadow:0 0 0 1.5px var(--cream)}
 .list{flex:1;align-items:stretch;padding-bottom:3px}
-.track{flex:1 0 118px;max-width:190px;min-height:108px;max-height:230px;border:0;border-radius:3px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade);padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:700;line-height:1.1}
-.track svg{width:100%;height:auto;flex:1;min-height:20px;stroke-width:2.6}.track small{white-space:nowrap;font-size:15px;font-weight:600;color:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:4px}
-.track .row{display:flex;gap:2px;font-size:clamp(14px,3.9vh,17px)}.track[data-now]{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade)}.track[data-now] :is(small,b){color:var(--ink)}.track[data-now] .star:not(.off){background:var(--ink)}
-.track.shut{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.track.shut>*{opacity:.72}.track b{color:var(--ink);font-weight:700}.track.plus{justify-content:center;align-items:center;text-align:center;font-weight:600}
+.track{flex:1 0 108px;max-width:220px;min-height:82px;max-height:28vh;border:0;border-radius:3px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:700;line-height:1.1}
+.track .row{display:flex;gap:4px;font-size:20px}.track[data-now]{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade)}.track[data-now] .star:not(.off){background:var(--ink)}
+.track.shut{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.track.shut>*{opacity:.72}.track.plus{justify-content:center;align-items:center;text-align:center;font-weight:600}
 
 /* garage: the toy cabinet */
 #garage{color:var(--cream)}#garage header,#bike-note,#traits{width:max-content;max-width:44%}#garage h2{font-size:26px}
@@ -100,8 +94,8 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 #way{display:none}#play.endless #way{display:block;height:4px;margin-top:5px;background:linear-gradient(var(--yellow),var(--yellow)) 0 0/var(--k,0%) 100% no-repeat rgba(253,246,228,.24)}
 #facts{margin:2px 0;display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}#facts:empty,#reach:empty{display:none}#facts dt{font-size:15px;line-height:1.15}#facts dd{margin:0;font-weight:700;font-size:17px;line-height:1.15}#facts .new{color:var(--yellow)}#reach{display:grid;gap:5px;font-weight:600}#reach .bar-line{background:rgba(253,246,228,.24)}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:0 34px}.goal{align-content:start;display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-weight:600;padding:4px 0}.goal .bar-line{grid-column:1/-1}.goal small{grid-column:1/-1;font-size:15px}
-.told{display:grid;grid-template-columns:1fr 1fr;gap:2px 34px}.told h3{margin:0 0 3px;font-size:17px}.told p+h3{margin-top:9px}.told p{display:flex;justify-content:space-between;gap:10px;font-weight:500;padding:2px 0}.told b{font-variant-numeric:tabular-nums}@media(max-width:560px){#stage:not(.turned) :is(.told,.goals,.pair){grid-template-columns:1fr}#stage:not(.turned) .found{grid-template-columns:repeat(5,1fr)}}
-.found{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:6px}.found div{text-align:center;font-weight:600;font-size:15px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}.found canvas{display:block;width:100%}.found .no canvas{filter:brightness(0);opacity:.2}
+.told{display:grid;grid-template-columns:1fr 1fr;gap:2px 34px}.told h3{margin:0 0 3px;font-size:17px}.told p{display:flex;justify-content:space-between;gap:10px;font-weight:500;padding:2px 0}.told b{font-variant-numeric:tabular-nums}@media(max-width:560px){#stage:not(.turned) :is(.told,.goals,.pair){grid-template-columns:1fr}#stage:not(.turned) .found{grid-template-columns:repeat(5,1fr)}}
+.met{display:flex;justify-content:space-between;font-weight:600;margin-top:16px}.found{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:6px}.found div{text-align:center;font-weight:600;font-size:15px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}.found canvas{display:block;width:100%}.found .no canvas{filter:brightness(0);opacity:.2}
 
 /* result: the ride hangs on the wall */
 #result{align-items:center;justify-content:center;gap:clamp(20px,5vw,60px)}body[data-screen=result] #result{display:flex}
@@ -126,7 +120,7 @@ dialog input{width:100%;border:0;border-radius:3px;min-height:48px;padding:4px 1
 .credits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px;margin:2px 0 8px}.credits a{color:inherit;font-size:15px;line-height:1.2;text-decoration:none;display:grid;gap:4px;align-content:start}.credits b{font-size:15px}.credits img{width:100%;aspect-ratio:1.42;object-fit:cover;--f:9px}.credits a b{text-decoration:underline;text-underline-offset:2px}
 #toast{position:absolute;left:50%;top:calc(var(--t,0px) + 12px);z-index:9;transform:translate(-50%,-12px);background:var(--ink);color:var(--cream);font-weight:600;border-radius:3px;padding:9px 16px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%;text-align:center;box-shadow:0 0 0 1.5px var(--cream)}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act{display:flex;gap:12px;align-items:center;padding-block:5px}#toast.act.on{pointer-events:auto}#toast .plate{color:var(--ink)}
 @media(max-height:340px){#bike-note{margin-top:2px;line-height:1.15}#traits{gap:0 10px;margin-top:5px;padding:5px 10px;font-size:15px}}
-@media(max-height:330px){.piece svg{height:22px}.card{width:140px}.track{min-height:92px}#credit{display:none}dialog .menu .plate{min-height:48px}}
-@media(max-aspect-ratio:1/1){#stage:not(.turned) #result{flex-direction:column}#photo{width:min(80%,430px)}.sum{width:min(80%,300px)}#garage header,#bike-note,#traits{max-width:60%}#editor header{flex-wrap:wrap}.corner{bottom:auto;top:calc(var(--t) + 170px)}}
+@media(max-height:330px){.piece svg{height:22px}.card{width:140px}.track{min-height:92px}dialog .menu .plate{min-height:48px}}
+@media(max-aspect-ratio:1/1){#stage:not(.turned) #result{flex-direction:column}#photo{width:min(80%,430px)}.sum{width:min(80%,300px)}#garage header,#bike-note,#traits{max-width:60%}#editor header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
-@media(max-width:700px){dialog .set .plate{min-width:44px}#stage:not(.turned) .plate{padding-inline:8px}#stage:not(.turned) .track{padding-inline:9px}#stage:not(.turned) .track .row{font-size:12px}}
+@media(max-width:700px){dialog .set .plate{min-width:44px}#stage:not(.turned) .plate{padding-inline:8px}#stage:not(.turned) .track{padding-inline:9px}}

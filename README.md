@@ -23,14 +23,14 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 ## Was es gibt
 
 - Endlos: eine Strecke, die beim Fahren immer neu entsteht, mit Klippen, Skischanzen, Riesentreppen, brechenden Wellen, Dächern, Tierumrissen, Höhlen, Dunkelheit, Abgründen, zwei Wegen, Stürzen durch Kreise und ruhigen Stücken. Alle paar Minuten fährt man durch einen Goldrahmen ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Es geht genauso viel hoch wie runter, und es wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
-- Fortschritt: Marken, Rekorde und Entdeckungen in Endlos, alles auf einen Blick hinter dem Sternezähler auf dem Start
+- Fortschritt: Sterne, Fahrzeuge und Entdeckungen hinter dem Sternezähler auf dem Start, Rekorde eine Seite weiter
 - 95 Strecken in 19 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Je drei Sterne nach Zeit
 - Jedes Fahrzeug hat auf jeder Strecke eigene Ziele, Sterne, eine Bestzeit und einen Gegner im gleichen Fahrzeug, in Endlos eine eigene Bestweite
 - 22 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
 - Eis in den Schneebergen: kaum Halt, es zählt der Schwung
-- Editor für eigene Strecken: mit dem Finger zeichnen, dazu fertige Teile wie Sprung, Looping, Wippe und Kreise. Teilen per Code
-- Spielstand auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen
+- Editor für eigene Strecken (unter Strecken, „Eigene“): mit dem Finger zeichnen, dazu fertige Teile wie Sprung, Looping, Wippe und Kreise. Teilen per Code
+- Spielstand auf dem Gerät, Umzug über „Spielstand kopieren“ in den Einstellungen unter „Mehr“
 - Ist Klarheit im selben Browser mit Nextcloud verbunden, kommt der Spielstand von selbst als Datei dorthin (`src/cloud.js`). Zurück geht es nur von Hand: „Spielstand einfügen“, „Datei laden“
 
 ## Entwickeln
@@ -84,7 +84,7 @@ Werkzeuge, alle mit `node tools/<name>`:
 
 ## Bilder, Musik, Fremdes
 
-**Gemälde**, alle frei nutzbar (CC0) aus dem Metropolitan Museum of Art und dem Smithsonian American Art Museum. Titel, Jahr und Link stehen in `src/gallery.js` und im Spiel unter Einstellungen, „Bilder und Musik“. Der Goldrahmen ist [dieser im Metropolitan Museum](https://www.metmuseum.org/art/collection/search/459723).
+**Gemälde**, alle frei nutzbar (CC0) aus dem Metropolitan Museum of Art und dem Smithsonian American Art Museum. Titel, Jahr und Link stehen in `src/gallery.js` und im Spiel unter Einstellungen, „Mehr“, „Bilder und Musik“. Der Goldrahmen ist [dieser im Metropolitan Museum](https://www.metmuseum.org/art/collection/search/459723).
 
 **Musik**, alles gemeinfrei:
 - „Bilder einer Ausstellung“ von Modest Mussorgski, Skidmore College Orchestra ([Free Music Archive](https://freemusicarchive.org/music/Skidmore_College_Orchestra/Mussorgskys_Pictures_at_an_Exhibition), Public Domain)

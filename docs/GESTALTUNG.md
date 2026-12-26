@@ -56,8 +56,10 @@ Der Platz ändert sich nie von selbst. Wie oft etwas gebraucht wird, ist geschä
 | Fahren, Endlos | 20 | rechts unten, die größten Flächen |
 | Strecken, Garage | 10 | direkt darunter |
 | Pause | 5 | oben links |
-| Fortschritt, Einstellungen, Editor | 1 | links, klein |
-| Bilder und Musik, Spielstand | selten | ganz unten in den Einstellungen |
+| Fortschritt, Einstellungen | 1 | oben rechts, klein |
+| Editor | 1 | Strecken, letztes Bild „Eigene“ |
+| Rekorde | selten | in Fortschritt |
+| Gegner, Motor, Bilder und Musik, Spielstand | selten | Einstellungen, „Mehr“ |
 
 ## Pause und zurück
 - Pause, Escape und die Zurück-Geste öffnen beim Fahren immer dasselbe Fenster. Oben steht „Weiter“, danach zählt es drei, zwei, eins.
@@ -83,6 +85,8 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 ## Worauf es sich stützt
 - **Blick:** [SEEV, Wickens 2009](https://corescholar.libraries.wright.edu/isap_2009/47): Auffälligkeit, Aufwand, Erwartung und Wert lenken den Blick.
 - **Hintergrund:** Ein unruhiger Hintergrund erschwert das Finden, deshalb der Dunst über den Gemälden. [Wie man Verwirrung im Bild vermeidet](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game), [Lesbarkeit in Sable](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability).
+- **Aufgeräumt:** Seltenes auf eine zweite Seite zu legen, macht die erste leichter zu lernen und schneller ([Nielsen Norman Group](https://www.nngroup.com/articles/progressive-disclosure/), Erfahrung aus vielen Nutzertests). Voraussetzung: Vorn steht wirklich das Häufige. [Alto’s Adventure](https://www.macstories.net/reviews/altos-adventure-review-a-beautiful-descent/) beginnt mit einem Tipp, bei [Trials Rising](https://opencritic.com/game/7093/trials-rising/reviews) lobten viele die Strecken und bemängelten Menüs und Währungen.
+- **Wieder spielen wollen:** Selbst wählen und spürbar besser werden sagt voraus, ob man weiterspielen möchte ([Ryan, Rigby, Przybylski 2006](https://link.springer.com/content/pdf/10.1007%2Fs11031-006-9051-8.pdf), vier Befragungen). Deshalb Sterne und Bestweiten statt täglicher Belohnungen.
 - **Effekte:** [Kao 2020](https://www.x-mol.com/paper/1307980428882448384): Zu viele und zu wenige Effekte machen ein Spiel schlechter, mittlere am besten. Deshalb Konfetti und Blitz nur im Ziel, sonst Ruhe.
 - **Tippziele:** [Parhi u. a. 2006](https://www.microsoft.com/en-us/research/?p=155150): Mit dem Daumen etwa 9 bis 10 mm. Hier mindestens 44 Punkte, das Häufige größer.
 - **Fester Platz:** [Findlater & McGrenere 2004](https://www.cs.ubc.ca/labs/edapt/papers/findlater2004.pdf): Menüs, die sich nicht von selbst umordnen, sind schneller.

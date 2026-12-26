@@ -63,6 +63,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Gegner aus hellem Papier mit dunklem Rand | Auf manchen Gemälden war er kaum zu sehen und mit dem eigenen Fahrzeug zu verwechseln. |
 | Orchester, zu jedem Gemälde ein Stück | Der Nutzer mag es sehr. Die alten Songs bleiben unter „Modern“. |
 | Motor rau, aber nicht laut | mehrmals nachgestellt |
+| Aufgeräumt: Start mit vier Zielen, Streckenkarten nur mit Name und Sternen, „Mehr“ und „Rekorde“ | Der Nutzer fand das Spiel zu überladen. Entfallen ist auf den Karten nur, was beim Fahren oben steht (Ziel, Bestzeit), und der kleine Umriss der Strecke. Alles andere liegt eine Seite tiefer. |
 
 ## Verworfen, nicht wieder vorschlagen
 
@@ -76,6 +77,10 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | NCS-Musik | braucht in Spielen eine Lizenz |
 | Gefüllter Boden statt Linie | Geist-Fahrzeuge passen dann nicht |
 | Selbst gemalte oder erzeugte Landschaften | wirkten künstlich |
+| Meerjungfrau, Teppich, Phönix, Drache, Autos mit Gesicht | gebaut und wieder herausgenommen: 22 Fahrzeuge reichen |
+| Großer Preis (fünf Strecken gegen drei Gegner), Platz auf jeder Strecke | gebaut und herausgenommen: Das Spiel wurde zu voll |
+| Irrgarten mit Schlüsseln und Toren, Tricks als Lehrgang | angefangen und auf Wunsch gestoppt, aus demselben Grund |
+| Strecke des Tages | gefragt und abgelehnt |
 
 ## Fehler, die nicht wiederkommen dürfen
 

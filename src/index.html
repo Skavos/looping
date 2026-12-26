@@ -21,17 +21,16 @@
 
   <section class="screen" id="home">
     <h1>Looping</h1>
-    <button class="plate stars-all" id="total" aria-label="Fortschritt"></button>
+    <div class="corner"><button class="round" id="cloud" hidden><svg viewBox="0 0 24 24"><path/></svg></button><button class="plate" id="total"></button><button class="round gear" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button></div>
     <nav class="ways">
       <button class="ticket main" id="go"><b>Fahren</b><span id="go-where"></span></button>
       <button class="ticket" id="to-endless"><b>Endlos</b><span id="far"></span></button>
       <div class="two"><button class="plate" id="to-tracks">Strecken</button><button class="plate" id="to-garage">Garage</button></div>
     </nav>
-    <div class="corner"><button class="round gear" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button><button class="round" id="cloud" hidden><svg viewBox="0 0 24 24"><path/></svg></button><button class="plate" id="to-editor">Editor</button><p class="credit" id="credit"></p></div>
   </section>
 
   <section class="screen wall" id="tracks">
-    <header><button class="round back" aria-label="Zurück"><svg><use href="#i-back"/></svg></button><h2>Strecken</h2><p class="credit" id="credit2"></p><button class="plate" id="with"><canvas width="104" height="76"></canvas><span></span></button><button class="round gear" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button></header>
+    <header><button class="round back" aria-label="Zurück"><svg><use href="#i-back"/></svg></button><h2>Strecken</h2><button class="plate" id="with"><canvas width="104" height="76"></canvas><span></span></button></header>
     <div class="cards" id="cards"></div>
     <div class="list" id="list"></div>
   </section>

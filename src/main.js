@@ -33,7 +33,7 @@ const view = new View(canvas), OWN = WORLDS.length; // the card after the last w
 settle();
 const lastWorld = () => LEVELS[Math.min(store.last, LEVELS.length - 1)].world;
 let W = 0, H = 0, screenNow = 'home';
-const WALL = -1, credit = w => w < OWN ? `${GALLERY[w].artist}: ${GALLERY[w].title}, ${GALLERY[w].year}` : ''; // the wall of the museum instead of a painting; who painted what is seen
+const WALL = -1; // the wall of the museum instead of a painting
 
 // ---------- layout: always landscape; a phone held upright gets the picture turned ----------
 function layout() {
@@ -77,7 +77,7 @@ const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin
 const demo = {
   i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90],
   start() { this.i = this.list[lastWorld()]; this.load(); },
-  load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; $('credit').textContent = credit(this.world); ahead(); },
+  load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; ahead(); },
   frame(dt) {
     if (this.warm > 0) { this.sim ||= new Sim(trackOf(this.i), BIKES[0]); this.sim.state = 'run'; for (let k = 0; k < 2; k++) this.sim.step({ gas: 1, brake: 0, lean: 0 }); if (!--this.warm) this.sim = null; } // the physics runs in unseen once, or the first real ride would begin with a jolt
     this.t += dt; const end = this.run.length / RATE;
@@ -90,7 +90,7 @@ const demo = {
 let waiting = null; // the endless ride behind the button, made ahead
 const ahead = () => { if (screenNow === 'home') view.prepare(LEVELS[nextTrack()].world, ...waiting ? [waiting.def.world] : [], (LEVELS[demo.i].world + 1) % OWN); }; // paint what one tap could open
 function drawHome() {
-  $('total').innerHTML = `${STAR}${sum()} von ${LEVELS.length * 3}<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${line100(sum() / LEVELS.length / 3)}`;
+  $('total').innerHTML = `${STAR}${sum()}`; $('total').setAttribute('aria-label', `Fortschritt: ${starsOf(sum())}`);
   const wait = store.waits[store.bike], far = store.fars[store.bike]; fetchRival(store.bike);
   $('far').textContent = wait ? `Weiter ab ${metres(wait.far)}` : far ? `Bestweite ${metres(far)}` : store.far ? `Noch nie mit ${bikeById(store.bike).name}` : 'Immer eine neue Strecke';
   const i = nextTrack(); $('go-where').textContent = `${WORLDS[LEVELS[i].world].name}: ${LEVELS[i].name}`;
@@ -254,16 +254,10 @@ function leave() { const d = race?.def; snd.stopEngine(); if (d?.track.endless) 
 
 // ---------- track list ----------
 let world = 0;
-const line = (track, w = 100, h = 48) => { // the track as a pictogram
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const all = [...track.strips, ...track.stars, ...track.seesaws.map(s => [{ x: s.x - s.len / 2, y: s.y }, { x: s.x + s.len / 2, y: s.y }])];
-  for (const s of all) for (const p of s) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-  const kx = (w - 4) / (x1 - x0), ky = Math.min(kx * 3.2, (h - 5) / Math.max(1, y1 - y0)), d = all.map(s => s.filter((_, i) => i % 3 === 0 || i === s.length - 1).map((p, i) => `${i ? 'L' : 'M'}${(2 + (p.x - x0) * kx).toFixed(1)} ${(h - 2.5 - (p.y - y0) * ky).toFixed(1)}`).join('')).join('');
-  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
-};
 // The times and stars on this page are those of one vehicle: it stands at the top, a tap leads to the others
 function rider() {
   const b = $('with'), q = bikeById(store.bike), c = b.querySelector('canvas').getContext('2d'), k = small(q, 40, 72); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 104, 76); c.setTransform(k, 0, 0, -k, 52, 73); drawBike(c, restPose(q.id), { ...look(), res: k, edge: CREAM });
-  b.querySelector('span').innerHTML = `${q.name}<em>${STAR}${starsWith(q.id)}</em>`; b.setAttribute('aria-label', `Mit ${q.name}: ${starsOf(starsWith(q.id))}. Anderes Fahrzeug wählen`);
+  b.querySelector('span').textContent = q.name; b.setAttribute('aria-label', `Mit ${q.name}: ${starsOf(starsWith(q.id))}. Anderes Fahrzeug wählen`);
 }
 let cardsReady = false;
 function openTracks(w = lastWorld()) {
@@ -281,16 +275,15 @@ function openTracks(w = lastWorld()) {
 }
 function fillTracks() {
   if (world < OWN) view.prepare(world); // so that a track opens at once
-  [...$('cards').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === world); const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; }); $('credit2').textContent = credit(world);
+  [...$('cards').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === world); const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
   const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
-  const tile = (name, track, best, par, go, now) => {
-    const b = el('button', 'track', `<span class="n"></span>${line(track)}<small></small>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
-    b.lastElementChild.innerHTML = `<span class="row">${stars(best?.s || 0)}</span>${best?.t ? `<b>${secs(best.t)}</b>` : par ? `Ziel ${short(par[0])}` : ''}`;
+  const tile = (name, best, go, now) => { // name and stars only: goal and best time stand above the ride, where one needs them
+    const b = el('button', 'track', `<span class="n"></span><span class="row">${stars(best?.s || 0)}</span>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
     b.onclick = () => { snd.wake(); snd.play.tap(); go(); }; list.append(b); return b;
   };
-  if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, trackOf(i), bestOf(store.bike, l.id), goalsOf(store.bike, l.id), ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); return; }
+  if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, bestOf(store.bike, l.id), ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); return; }
   const plus = el('button', 'track plus', 'Neue Strecke'); plus.onclick = () => { snd.play.tap(); openEditor(); }; list.append(plus);
-  for (const m of store.maps) tile(m.name, buildOwn(m.pieces, m.world), bestOf(store.bike, 'map-' + m.id), [m.par], () => ownMenu(m));
+  for (const m of store.maps) tile(m.name, bestOf(store.bike, 'map-' + m.id), () => ownMenu(m));
   const code = el('button', 'track plus', 'Code einfügen'); code.onclick = pasteCode; list.append(code);
 }
 function start(def) { goWide(); askForMotion().finally(() => { if (screenNow !== 'play') begin(def); else if (race?.def !== def) begin(def); }); }
@@ -411,28 +404,35 @@ function pause() {
     d.append(m); if (long) { const n = el('p', 'note'); n.textContent = 'Im Hauptmenü wartet diese Fahrt, bis du weiterfährst.'; n.style.cssText = 'margin-top:9px;text-align:center'; d.append(n); }
   }, null, false);
 }
-function progress() { // everything reached so far, behind the star counter on the start screen
+function progress() { // behind the star counter on the start screen: how far one is, and what one has met
   ask('Fortschritt', d => { d.classList.add('wide');
-    const top3 = el('div', 'goals'), goal = (name, n, of, note) => { const q = el('div', 'goal', `<span>${name}</span><b>${n} von ${of}</b>${line100(n / of, true)}${note ? `<small>${note}</small>` : ''}`); top3.append(q); }, soon = BIKES.find(b => b.stars > sum()), { top, total } = store;
+    const top3 = el('div', 'goals'), goal = (name, n, of, note) => { const q = el('div', 'goal', `<span>${name}</span><b>${n} von ${of}</b>${line100(n / of, true)}${note ? `<small>${note}</small>` : ''}`); top3.append(q); }, soon = BIKES.find(b => b.stars > sum());
     goal('Sterne', sum(), LEVELS.length * 3); goal('Strecken', LEVELS.filter(l => store.best[l.id]).length, LEVELS.length); goal('Fahrzeuge', BIKES.filter(b => b.stars <= sum()).length, BIKES.length, soon && `Noch ${starsOf(soon.stars - sum())} bis ${soon.name}`);
-    d.append(top3); const box = el('div', 'told'), list = (title, rows) => box.append(el('div', '', `<h3>${title}</h3>` + rows.map(([a, b]) => `<p><span>${a}</span><b>${b}</b></p>`).join(''))); box.style.marginTop = '10px';
-    list('Rekorde in Endlos', [['Bestweite', metres(store.far)], ['Längste Zeit', lasted(top.time)], ['Meiste Welten', top.worlds], ['Meiste Saltos', top.flips], ['Weitester Sprung', metres(top.jump)]]);
-    list('Insgesamt', [['Gefahren', kilometres(total.m)], ['Fahrzeit', lasted(total.s)], ['Saltos', total.flips.toLocaleString('de-DE')]]); d.append(box);
-    const all = [...FINDS, { id: RIFT, name: 'Der Riss' }], seen = all.filter(f => store.found[f.id]).length, sky = el('div', 'found'); box.lastChild.insertAdjacentHTML('beforeend', `<h3>Entdeckungen in Endlos</h3><p><span>Gefunden</span><b>${seen} von ${all.length}</b></p>`);
-    for (const f of all) { const have = store.found[f.id], q = el('div', have ? '' : 'no'); q.append(pictureOf(f.id, 20), have ? f.name : ''); q.setAttribute('aria-label', have ? f.name : 'Noch nicht entdeckt'); sky.append(q); } d.append(sky);
+    const all = [...FINDS, { id: RIFT, name: 'Der Riss' }], sky = el('div', 'found'), head = el('p', 'met', `<span>Entdeckungen in Endlos</span><b>${all.filter(f => store.found[f.id]).length} von ${all.length}</b>`);
+    for (const f of all) { const have = store.found[f.id], q = el('div', have ? '' : 'no'); q.append(pictureOf(f.id, 20), have ? f.name : ''); q.setAttribute('aria-label', have ? f.name : 'Noch nicht entdeckt'); sky.append(q); }
+    d.append(top3, head, sky); foot(d, ['Rekorde', records]);
   });
 }
-function settings(back) {
-  const again = () => settings(back);
-  ask('Einstellungen', d => {
+function records() {
+  const { top, total } = store;
+  ask('Rekorde', d => { d.classList.add('wide'); const box = el('div', 'told'), list = (title, rows) => box.append(el('div', '', `<h3>${title}</h3>` + rows.map(([a, b]) => `<p><span>${a}</span><b>${b}</b></p>`).join('')));
+    list('Endlos', [['Bestweite', metres(store.far)], ['Längste Zeit', lasted(top.time)], ['Meiste Welten', top.worlds], ['Meiste Saltos', top.flips], ['Weitester Sprung', metres(top.jump)]]);
+    list('Insgesamt', [['Gefahren', kilometres(total.m)], ['Fahrzeit', lasted(total.s)], ['Saltos', total.flips.toLocaleString('de-DE')]]); d.append(box);
+  }, progress);
+}
+function settings(back, more) { // four one may want to change often, everything else behind "Mehr"
+  const again = () => settings(back, more || true);
+  ask(more ? 'Mehr Einstellungen' : 'Einstellungen', d => {
     let box = d; const row = (name, key, opts, after) => { const r = el('div', 'set', '<span></span><div></div>'); r.firstChild.textContent = name; for (const [v, t] of opts) { const b = el('button', 'plate'); b.textContent = t; b.setAttribute('aria-pressed', store[key] === v); b.onclick = () => { store[key] = v; save(); for (const q of r.lastChild.children) q.setAttribute('aria-pressed', q === b); after?.(); snd.play.tap(); }; r.lastChild.append(b); } box.append(r); };
     d.classList.add('wide'); d.append(box = el('div', 'pair'));
-    row('Steuerung', 'control', [['neigen', 'Neigen'], ['knoepfe', 'Knöpfe']], askForMotion); row('Geräusche', 'sound', [[true, 'An'], [false, 'Aus']]);
-    row('Neigung', 'tilt', [['sanft', 'Sanft'], ['normal', 'Normal'], ['stark', 'Stark']]); row('Motor', 'motor', [[true, 'An'], [false, 'Aus']]);
-    row('Gegner', 'ghost', [['beste', 'Beste'], ['sterne', 'Ziel'], ['aus', 'Aus']]); row('Musik', 'music', [['klassik', 'Klassik'], ['modern', 'Modern'], ['aus', 'Aus']], () => snd.playSong());
+    if (!more) {
+      row('Steuerung', 'control', [['neigen', 'Neigen'], ['knoepfe', 'Knöpfe']], askForMotion); row('Geräusche', 'sound', [[true, 'An'], [false, 'Aus']]);
+      row('Neigung', 'tilt', [['sanft', 'Sanft'], ['normal', 'Normal'], ['stark', 'Stark']]); row('Musik', 'music', [['klassik', 'Klassik'], ['modern', 'Modern'], ['aus', 'Aus']], () => snd.playSong());
+      return foot(d, ['Mehr', again]);
+    }
+    row('Gegner', 'ghost', [['beste', 'Beste'], ['sterne', 'Ziel'], ['aus', 'Aus']]); row('Motor', 'motor', [[true, 'An'], [false, 'Aus']]);
     if (screenNow === 'home') { const n = el('p', 'note'); n.textContent = cloudLine(cloudNow()); n.style.marginTop = '8px'; d.append(n); foot(d, ['Bilder und Musik', () => credits(again)], ['Spielstand kopieren', copyGame], ['Spielstand einfügen', pasteGame]); }
-    else if (!back) foot(d, ['Hauptmenü', toMenu]); // from the pause the way to the main menu is one step back, where it always is
-  }, back);
+  }, more === 'only' ? back : more ? () => settings(back) : back); // only: opened by the cloud, so back leads to where it is
 }
 function credits(back) { // who made what hangs and plays here
   ask('Bilder und Musik', d => { d.classList.add('wide');
@@ -475,9 +475,8 @@ $('to-endless').onclick = () => { if (!waiting) return; snd.play.tap(); const { 
 $('to-tracks').onclick = () => { snd.play.tap(); openTracks(); };
 $('total').onclick = () => { snd.play.tap(); progress(); };
 $('to-garage').onclick = () => { snd.play.tap(); openGarage(); }; $('with').onclick = () => { snd.play.tap(); openGarage({ world }); };
-$('to-editor').onclick = () => { snd.play.tap(); if (store.maps.length) openTracks(OWN); else openEditor(); };
 for (const b of document.querySelectorAll('.gear')) b.onclick = () => { snd.play.tap(); settings(); };
-$('cloud').onclick = () => { snd.play.tap(); settings(); };
+$('cloud').onclick = () => { snd.play.tap(); settings(undefined, 'only'); }; // to the line that says when the game was saved
 for (const b of document.querySelectorAll('.back')) b.onclick = () => { snd.play.tap(); stepBack(); };
 quick($('pause'), () => { snd.play.tap(); pause(); }); $('leave').onclick = leave; quick($('again'), () => restart(true));
 $('retry').onclick = () => { snd.play.tap(); if (race.def.track.endless) begin(rematch(race.def.track)); else { show('play'); restart(true); } };
