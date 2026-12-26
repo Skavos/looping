@@ -63,7 +63,12 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   };
   if (res) stamp(c, `near ${tag} ${night} ${edge}`, res, [-1.7, -0.75, 1.5, 1.6], frame, edge); else frame(c);
   if (toy.key) { c.save(); c.translate(...toy.key); c.rotate(pose.key || 0); res ? stamp(c, `key ${L.id} ${res} ${design === 'gegner'}`, res, [-0.36, -0.36, 0.36, 0.36], c => wingKey(c, design === 'gegner')) : wingKey(c, design === 'gegner'); c.restore(); }
+  if (toy.open) { const up = !!pose.open, col = L.stoff, B = up ? [-1.2, -0.1, 1.2, 1.6] : [-0.2, -0.1, 0.2, 1.3]; c.save(); c.translate(...toy.open); if (up) c.rotate(-pose.a * 0.6); res ? stamp(c, `umbrella ${up} ${col} ${res} ${edge}`, res, B, c => umbrella(c, up, col), edge) : umbrella(c, up, col); c.restore(); }
   c.globalAlpha = alpha; c.restore();
+}
+function umbrella(c, up, col) { // folded it stands behind the seat, in the air it opens
+  rod(c, [0, 0, 0, up ? 1.2 : 0.82], 0.035, INK, 0); if (!up) return part(c, new Path2D('M0 .92 Q-.1 .6 -.09 .22 L.09 .22 Q.1 .6 0 .92 Z'), col, { d1: 0.02, key: 0.026 });
+  part(c, new Path2D('M-1.08 .92 Q-.9 1.48 0 1.5 Q.9 1.48 1.08 .92 Q.9 1.04 .72 .92 Q.54 1.06 .36 .92 Q.18 1.06 0 .92 Q-.18 1.06 -.36 .92 Q-.54 1.06 -.72 .92 Q-.9 1.04 -1.08 .92 Z'), col, { d1: 0.04 }); for (const x of [-0.36, 0, 0.36]) stroke(c, new Path2D(`M${x} .94 Q${x * 0.9} 1.3 0 1.49`), INK, 0.02);
 }
 function wingKey(c, pale) { // the key of the clockwork: two eyes on a shaft. It turns, so one sees how far it is wound up
   const col = pale ? '#d9d3c2' : GOLD; for (const s of [-1, 1]) { const p = new Path2D(); p.ellipse(s * 0.17, 0, 0.13, 0.1, 0, 0, TAU); p.ellipse(s * 0.18, 0, 0.055, 0.042, 0, 0, TAU, true); part(c, p, col, { d1: 0.022, key: 0.026 }); } part(c, new Path2D('M-.075 -.05 H.075 V.05 H-.075 Z'), col, { d1: 0.018, key: 0.024 }); c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 0.022, 0, TAU); c.fill();

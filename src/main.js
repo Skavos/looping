@@ -140,7 +140,7 @@ function restart(snap = true) {
 }
 const lives = () => { $('aim').innerHTML = Array.from({ length: Math.max(3, race.lives) }, (_, i) => `<i class="life${i < race.lives ? '' : ' off'}"></i>`).join('') + (race.lead != null ? `  ${Math.abs(race.lead) < 0.05 ? 'gleichauf' : `${Math.abs(race.lead).toFixed(1).replace('.', ',')} s ${race.lead < 0 ? 'zurück' : 'vorn'}`}` : race.before ? `  Beste ${metres(race.before)}` : ''); };
 const lifeNews = s => s.ghost ? 'endlos-geist' : 'endlos'; // a ghost can only fall, so it gets no life back
-const special = s => ['hop', 'glide', 'thrust', 'magnet', 'cage', 'light', 'bounce', 'salto', 'wing', 'swell', 'hover', 'wind', 'rise'].some(k => s[k]) && !store.seen.includes(s.id);
+const special = s => ['hop', 'glide', 'thrust', 'magnet', 'cage', 'light', 'bounce', 'salto', 'wing', 'swell', 'hover', 'wind', 'rise', 'sure'].some(k => s[k]) && !store.seen.includes(s.id);
 const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
 const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front), blocks: s.blocks.map(b => body(b.body)), saws: s.seesaws.map(b => body(b.body)), debris: (s.debris || []).map(d => body(d.body)) });
 const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, a: p.a + (q.a - p.a) * k });
@@ -159,10 +159,10 @@ function ride(dt) {
     if (sim.state === 'run') { const { x, y, a } = race.now.bike; if (race.def.track.endless) stretch([x, y, a]); else if (race.rec.length / RATE <= sim.time) race.rec.push([x, y, a]); }
     for (const e of sim.events) happen(e);
   }
-  const k = race.left / DT, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k), key: sim.wound * -9 }, v = sim.bike.getLinearVelocity();
+  const k = race.left / DT, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k), key: sim.wound * -9, open: !!sim.open }, v = sim.bike.getLinearVelocity();
   const crashed = sim.state === 'crashed', bikes = [];
   if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = g === race.rival ? race.trail.time(sim.time) : sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: 0.7, ghost: true }); }
-  bikes.push({ pose, look: race.look, rider: !crashed, bow: spec.salto && !crashed && (sim.air > 0.1 || sim.glow > 0) ? Math.max(sim.spun, sim.glow > 0 ? 1 : 0) : null, fire: Math.max(0, sim.rising / RISE) });
+  bikes.push({ pose, look: race.look, rider: !crashed, bow: spec.salto && !crashed && (sim.air > 0.1 || sim.glow > 0) ? Math.max(sim.spun, sim.glow > 0 ? 1 : 0) : null, hoist: Math.max(0, sim.rising / RISE) });
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
   view.follow(eye.x, eye.y, crashed ? 0 : v.x, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
@@ -181,7 +181,7 @@ function happen(e) {
   else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.world !== race.def.world) race.worlds++; if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; keepFar(); }
   else if (e.type === 'heart') { const more = race.lives < MOST; if (more) race.lives++; race.took = race.sim.far + 2; lives(); keepFar(); pop(more ? 'Extraleben' : `Schon ${MOST} Leben`); snd.play.star(2); buzz(20); }
   else if (e.type === 'find') { discover(e.id, FINDS.find(f => f.id === e.id).name); snd.play.star(2); buzz(20); }
-  else if (e.type === 'rise') { const { x, y } = race.now.bike; view.ashes(x, y); race.risen = true; if (race.def.track.endless) keepFar(); pop('Aus der Asche'); snd.play.rise(); buzz(30); }
+  else if (e.type === 'rise') { race.risen = true; if (race.def.track.endless) keepFar(); pop('Hochgezogen'); snd.play.rise(); buzz(30); }
   else if (e.type === 'peg') { snd.play.knock(); if (e.force > 1) buzz(8); }
   else if (e.type === 'done') { snapshot(); snd.play.shutter(); restartAnim($('flash')); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
 }

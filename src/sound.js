@@ -36,7 +36,7 @@ export const play = {
   knock() { if (on()) { const f = 700 + Math.random() * 500; tone(f, 0.06, { vol: 0.13, to: f * 0.7 }); } },
   crash() { if (!on()) return; hiss(0.4, 1800, 0.5, { to: 200, q: 0.6 }); tone(220, 0.35, { type: 'square', vol: 0.14, to: 45 }); tone(900, 0.09, { vol: 0.14, wait: 0.12, to: 500 }); tone(740, 0.08, { vol: 0.1, wait: 0.27, to: 420 }); },
   flip(n) { if (on()) { tone(520 + n * 60, 0.1, { vol: 0.16 }); tone(780 + n * 60, 0.16, { vol: 0.16, wait: 0.07 }); } },
-  rise() { if (on()) { hiss(0.7, 300, 0.4, { to: 2600, q: 0.7 }); [392, 523, 659, 784].forEach((f, i) => tone(f, 0.32, { vol: 0.15, wait: 0.12 + i * 0.12 })); } },
+  rise() { if (on()) for (let i = 0; i < 7; i++) tone(300 + i * 34, 0.05, { vol: 0.14, wait: i * 0.085, to: 220 + i * 30 }); }, // the ratchet of a winch
   shutter() { if (on()) { hiss(0.05, 5000, 0.4); hiss(0.05, 3500, 0.3, { wait: 0.09 }); } },
   star(i) { if (on()) { const f = [523, 659, 784][i]; tone(f, 0.4, { vol: 0.24 }); tone(f * 2, 0.5, { type: 'sine', vol: 0.12, wait: 0.02 }); } },
   record() { if (on()) [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, { vol: 0.2, wait: i * 0.09 })); },
