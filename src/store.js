@@ -4,10 +4,11 @@ import { LOOKS } from './toys.js';
 import { LEVELS, WORLDS, PIECES, DRAWN } from './levels.js';
 import { FINDS, RIFT } from './rare.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
+const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, cups: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
 // keeps what is usable and drops damaged parts, so that one bad entry never stops the game
 export const goodMap = m => !!m?.id && !!m.name && m.world >= 0 && m.world < WORLDS.length && Array.isArray(m.pieces) && m.pieces.length <= 80 && m.pieces.every(p => Array.isArray(p) && PIECES.some(q => q[0] === p[0]) && [0, 1, 2].includes(p[1]) && (p[0] !== 'z' || DRAWN.test(p[2]))) && m.par > 0;
 export const goodDesign = (q, bike) => !!LOOKS[bike]?.some(d => d.id === q);
+export const goodCup = (c, id) => [1, 2, 3, 4].includes(c?.p) && c.t > 0 && c.t < 1e5 && WORLDS.some(w => w.id === id); // place and time in the Grand Prix of a painting
 export const goodFind = (n, id) => n > 0 && n < 1e6 && (id === RIFT || FINDS.some(f => f.id === id)); // how often it was seen
 // best: the fastest time and the most stars of a track, whatever it was ridden with; that opens tracks and vehicles. rides, fars, waits: the same for each vehicle on its own: times and stars, the endless distance, the endless ride that waits
 const WAIT = r => r?.seed >= 0 && r.x > 0 && r.x < 1e6 && r.far > 0 && r.far < 1e6 && [1, 2, 3, 4, 5].includes(r.lives) && r.flips >= 0 && r.worlds > 0 && r.before >= 0 && r.time >= 0 && r.jump >= 0, BIKE = k => BIKES.some(b => b.id === k);
@@ -20,7 +21,7 @@ function tidy(d) {
   q.best = part(q.best, b => b?.t >= 0 && b.s >= 0 && b.s <= 3 && BIKES.some(x => x.id === b.bike) && (b.run === undefined || /^[-\d,;]+$/.test(b.run)));
   q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b]; }))]));
   q.fars = part(q.fars, (v, k) => BIKE(k) && v > 0 && v < 1e6); q.waits = part(q.waits, (v, k) => BIKE(k) && WAIT(v)); for (const r of Object.values(q.waits)) if (!(typeof r.run === 'string' && RUN.test(r.run))) r.run = '';
-  q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
+  q.cups = Object.fromEntries(Object.entries(part(q.cups, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, part(own, goodCup)])); q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
   if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;
   const g = q.trip; if (g && !(g.seed >= 0 && g.far > 0 && g.far < 1e6 && g.pace > 0 && g.ed > 0 && BIKES.some(b => b.id === g.bike) && typeof g.run === 'string' && RUN.test(g.run))) q.trip = null; // the endless track ridden last, with the ghost on it
   if (!d?.fars && (q.far > 0 || d?.ride)) { // saved by a version that did not yet tell the vehicles apart: the endless records belong to the one that was ridden last

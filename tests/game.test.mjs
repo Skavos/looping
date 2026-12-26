@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { fieldOf, standing, placeIn, tracksOf, Shadow } from '../src/cup.js';
 import { Sim } from '../src/sim.js';
 import { BIKES, bikeById, powerOf, GRAVITY } from '../src/bikes.js';
 import { Rainbow } from '../src/rainbow.js';
@@ -15,7 +16,7 @@ import { Endless, EDITION, KINDS, dice, lay } from '../src/endless.js';
 import { SKILL, HEARTS } from '../src/skill.js';
 import { Trail, lead } from '../src/trail.js';
 import { RATE, pack, unpack, tight, loose } from '../src/store.js';
-import { goalsOf } from '../src/records.js';
+import { goalsOf, rankOf } from '../src/records.js';
 import { GOALS } from '../src/goals.js';
 import { STEEP, HOME, setPace } from '../src/steep.js';
 import { ride, steer } from '../tools/bot.mjs';
@@ -191,6 +192,30 @@ test('the unicorn gets swing from a clean somersault, others do not, and whoever
 test('the broom flies where its handle points, but never gains anything out of nothing', () => {
   const [up, level, down] = [0.5, 0, -0.5].map(a => leap('hexe', -14, hold(a))), other = [0.5, -0.5].map(a => leap('blitz', -14, hold(a))); assert.ok(up.far > level.far + 10 && level.far > down.far + 10, [up, level, down].map(q => q.far.toFixed(0)).join(' ')); assert.ok(Math.abs(other[0].far - other[1].far) < 3, 'others fall as they fall');
   for (const q of [up, level, down]) assert.ok(q.most < 1.03, q.most.toFixed(3));
+});
+
+test('the Grand Prix: three others on every painting for every vehicle, the best near three stars, the last near two', () => {
+  WORLDS.forEach((w, i) => { for (const b of BIKES) { const own = tracksOf(i), field = fieldOf(i, b.id), sum = l => l.reduce((a, c) => a + c, 0), [three, two] = [0, 1].map(k => sum(own.map(l => goalsOf(b.id, l.id)[k]))), all = field.map(f => sum(f.times)); assert.equal(own.length, 5);
+    assert.equal(new Set([b.id, ...field.map(f => f.bike)]).size, 4, `${w.id} ${b.id}`); assert.ok(all[0] > three && all[0] < three * 1.06 && all[1] > all[0] && all[2] > all[1] && all[2] < two * 1.02, `${w.id} ${b.id} ${all.map(t => t.toFixed(1))}`); assert.deepEqual(field, fieldOf(i, b.id), 'the same three every time'); } });
+  const f = [{ bike: 'holz', times: [10, 10] }, { bike: 'bmx', times: [9, 12] }]; assert.deepEqual(standing(f, [9.5]).map(q => q.bike || 'me'), ['bmx', 'me', 'holz']); assert.equal(placeIn(standing(f, [9.5, 10])), 1); assert.equal(placeIn(standing(f, [9])), 1, 'level means the place is mine');
+});
+
+test('in the Grand Prix a crash costs seconds and not the ride, but whoever keeps falling begins the track anew', () => {
+  const t = new Track(60).straight(60).gap(60, 0).straight(60).finish(); t.gravity = GRAVITY; const s = settled(t, 'blitz'), all = [], back = []; s.mend = true;
+  run(s, 60, { gas: 1, brake: 0, lean: 0 }, s => { for (const e of s.events) if (e.type === 'rise' || e.type === 'crash') { all.push(e.type); back.push(s.back.x); } });
+  assert.deepEqual(all, ['rise', 'rise', 'rise', 'rise', 'crash']); assert.equal(s.falls, 4); for (let i = 1; i < 4; i++) assert.ok(back[i] < back[i - 1] - 3, `a longer run-up each time: ${back.map(x => x.toFixed(0))}`); assert.ok(s.time > 8, 'the clock runs on');
+  const q = settled(t, 'blitz'); run(q, 10, { gas: 1, brake: 0, lean: 0 }); assert.equal(q.falls, 0); assert.equal(q.state, 'crashed', 'anywhere else a crash is a crash');
+});
+
+test('the place on a track: nobody is told to be the last, faster is never worse, and the next one to beat is named', () => {
+  for (const l of LEVELS) for (const b of ['flitzer', 'bmx', 'super']) {
+    let was = Infinity; for (let t = goalsOf(b, l.id)[1] * 1.5; t > 3; t *= 0.97) { const r = rankOf(b, l.id, t); if (!r) { assert.equal(was, Infinity); continue; } assert.ok(r.p <= was && r.p >= 1 && r.p < r.of && r.of <= BIKES.length, `${l.id} ${b} ${r.p}`); was = r.p; if (r.p > 1) { assert.ok(r.next.gap > 0 && r.next.bike !== b); assert.ok((rankOf(b, l.id, t - r.next.gap)?.p ?? 99) < r.p, 'whoever is so much faster has passed him'); } else assert.equal(r.next, null); }
+    assert.equal(was, 1); assert.equal(rankOf(b, l.id, 0), null);
+  }
+});
+
+test('a rival is measured where one is oneself, also in a circle and after being set back', () => {
+  const run = Array.from({ length: 150 }, (_, i) => i < 75 ? [i, 0, 0] : [150 - i, 6, 0]), s = new Shadow(run, 1.5); for (let i = 0; i < 60; i++) assert.ok(Math.abs(s.passed(i, 0) - i / 15 / 1.5) < 0.1); assert.ok(Math.abs(s.passed(30, 0, true) - 30 / 22.5) < 0.1);
 });
 
 test('the rainbow follows in the air only: longer the quicker, wider with every turn, gone soon after the landing', () => {
