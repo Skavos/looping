@@ -11,13 +11,14 @@ import { Rainbow, ribbon } from './rainbow.js';
 const AWAY = 0.6; // discoveries are drawn a little smaller, they fly further back
 const WALL = -1;  // no painting but the wall of the museum (garage)
 
+const puff = c => { for (const [x, y, r, col] of [[-0.62, 0.12, 0.24, '#d8cfb8'], [-0.6, -0.16, 0.2, '#d8cfb8'], [-0.05, 0, 0.17, '#e9b53c'], [-0.3, 0, 0.27, CREAM]]) part(c, round(x, y, r), col, { d1: 0.03, key: 0.035 }); }; // smoke out of tin
 const TAU = Math.PI * 2;
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
-    this.cam = { x: 0, y: 5, h: 10.5 }; this.bits = []; this.tick = 0; this.sky = new Map(); this.torn = false; this.cells = new Cells(); this.bow = new Rainbow(); studio.piece('leiste'); studio.piece('rahmen');
+    this.cam = { x: 0, y: 5, h: 10.5 }; this.bits = []; this.puffs = []; this.tick = 0; this.sky = new Map(); this.torn = false; this.cells = new Cells(); this.bow = new Rainbow(); studio.piece('leiste'); studio.piece('rahmen');
   }
   size(w, h, dpr) { // the screen, and how fine everything is painted for it
     if (this.w === w && this.h === h && this.fine === dpr) return;
@@ -29,7 +30,7 @@ export class View {
   }
   fresh() { this.cells.reset(this, this.res, () => this.track.start.x); }
   load(track, world) {
-    this.track = track; this.world = world; this.bits = []; this.bow.way = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
+    this.track = track; this.world = world; this.bits = []; this.puffs = []; this.bow.way = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q), track.bow); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
     this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.endless) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
@@ -101,6 +102,7 @@ export class View {
     if (this.world !== WALL && !f.marks && !f.stroke && seen(track.end.x, 4) && !track.endless) this.frame(track.end.x, track.end.y, this.world, 'Ziel'); if (track.endless) for (const q of track.gates) if (seen(q.x, 4)) this.frame(q.x, q.y, q.world); // out of this painting, or into the next one
     if (f.flag && seen(f.flag, 2)) this.flag(f.flag);
     const own = f.bikes?.[f.bikes.length - 1]; if (own) { this.bow.follow(own.pose, dt, own.bow != null, own.bow); this.bow.draw(c, kept); } // behind the track, so that it never hides anything
+    for (let i = this.puffs.length - 1; i >= 0; i--) { const q = this.puffs[i], k = (q.age += dt) / 0.7; if (k >= 1) { this.puffs.splice(i, 1); continue; } c.save(); c.translate(q.x, q.y); c.rotate(q.a); const s = 0.7 + 0.5 * Math.sqrt(k); c.scale(s, s); c.globalAlpha = Math.min(1, (1 - k) * 2); this.put('puff', [-1, -0.45, 0.35, 0.5], puff, CREAM); c.restore(); } // where the cannon fired
     if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, left, low, S, W, H); c.restore(); }
     else if (far) this.outline(far.way, S); else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
     for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);
@@ -118,6 +120,7 @@ export class View {
     }
     c.globalAlpha = 1; this.cam = real;
   }
+  smoke({ x, y, a }) { this.puffs.push({ x, y, a, age: 0 }); }
   painting(kit, world, hang, S) { // fills the screen; wanders slowly from one part of the picture to another while the track goes by
     const { c } = this, W = this.cv.width, H = this.cv.height;
     if (world === WALL) { c.fillStyle = '#5a2422'; c.fillRect(0, 0, W, H); c.fillStyle = '#64302b'; const w = Math.round(H / 11); for (let x = Math.round(W / 2 % (w * 2)) - w * 2; x < W; x += w * 2) c.fillRect(x, 0, w, H); return; }

@@ -26,7 +26,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - Fortschritt: Sterne, Fahrzeuge und Entdeckungen hinter dem Sternezähler auf dem Start, Rekorde eine Seite weiter
 - 125 Strecken in 25 Gemälden, von Hokusais Welle bis zu Cabanels gefallenem Engel. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Besonders schwer ist „Regenbogen“: fünf kurze Strecken hoch über dem Meer. „Bergsee“, „Venedig“, „Gefallener Engel“, „Toledo“ und „Stierkampf“ haben je fünf ganz kurze, zum schnellen Nochmal. Vor dem Start sieht man die ganze Strecke. Je drei Sterne nach Zeit
 - Zwei Zeiten je Strecke, eine mit 100 PS und eine mit mehr, jede mit eigenen Zielen, Sternen und einem Gegner, ebenso die Bestweite in Endlos. Wer drei Sterne hat, sieht die Meisterzeit: Wer sie schafft, bekommt goldene Sterne
-- 22 Fahrzeuge mit 100, 300 oder 350 PS und eigenen Fähigkeiten, freigeschaltet durch Sterne, die stärksten ganz zum Schluss, jedes nach einem echten Vorbild und mit vier fertigen Designs
+- 23 Fahrzeuge mit 100, 300 oder 350 PS und eigenen Fähigkeiten, freigeschaltet durch Sterne, die stärksten und die Kanone ganz zum Schluss, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
 - Eis in den Schneebergen: kaum Halt, es zählt der Schwung
 - Editor für eigene Strecken (unter Strecken, „Eigene“): mit dem Finger zeichnen, dazu fertige Teile wie Sprung, Looping, Wippe und Kreise. Teilen per Code

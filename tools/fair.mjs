@@ -15,7 +15,7 @@ import { goals, writeTimes, writeGoals } from './goals.mjs';
 
 const LATE = 5, SHAKY = 0.2, EVERY = 10, METRES = 6, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = x => Math.max(-1, Math.min(1, x)); // the hand follows after 5 times 25 ms: shorter than a true reaction, for he knows what is coming
 // two ways to think, each with a habit h that practice changes place by place: { v: how fast, a: how much further back or forward, u: use what only this vehicle can do }
-const KNACK = { hop: s => s.grounded && { gas: 1, brake: 1 } }; // which hold of the thumbs calls it, and when
+const KNACK = { hop: s => s.grounded && { gas: 1, brake: 1 }, shot: s => s.aloft > 0.06 && !s.fired && { gas: 0, brake: 1 } }; // which hold of the thumbs calls it, and when
 const knackOf = spec => Object.keys(KNACK).find(k => spec[k]), use = (spec, h, c, s, cmd) => { const k = h.u[c] && KNACK[knackOf(spec)]?.(s); return k ? { ...cmd, ...k } : cmd; };
 const rideAfter = (run, spec) => { // after a run (places and angles, 15 a second), as somebody does who has seen the ghost: looks ahead by what his hand is late
   const G = run.map((q, i) => { const p = run[Math.max(0, i - 1)], n = run[Math.min(run.length - 1, i + 1)], t = (Math.min(run.length - 1, i + 1) - Math.max(0, i - 1)) / 15 || 1; return { x: q[0], y: q[1], a: q[2], v: Math.hypot(n[0] - p[0], n[1] - p[1]) / t }; }), last = G.length - 1;

@@ -265,6 +265,14 @@ export class Sim {
     if (this.spec.wing && !g) { // carried across its way towards where the nose points; it never gets faster by that
       const n = this.bike.getWorldVector(v(1, 0)), u = this.bike.getLinearVelocity(), s = u.length(); if (s > 2) { const up = clamp((u.x * n.y - u.y * n.x) / s * 2.5) * this.spec.wing * this.g * Math.min(1, s / 12) * (u.x * n.x + u.y * n.y > 0 ? 1 : 0); for (const b of this.bodies) b.applyForceToCenter(v(-u.y / s * up * b.getMass(), u.x / s * up * b.getMass()), true); }
     }
+    if (this.spec.shot) { // once a jump, and only for whoever presses the brake up there. It never makes it faster than a somersault may
+      if (g) this.fired = this.cocked = false; else if (brake && !this.braked) this.cocked = true;
+      if (this.cocked && brake && !this.fired && this.aloft > 0.1) {
+        this.fired = true; const n = this.bike.getWorldVector(v(1, 0)), u = this.bike.getLinearVelocity(), d = Math.min(this.spec.shot, Math.max(0, this.spec.top * 1.35 - u.x * n.x - u.y * n.y)); for (const b of this.bodies) { const q = b.getLinearVelocity(); b.setLinearVelocity(v(q.x + n.x * d, q.y + n.y * d)); }
+        const p = this.bike.getWorldPoint(v(-1.05, 0.05)); this.events.push({ type: 'shot', x: p.x, y: p.y, a: this.bike.getAngle() });
+      }
+      this.braked = brake > 0;
+    }
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
     // Engine and brakes tip the bike by what the tyres bring to the ground: much with good grip, hardly anything on ice. Alone they never flip it, not even on a slope, that takes leaning as well.
     const W = m * this.g * this.light;

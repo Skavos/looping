@@ -116,7 +116,7 @@ test('a game saved while everything rode 1.3 times as fast is turned back into t
 });
 
 test('the strong vehicles come last; a vehicle that was open stays open, only a strong one waits again, and that is said once', () => { // in processes of their own, the store is read once
-  const strong = BIKES.filter(b => powerOf(b) > 200); assert.deepEqual(BIKES.slice(-4), strong); assert.ok(BIKES.every((b, i) => !i || b.stars > BIKES[i - 1].stars), 'the garage is sorted by stars'); assert.equal(BIKES[0].stars, 0); assert.ok(strong[3].stars <= LEVELS.length * 2.4, 'without three stars everywhere'); assert.ok(BIKES.every(b => strong.includes(b) || b.stars < strong[0].stars && b.was >= 0));
+  const strong = BIKES.filter(b => powerOf(b) > 200); assert.deepEqual(BIKES.slice(-5), [...strong, bikeById('kanone')], 'and after them one more reward'); assert.ok(BIKES.every((b, i) => !i || b.stars > BIKES[i - 1].stars), 'the garage is sorted by stars'); assert.equal(BIKES[0].stars, 0); assert.ok(BIKES.at(-1).stars <= LEVELS.length * 2.6, 'without three stars everywhere'); assert.ok(BIKES.slice(0, -5).every(b => b.stars < strong[0].stars && b.was >= 0));
   const game = (stars, more) => JSON.stringify({ v: 1, pace: PACE, neu: 1, best: Object.fromEntries(LEVELS.slice(0, stars).map(l => [l.id, { t: 0, s: 1, bike: 'flitzer', v: l.rev }])), ...more });
   const go = text => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `const box = ${text ? `{ looping: ${JSON.stringify(text)} }` : '{}'}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
     const one = await import('./src/store.js'), { has, sum } = await import('./src/records.js'), { BIKES } = await import('./src/bikes.js'), open = BIKES.filter(has).map(b => b.id), first = { bike: one.store.bike, said: one.later, sum: sum() }; one.save(); const two = await import('./src/store.js?again');
@@ -267,6 +267,14 @@ const somersault = s => s.flips ? hold(2 * Math.PI)(s) : { gas: 0, brake: 0, lea
 test('the unicorn gets swing from a clean somersault, others do not, and whoever brakes gives it away', () => {
   const plain = leap('einhorn', -4, hold(0)), turned = leap('einhorn', -4, somersault), brakes = leap('einhorn', -4, Object.assign(s => somersault(s), { brake: true })), other = [hold(0), somersault].map(q => leap('blitz', -7, q)); for (const q of [plain, turned, other[0], other[1]]) assert.equal(q.state, 'run'); assert.equal(turned.flips, 1); assert.equal(other[1].flips, 1);
   assert.ok(turned.v > plain.v + 1 && turned.v < plain.v + 4, `${plain.v.toFixed(1)} without, ${turned.v.toFixed(1)} with`); assert.ok(brakes.v < plain.v); assert.ok(other[1].v < other[0].v + 0.4, 'nothing for the others');
+});
+
+test('the cannon fires once a jump, only for a brake pressed in the air, and never makes it faster than a somersault may', () => {
+  const fly = (press, id = 'kanone') => { let shots = 0; const cmd = Object.assign(s => { shots += s.events.filter(e => e.type === 'shot').length; s.events.length = 0; return { ...hold(0)(s), brake: press(s) ? 1 : 0 }; }, {}); const q = leap(id, -7, cmd, 0.2); return { ...q, shots }; };
+  const none = fly(() => false), once = fly(s => s.aloft > 0.15 && s.aloft < 0.3), often = fly(s => s.aloft > 0.15 && s.aloft * 10 % 2 < 1), other = [fly(() => false, 'flitzer'), fly(s => s.aloft > 0.15 && s.aloft < 0.3, 'flitzer')];
+  assert.deepEqual([none, once, often, ...other].map(q => q.shots), [0, 1, 1, 0, 0]); assert.ok(once.far > none.far + 4, `${none.far.toFixed(1)} without, ${once.far.toFixed(1)} with`); assert.ok(Math.abs(other[0].far - other[1].far) < 0.5, 'nothing for the others');
+  const held = settled(flat(), 'kanone'); held.braked = true; for (const b of held.bodies) { const p = b.getPosition(); b.setTransform(new p.constructor(p.x, p.y + 60), 0); b.setLinearVelocity(new p.constructor(19, 0)); } const shots = []; const go = (brake, n) => { for (let i = 0; i < n; i++) { held.step({ gas: 0, brake, lean: 0 }); shots.push(...held.events.filter(e => e.type === 'shot')); held.events.length = 0; } };
+  go(1, 60); assert.equal(shots.length, 0, 'who only keeps braking does not fire'); go(0, 5); go(1, 5); assert.equal(shots.length, 1); assert.ok(held.bike.getLinearVelocity().x < bikeById('kanone').top * 1.35 + 0.1, 'there is a limit');
 });
 
 test('the broom flies where its handle points, but never gains anything out of nothing', () => {

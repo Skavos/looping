@@ -2,7 +2,7 @@
 // r wheel radius, ax/ay axle position, top speed, pull engine, spin how fast it turns in the air at full tilt (rad/s),
 // hz/damp springs, front share of the engine at the front wheel, grip tyres, back reverse speed, stars needed to unlock (was: what it took before the strong ones moved to the end; whoever had it keeps it), head where the rider's helmet is
 // ghost: only the wheels touch the track, bricks are air. glide: gas in the air slows the fall. cage: landing on the roof is no crash.
-// hop: gas and brake together jump. magnet: pulls the wheels onto the line. thrust: gas in the air pushes forward.
+// hop: gas and brake together jump. shot: the brake, pressed in the air, fires once and throws it to where its nose points (m/s). magnet: pulls the wheels onto the line. thrust: gas in the air pushes forward.
 // hz 0: no springs, the wheels are bolted to the frame; only two vehicles have some. lift: how much more leaning lifts it on the ground. light: share of the gravity it feels. bounce: landing with gas throws it up again with this share of the speed. salto: every full turn in the air makes it so much faster (m/s) once it is set down cleanly. wing: in the air it flies where its nose points, carried by at most this share of the gravity. high: how far up its picture reaches, if that is more than the rider's hat. slower: it was made slower since, for the best times (store.js).
 export const GRAVITY = 9.6;
 // How fast all of it runs on the clock. 1 is a motorbike of real size (1.36 m between the wheels) under real gravity; at 1.3 it fell and rode too fast to be steered well.
@@ -33,6 +33,7 @@ export const BIKES = [
   { ...base, ...STRONG, ...QUICK, id: 'ninja', name: 'Ninja', note: 'Stark, dreht schnell und ist ein Geist', stars: 230, ghost: true },
   { ...base, ...STRONG, id: 'rakete', name: 'Rakete', note: 'Gas in der Luft schiebt nach vorn', stars: 260, thrust: 11 },
   { ...base, ...QUICK, id: 'super', name: 'Super', note: 'Der Stärkste: rast, dreht schnell und ist ein Geist', stars: 290, top: 24.2, pull: 24.95, ghost: true, ax: 0.74, ay: -0.3 },
+  { ...base, id: 'kanone', name: 'Kanone', note: 'Bremse in der Luft: Ein Schuss wirft dich nach vorn', stars: 320, shot: 3.5, head: [0, 0.95], high: 1.5 },
 ];
 export const powerOf = b => Math.round(b.top * b.pull / 1.725 / 5) * 5; // what the engine brings to the ground at full speed, the Flitzer has 100
 // Two classes, and no more: whoever has 100 PS shares one time on each track, and so does everybody faster. The first of each sets the goal and is the rival.

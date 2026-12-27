@@ -23,6 +23,7 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Dünne Goldlinie über dem ganzen Bild | die Strecke von weit weg | Überblick vor dem Start |
 | Reifen unten platt | für einen Augenblick | hart gelandet |
 | Regenbogen | Papierband in sechs Farben, cremefarbene Kante | Das Einhorn fliegt. Länger heißt schneller, breiter heißt: Salto geschafft, das gibt beim Landen Schwung |
+| Kleine runde Rauchwolke | Blech in Creme und Gelb | Die Kanone hat hier geschossen, für diesen Sprung ist der Schuss weg |
 | Gestreifte rote Wand | Tapete | ein Raum zwischen den Bildern: Menüs |
 
 | Farbe | Bedeutung |

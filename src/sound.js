@@ -33,6 +33,7 @@ function hiss(len, f, vol, { q = 1, type = 'bandpass', to = f, wait = 0 } = {}) 
 let lastHit = 0;
 export const play = {
   land(k) { if (!on() || ac.currentTime - lastHit < 0.12) return; lastHit = ac.currentTime; const v = Math.min(1, k / 3); hiss(0.1, 260, 0.35 * v, { type: 'lowpass' }); tone(110, 0.12, { type: 'sine', vol: 0.4 * v, to: 52 }); },
+  shot() { if (on()) { hiss(0.32, 1400, 0.6, { type: 'lowpass', to: 120 }); tone(120, 0.24, { type: 'sine', vol: 0.5, to: 38 }); } },
   knock() { if (on()) { const f = 700 + Math.random() * 500; tone(f, 0.06, { vol: 0.13, to: f * 0.7 }); } },
   crash() { if (!on()) return; hiss(0.4, 1800, 0.5, { to: 200, q: 0.6 }); tone(220, 0.35, { type: 'square', vol: 0.14, to: 45 }); tone(900, 0.09, { vol: 0.14, wait: 0.12, to: 500 }); tone(740, 0.08, { vol: 0.1, wait: 0.27, to: 420 }); },
   flip(n) { if (on()) { tone(520 + n * 60, 0.1, { vol: 0.16 }); tone(780 + n * 60, 0.16, { vol: 0.16, wait: 0.07 }); } },
