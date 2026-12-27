@@ -38,7 +38,7 @@ export const goodMap = m => !!m?.id && !!m.name && m.world >= 0 && m.world < WOR
 export const goodDesign = (q, bike) => !!LOOKS[bike]?.some(d => d.id === q);
 export const goodFind = (n, id) => n > 0 && n < 1e6 && (id === RIFT || FINDS.some(f => f.id === id)); // how often it was seen
 // best: the fastest time and the most stars of a track, whatever it was ridden with; that opens tracks and vehicles. rides, fars, waits: the same for each vehicle on its own: times and stars, the endless distance, the endless ride that waits
-const WAIT = r => r?.seed >= 0 && r.x > 0 && r.x < 1e6 && r.far > 0 && r.far < 1e6 && [1, 2, 3, 4, 5].includes(r.lives) && r.flips >= 0 && r.worlds > 0 && r.before >= 0 && r.time >= 0 && r.jump >= 0, BIKE = k => BIKES.some(b => b.id === k);
+const WAIT = r => r?.seed >= 0 && r.x > 0 && r.x < 1e6 && r.far > 0 && r.far < 1e6 && [1, 2, 3, 4, 5].includes(r.lives) && r.flips >= 0 && r.worlds > 0 && r.before >= 0 && r.time >= 0 && r.jump >= 0, BIKE = k => BIKES.some(b => b.id === k), TURNS = q => q && q.to > 0 && Array.isArray(q.at) && q.at.every(x => x > 0 && x < 1e6);
 const RUN = /^(-?\d+,-?\d+,-?\d+(;|$))+$/;
 const part = (o, fit) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([k, v]) => fit(v, k)));
 // This vehicle was made slower since: its stars stay, its best time begins anew, for nobody could reach the old one any more. That one is kept (o), but no longer shown.
@@ -53,6 +53,7 @@ function tidy(d) {
   q.best = part(q.best, b => b?.t >= 0 && b.s >= 0 && b.s <= 3 && BIKES.some(x => x.id === b.bike) && (b.run === undefined || /^[-\d,;]+$/.test(b.run)));
   q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, renew(k, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b)]; }))]));
   q.fars = part(q.fars, (v, k) => BIKE(k) && v > 0 && v < 1e6); q.waits = part(q.waits, (v, k) => BIKE(k) && WAIT(v)); for (const r of Object.values(q.waits)) if (!(typeof r.run === 'string' && RUN.test(r.run))) r.run = '';
+  for (const r of [...Object.values(q.waits), q.trip]) if (r?.turns && !TURNS(r.turns)) delete r.turns; // where the paintings ended
   q.lately = part(q.lately, (v, k) => BIKE(k) && Array.isArray(v) && v.length < 6 && v.every(m => m >= 0 && m < 1e6)); q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
   const have = LEVELS.reduce((n, l) => n + (q.best[l.id]?.s || 0), 0); q.open = opened({ best: q.best, open: d?.open }); if (!d?.open && have >= 25) later = true; // from 25 stars the Blitz was there
   if (!BIKE(q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;

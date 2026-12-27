@@ -112,9 +112,9 @@ function tally() {
 const goalAfter = m => m < 250 ? 250 : m < 500 ? 500 : (Math.floor(m / 1000) + 1) * 1000;
 const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: l.world, id: l.id, name: l.name, index: i }; };
 const ghostly = () => !!bikeById(store.bike).ghost;
-const rematch = (t = store.trip) => endlessDef(t.seed, 0, t.ghost, t.pace, t.head); // the same track from its beginning
-const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top, head = headStart(store.bike)) => { const track = new Endless(seed, 0, x, ghost, pace, head); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
-const goOn = wait => { const { seed, x, ghost = false, pace = 15, head = 0, ...ride } = wait, def = endlessDef(seed, x, ghost, pace, head); if (ride.ed !== EDITION) { ride.run = ''; ride.worlds = 1; } for (const h of def.track.hearts) if (h.x <= ride.took) h.got = true; return { ...def, ride }; }; // the ride that waits
+const rematch = (t = store.trip) => endlessDef(t.seed, 0, t.ghost, t.pace, t.head, t.turns); // the same track from its beginning
+const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top, head = headStart(store.bike), turns = null) => { const track = new Endless(seed, 0, x, ghost, pace, head, turns); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
+const goOn = wait => { const { seed, x, ghost = false, pace = 15, head = 0, turns, ...ride } = wait, def = endlessDef(seed, x, ghost, pace, head, turns); if (ride.ed !== EDITION) { ride.run = ''; ride.worlds = 1; } for (const h of def.track.hearts) if (h.x <= ride.took) h.got = true; return { ...def, ride }; }; // the ride that waits
 const mapDef = (m, from) => ({ track: buildOwn(m.pieces, m.world), world: m.world, id: 'map-' + m.id, name: m.name, par: [m.par, Math.round(m.par * 12.5) / 10], map: m, from });
 const pale = id => ({ bike: id, design: 'gegner' }); // whoever rides ahead is made of plain paper, so that nobody takes it for himself
 const rivalOn = t => { const g = store.trip; return g && g.ed === EDITION && g.seed === t.seed && !!g.ghost === t.ghost && g.pace === t.pace && (g.head || 0) === t.head ? { run: unpack(g.run), spec: bikeById(g.bike), look: pale(g.bike), far: g.far, k: 1 } : null; };
@@ -167,7 +167,7 @@ function ride(dt) {
   view.follow(eye.x, eye.y, crashed ? 0 : v.x * PACE, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
   if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else say('time', secs(sim.time)); }
-  if (going) { ease(dt); if (race.def.track.endless) turnBack(pose); }
+  if (going) { ease(dt); if (race.def.track.endless) { turnBack(pose); if (race.halt === false) hearOut(pose.x, dt); } }
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / Math.max(18, spec.top * 1.12)), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
   if (crashed && screenNow === 'play') { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; if (race.def.track.endless) again(); else restart(true); } }
@@ -195,6 +195,10 @@ function stretch(q) { // the way behind grows stretch by stretch
   const part = t.here.stage > race.at.stage, km = q => Math.floor(q.start.x / 1000), more = km(t.here) > km(race.at) && !race.spec.ghost && race.lives < 3; race.at = t.here; w.keep(); if (race.rival && store.ghost !== 'aus') { race.lead = lead(race.rival.run, q[0], w.time(race.sim.time)); lives(); }
   if (more) { race.lives++; lives(); if (!t.here.gate) { pop('Ein Leben zurück'); snd.play.star(1); } } if ((part || more) && !t.here.gate) keepFar(); // every kilometre brings one back. In front of a new painting its name is told instead, and it is saved there
 }
+function hearOut(x, dt) { // in Endlos a painting ends together with its piece of music
+  race.quick = race.quick == null ? race.spec.top * 0.7 : race.quick + (Math.max(0, x - race.was) / dt - race.quick) * Math.min(1, dt / 12); race.was = x; if ((race.ear = (race.ear || 0) + dt) < 0.5) return; race.ear = 0;
+  const t = race.def.track; t.hear(snd.songLeft(), race.quick); snd.playOut(t.wish || t.gates.some(q => q.x > x && q.world !== race.def.world));
+}
 function discover(id, name) { pop(store.found[id] ? name : `Entdeckt: ${name}`); store.found[id] = (store.found[id] || 0) + 1; save(); }
 function further() {
   race.far = Math.max(race.far, race.sim.far - 3); const m = Math.floor(race.far); if (m !== told.m || told.far !== race.sim) { told.m = m; told.far = race.sim; say('time', metres(m)); }
@@ -203,13 +207,13 @@ function further() {
   if (race.before && !race.beaten && race.far > race.before) { race.beaten = true; pop('Neue Bestweite'); snd.play.record(); }
 }
 function keepFar() { // the best distance, and the ride itself: closing the game never loses it, only the last life ends it
-  const t = race.def.track, { lives, far, flips, worlds, before, time, jump, took } = race; bike = race.spec.id, m = Math.floor(far); store.far = Math.max(store.far, m); if (m > (store.fars[bike] || 0)) store.fars[bike] = m; for (const k in store.waits) store.waits[k].run = ''; delete store.waits[bike]; if (lives && far > 1) store.waits[bike] = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, x: t.here.start.x, lives, far, flips, worlds, before, time, jump, took, run: race.trail.text, ed: EDITION }; return save(); // the way behind, for the ghost, is kept for one ride only: it is long
+  const t = race.def.track, { lives, far, flips, worlds, before, time, jump, took } = race; bike = race.spec.id, m = Math.floor(far); store.far = Math.max(store.far, m); if (m > (store.fars[bike] || 0)) store.fars[bike] = m; for (const k in store.waits) store.waits[k].run = ''; delete store.waits[bike]; if (lives && far > 1) store.waits[bike] = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, turns: t.turns, x: t.here.start.x, lives, far, flips, worlds, before, time, jump, took, run: race.trail.text, ed: EDITION }; return save(); // the way behind, for the ghost, is kept for one ride only: it is long
 }
 function again() { if (!race.lives) return farthest(); race.def.track.again(); restart(true); }
 const NAMES = [['time', 'Zeit', lasted], ['worlds', 'Welten', v => v], ['flips', 'Saltos', v => v], ['jump', 'Weitester Sprung', v => metres(v)]];
 function keepTrip() { // the ride is over: it is the one to beat on this track, unless an earlier one came further
   const t = race.def.track, far = Math.floor(race.far), old = store.trip; if (far < 100 || !race.trail.text || race.rival && old.far >= far) return;
-  store.trip = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, bike: race.spec.id, far, run: race.trail.text, ed: EDITION };
+  store.trip = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, turns: t.turns, bike: race.spec.id, far, run: race.trail.text, ed: EDITION };
 }
 function book() { const old = { ...store.top }; for (const [k] of NAMES) store.top[k] = Math.max(old[k], race[k]); return old; } // the ride is over: its records
 function farthest() { // the result, in the same place as after a track

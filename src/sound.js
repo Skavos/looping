@@ -2,6 +2,7 @@
 import { store } from './store.js';
 import { motor, prepareMotor } from './motor.js';
 import { startSongs, stopSongs, prepareSong, choose, fetchNext } from './songs.js';
+export { left as songLeft, playOut } from './songs.js';
 let ac, out, music, noise, engine;
 
 export function wake() { // browsers allow sound only after a tap

@@ -74,6 +74,7 @@ Werkzeuge, alle mit `node tools/<name>`:
 | `risk.mjs` | Stürze in Endlos bei gleichmäßigem Tempo |
 | `journey.mjs 5 2500 1` | lange Fahrten in Endlos mit Stürzen |
 | `hearts.mjs` | ob die schweren Wege Übung brauchen und schaffbar sind |
+| `music.mjs 2 1 flitzer` | ob ein Gemälde in Endlos mit seinem Musikstück endet |
 | `score.sh` | neue Musikstücke aufbereiten |
 
 ## Dokumentation

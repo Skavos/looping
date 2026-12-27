@@ -424,9 +424,18 @@ test('the great fall has something to do on every storey, and a careful rider ge
 
 test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
   let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
-  assert.deepEqual([EDITION, sum], [8, 85998417]);
+  assert.deepEqual([EDITION, sum], [9, 85998417]);
 });
 
+test('in Endlos a painting ends together with its piece of music, and the same track can be laid once more', () => {
+  const t = new Endless(77), gates = []; let left = 150, x = 0, world = t.first;
+  for (; x < 7000; x += 3) { left -= 3 / 11; if (Math.round(x / 3) % 20 === 0) t.hear(left, 11); t.advance(x, 9e9); for (const q of t.gates) if (q.x <= x && q.x > x - 3 && q.world !== world) { world = q.world; gates.push({ x: q.x, off: -left }); left = 150; } t.here = t.chunks.find(c => x < (c.gate ? c.gate.x : c.x0) ? false : x < c.x1) || t.here; }
+  assert.ok(gates.length >= 3, `${gates.length} paintings`); const off = gates.map(g => Math.round(g.off)); assert.ok(off.every(d => d > -40 && d < 30) && off.filter(d => Math.abs(d) < 12).length * 2 >= off.length, `the next painting comes ${off} s after the end`);
+  const turns = JSON.parse(JSON.stringify(t.turns)), again = new Endless(77, 0, 0, false, 15, 0, turns), marks = []; for (let y = 0; y < 6500; y += 40) { again.advance(y, 9e9); again.here = again.chunks.find(c => y < c.x1) || again.here; for (const q of again.gates) if (!marks.includes(q.x)) marks.push(q.x); }
+  for (const g of gates) if (g.x < 6400) assert.ok(marks.includes(g.x), `a frame at ${g.x} once more`); const later = new Endless(77, 0, t.here.start.x, false, 15, 0, turns); assert.deepEqual(later.start, t.here.start, 'a ride that waited goes on at its place'); assert.equal(later.first, t.here.world);
+  const src = fs.readFileSync('src/songs.js', 'utf8'), long = Function(`return ${src.match(/LENGTH = ({[^}]*})/)[1]}`)(), score = Function(`return ${src.match(/SCORE = ({[^}]*})/)[1]}`)(); assert.deepEqual(Object.keys(long).sort(), Object.values(score).sort());
+  for (const [name, s] of Object.entries(long)) { const b = fs.readFileSync(`public/songs/${name}.ogg`); let parts = 0, last = 0; for (let i = b.indexOf('OggS'); i >= 0; i = b.indexOf('OggS', i + 4)) { if (b[i + 5] & 2) parts++; const g = Number(b.readBigInt64LE(i + 6)); if (g > 0) last = g; } const real = (parts - 1) * 24 + last / 48000; assert.ok(Math.abs(real - s) < 0.6, `${name}: ${real.toFixed(1)} s, not ${s}`); }
+});
 test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {
   const w = new Trail(), go = (from, n, v) => { for (let i = 0; i < n; i++) w.add([from + i * v, 5, 0], i / RATE); };
   go(0, 30, 0.5); w.keep(); for (let i = 30; i < 45; i++) w.add([i * 0.5, 5, 0], i / RATE); assert.equal(w.time(45 / RATE), 3); w.fall(); assert.equal(w.lost.length, 15, 'what was ridden since the last stretch began');
