@@ -16,7 +16,8 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
 | Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
-| Roter Zacken mit Goldrand | spitz | Spitze: Der Fahrer darf sie nicht berühren |
+| Goldleiste, die spitz zuläuft | gewöhnliche Strecke, nur spitz: Der Fahrer darf nicht darauf fallen |
+| Goldleiste als Kreis | gewöhnliche Strecke, nur rund: Man rollt darauf und daran vorbei |
 | Goldener Bogen oben und unten | offener Kreis in der Luft | hier hindurch springen, der untere Bogen trägt auch |
 | Dünne Goldlinie über dem ganzen Bild | die Strecke von weit weg | Überblick vor dem Start |
 | Reifen unten platt | für einen Augenblick | hart gelandet |
@@ -43,7 +44,7 @@ Der Blick geht dorthin, wo etwas auffällt, wo der Weg kurz ist, wo man etwas er
 |---|---|---|---|
 | Strecke voraus | hoch | immer | hellste durchgehende Linie im Bild, dunkle Kontur, die Kamera schaut voraus |
 | Eigenes Fahrzeug, Lage | hoch | immer | kräftige Farben, cremefarbene Kante, links der Mitte, damit rechts Platz zum Schauen ist |
-| Spitzen, Kreise | hoch | selten | roter Zacken mit Goldrand, Kreise in kräftigen Blechfarben |
+| Spitzen, Kreise | hoch | selten | so hell und so umrandet wie jede Strecke, die Form allein sagt es |
 | Zeit, Meter, Leben | mittel | oft | eine dunkle Tafel oben in der Mitte, groß genug für einen Seitenblick |
 | Pause, Neustart | gering | nie | klein, in der Ecke, trotzdem 48 hoch |
 | Gemälde | keiner | nie | mit seiner mittleren Farbe überzogen (Dunst), steht fast still |

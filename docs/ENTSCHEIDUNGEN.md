@@ -7,16 +7,17 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Entscheidung | Grund |
 |---|---|
 | Mechanik wie Bike Race | Der Nutzer kennt und mag es. Hill Climb Racing fährt sich anders. Übernommen ist nur, wie es sich fährt, und allgemeine Ideen für den Aufbau. Strecken, Namen, Bilder und Musik sind eigene. |
-| Alles läuft 1,3-mal so schnell (`PACE`) | In Aufnahmen echter Fahrten gemessen, in Radständen je Sekunde: Bike Race fällt dort 1,5-mal so schnell, 10 bis 11,6 Radstände je s². Der Nutzer: „überall genauso bitte“. Weil Schwerkraft, Motor und Tempo gemeinsam schneller laufen, bleibt jeder Sprung gleich weit. |
-| Alte Bestzeiten durch 1,3 geteilt, die Fahrten der Gegner ebenso | Sie wären sonst mit jeder Fahrt gefallen und nichts mehr wert gewesen. Einmalig beim Laden (`today` in `store.js`), Sterne bleiben. |
+| Alles läuft wieder im alten Tempo (`PACE` 1) | 1,3-mal so schnell war aus Aufnahmen von Bike Race gemessen und kurz drin. Der Nutzer danach: Man falle zu schnell, auch das Flitzer-Tempo sei zu hoch, es lasse sich schlechter beherrschen. Sprünge sind in beiden Fällen gleich weit. |
+| Beim Wechsel des Tempos werden Bestzeiten umgerechnet | Sonst wären sie mit jeder Fahrt gefallen oder nie mehr zu schlagen (`today` in `store.js`). |
 | Drehung in der Luft überall gleich, seit Dezember 2026 etwas ruhiger, am Boden kräftiger | Der Nutzer: In Bike Race sei das Drehen einheitlicher. Gemessen im freien Fall: Die erste Vierteldrehung dauerte 0,41 s, die späteren je 0,27 s, Bremsen kippte es um 8 Grad nach vorn, halbe Neigung drehte weniger als halb so schnell, und jedes Fahrzeug drehte anders (0,66 bis 1,46 s). Jetzt folgt die Drehung sofort und gleichmäßig. Eine volle Drehung (1,2 s) und das Aufhören (rund 23 Grad) sind geblieben, beides hatte der Nutzer schon zweimal nachgestellt. |
 | Die Drehung beginnt weich (0,11 s) und hört schnell auf (0,07 s) | Der Nutzer: in der Luft etwas zu stark, am Boden etwas zu schwach. In den Aufnahmen dreht ein normales Fahrzeug 330 bis 390 Grad je Sekunde und braucht etwa 0,12 s dafür, am Boden sind es 65 bis 110. Gleich nach dem Abheben folgt sie noch weicher: Ohne das warf jede Bodenwelle das Fahrzeug hin und her. |
-| Hüpfer bei harter Landung auf einem Rad | Der Nutzer kennt ihn aus Bike Race und fand den ersten zu schwach. In den Aufnahmen: Das Rad kommt mit rund 0,3 des Aufpralls zurück, steigt etwa einen halben Radstand und ist gut eine halbe Sekunde in der Luft, vorher bleibt es 0,1 s unten. Fast waagerecht hüpft nichts. Ohne Tempoverlust: Als er die Hälfte des Schwungs kostete, stürzte ein Testfahrer öfter (55 statt 52 %) und fuhr langsamer. Nicht an Wänden und steilen Hängen, dort prallte man in die nächste Wand. |
+| Hüpfer nur, wenn man schnell auf einem Rad aufkommt | Der erste war dem Nutzer zu schwach, der zweite zu stark und kam auch nach einem tiefen, langsamen Fall. Jetzt zählt das Tempo entlang der Linie, wie er es beschrieben hat. Ohne Tempoverlust: Als der Hüpfer die Hälfte des Schwungs kostete, stürzte ein Testfahrer öfter (55 statt 52 %). Nicht an Wänden und steilen Hängen, dort prallte man in die nächste Wand. |
 | Kraft hängt nie am Gewicht auf dem Rad | Vorher zog es mit einem Rad anders als mit beiden, das fühlte sich zufällig an. |
 | Motor bremst nie | Vorher hielt er bei Höchsttempo auch die Drehzahl und bremste in Rampen und Loopings, mal ja, mal nein. |
 | Landen behält den Schwung | Vorher blieben nach einer Mulde von 12 m/s noch 2. |
 | Reifen drücken sich bei harter Landung kurz platt, nur im Bild | Der Nutzer hat es in Bike Race gesehen, und die Aufnahmen zeigen es: Der Radstand wird für einen Augenblick 16 % kürzer. Echte Federung haben weiter nur Retro und Sprungfeder, sonst führe sich alles weicher. |
-| Geist fährt mit einem Rad unter der Linie schneller | wie der „Scissor Lock“ im Original |
+| Geist fährt mit einem Rad unter der Linie schneller und kann sich um das hängende Rad schwingen | Der Nutzer vermisste diese Tricks nach dem schnelleren Tempo. |
+| Bremse auf beide Räder, auch in der Luft, Antrieb nur hinten | Wunsch des Nutzers: „im Zweifel realistisch“. |
 | Volle Neigung bei 36, 50 oder 62 Grad | Zweimal ruhiger gemacht, 22 und 42 Grad waren zu empfindlich. |
 | Neigung als Drehwinkel wie am Lenkrad | Vorher reagierte ein schräg gehaltenes Handy bis zu halb so stark. |
 
@@ -24,17 +25,18 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Drei Stufen: 100, 300 und einmal 350 PS | Wunsch des Nutzers. Vorher hatte fast jedes Fahrzeug sein eigenes Tempo (20 verschiedene). Die Grenze liegt beim Blitz: Die frühen lagen mit 125 bis 160 PS näher bei 100, die späten mit 190 bis 300 näher bei 300. |
-| Mondauto spürt 70 statt 54 % der Schwerkraft, Sprungfeder springt höher, Brocken hat einen längeren Radstand | Mit 300 PS flog das Mondauto 62 m weit, wo der Super 43 m schafft, und der Brocken stieg in schwacher Schwerkraft allein durch Gas auf. Mit 100 PS sprang die Sprungfeder kaum noch. |
-| Bestzeiten der neun langsamer gewordenen Fahrzeuge beginnen neu | Viele wären kaum noch zu schlagen gewesen. Sterne bleiben. |
-| Ziele wurden dabei nur für die neun schneller gewordenen Fahrzeuge strenger | Für alle anderen gilt das leichtere von altem und neuem Ziel. Die Fahrzeuge einer Stufe brauchen jetzt fast gleich lang (100 PS: 5 bis 14 % länger als der Flitzer, 300 PS: 5 bis 10 % länger als der Super). Nur die Rakete ist wie vorher schneller als der Super, weil sie auch in der Luft schiebt. |
+| Drei Stufen: 100, 300 und einmal 350 PS, seit Ende Dezember 2026 nur noch vier Fahrzeuge über 100 | Wunsch des Nutzers. Vorher hatte fast jedes Fahrzeug sein eigenes Tempo (20 verschiedene), danach hatten elf mehr als 100 PS. Stark sind jetzt nur Blitz, Ninja, Rakete und Super, die übrigen unterscheiden sich durch ihre Fähigkeit. |
+| Mondauto spürt 70 statt 54 % der Schwerkraft, Sprungfeder springt höher, Brocken hat einen längeren Radstand | Mit weniger Schwerkraft flog das Mondauto zu weit, und der Brocken stieg dort allein durch Gas auf. Mit 100 PS sprang die Sprungfeder kaum noch. |
+| Bestzeiten langsamer gewordener Fahrzeuge beginnen neu | Sie wären kaum noch zu schlagen gewesen. Sterne bleiben. |
+| Ziele: 60 Strecken, deren Form gleich geblieben ist, haben kein strengeres Ziel als vor dem Umbau | nachgerechnet beim Neulernen. Umgebaute Strecken haben neue Ziele. |
 | Fertige Designs statt Farbkasten | weniger Einstellungen, und jedes passt |
-| Jedes Fahrzeug mit eigenen Zielen, Sternen, Bestzeiten und Gegnern | Mit dem Super war jeder Geist zu langsam und jeder Stern geschenkt, es gab keinen Grund mehr für ein anderes Fahrzeug. |
+| Zwei Zeiten je Strecke, eine für 100 PS und eine für 300 | Der Nutzer: lieber jeweils mit einem Fahrzeug an einer Zeit arbeiten. Vorher hatte jedes der 22 Fahrzeuge eigene Ziele, Sterne und Gegner, das war zu viel auf einmal. Der Super fährt also gegen dasselbe Ziel wie der Blitz. Gespeichert wird weiter je Fahrzeug, zurück ginge es also jederzeit. |
 | Freischalten mit den besten Sternen, egal womit | Sonst wäre die Garage nach dem Umbau wieder zu gewesen. |
+| Einmal alles auf Anfang | Ausdrücklicher Wunsch, „wirklich alles“. Der alte Stand liegt als `looping-vorher` im Speicher des Browsers, falls er doch fehlt. Ist dafür kein Platz, wird nichts gelöscht. |
 | Ziele einmal strenger gemacht | Der Nutzer schlug den Testfahrer immer. Verdiente Sterne blieben. |
 | Einhorn auf Rädern mit Regenbogen im Flug, Schwung nach einem Salto | Wunsch des Nutzers, Räder und Spielzeug hat er bestätigt. Der Salto war bisher nur schön, hier lohnt er sich. Das Tier am Himmel in Endlos bleibt der seltene Fund. |
 | Hexe auf dem Besen, sie fliegt dahin, wohin der Stiel zeigt | Wunsch des Nutzers. Gleiten (Libelle) und Schub (Rakete) gab es schon, Lenken in der Luft noch nicht. Vom selben Absprung landet sie nach 46 m mit dem Stiel nach unten und nach 89 m mit dem Stiel nach oben. |
-| Beide zwischen Ninja (52 Sterne) und Super (64) | Gleich stark wie der Ninja, langsamer als der Super. |
+| Beide zwischen Ninja (52 Sterne) und Super (64) | Freigeschaltet spät, weil sie Übung brauchen. Seit die beiden 100 PS haben, sind sie langsamer als der Ninja. |
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
 | Sechs feste Strecken entschärft (Steilwand, Hochhaus, Turmbau, Finale, Balkenwerk, Wellenritt) | Dort blieb man an einzelnen Wänden und Klötzen hängen, etwa Hochhaus 16 % der Zeit, jetzt 7 %, Finale 24 und jetzt 3 %. Nur diese Stellen sind anders. Bestzeit und Ziele beginnen neu, Sterne bleiben. Bei Bauklötze und Fischerboot half derselbe Versuch nicht, sie blieben, wie sie waren. Die übrigen flossen schon gut. |
 
@@ -46,14 +48,15 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Zwei Welten mit kurzen Strecken (`short.js`) | Wunsch des Nutzers, „kurz und gemischt“. Ein Fehler kostet wenig, man probiert es gleich nochmal. Eine gute Fahrt dauert 8 bis 14 Sekunden. Die ersten Entwürfe waren nach 5 bis 7 vorbei, das war zu kurz für eine Idee und ihre Steigerung. |
 | Überblick über die ganze Strecke vor dem Start | Man sieht, was kommt, und stürzt nicht blind. Kein neuer Knopf, und wer Gas gibt, ist sofort unterwegs. |
 | Finale und die schweren unter den gezeichneten Strecken bleiben, wie sie sind | Sie sollen schwer sein. |
+| Kreise und Spitzen sehen aus wie normale Strecke | Der Nutzer: in einem einheitlichen Stil, die Spitze soll den Fahrer einfach aufspießen. Vorher waren Kreise bunt und Spitzen rote Zacken. Spitzen sind seltener. |
 
 ## Endlos
 
 | Entscheidung | Grund |
 |---|---|
-| Lücken nur alle 300 m, breite alle 1000 m | Mit mehr flog man zu oft raus. Löcher mit weniger als 30 m Abstand zählen als eine Lücke; so gezählt waren es vor dem Umbau 390 und 1750 m, es sind also etwas mehr geworden. Ein Versuch mit Lücken alle 260 m, weit draußen alle 220 m, war nicht schwerer als der jetzige Stand, nur voller. |
+| Lücken nur alle 300 m, schmal, mit Vollgas zu schaffen | Der Nutzer: Mit Vollgas in eine Lücke zu fallen, die man nicht sieht, sei frustrierend. Mit `tools/gaps.mjs` gemessen: Der Flitzer fällt mit Dauervollgas auf ganzen Fahrten nur alle 4 bis 13 km in ein Loch, der Blitz auf 8 km gar nicht. |
 | Gerade Stücke werden zu Mulden und Schwüngen | Vorher war gut die Hälfte flach, und nach jedem Sprung lag ein langes Brett. |
-| Genauso viel hoch wie runter, rund 65 m je Kilometer | Vorher ging es erst 7 hoch und 100 runter, dann 35 und 80. Der Nutzer: Es gehe irgendwie nur bergab. |
+| Genauso viel hoch wie runter, rund 60 m je Kilometer, dazwischen Touren bis 95 m hinauf oder hinunter | Vorher ging es erst 7 hoch und 100 runter, dann 35 und 80. Der Nutzer wollte es auch einmal sehr weit hinauf und sehr weit hinunter, im Mittel über zwei Kilometer aber gleich. |
 | Kein tiefster Punkt | Mit einem Boden bei null ging es dauernd nur bergauf, um wieder fallen zu können. |
 | Früher schwer: volle Maße ab 1,5 km, am dichtesten ab 3,5 km | Der Nutzer wollte es spannender, vorher 2 und 6 km. |
 | Wellen ab 4,4 m statt ab 2,4 m, Wände mit rundem Fuß und Platz zum Landen | Der Nutzer fragte, ob es zu ruckelig sei. Gemessen mit einem Testfahrer, der so spät reagiert wie ein Mensch (`tools/flow.mjs`, 56 Fahrten je Fassung): Kurze Wellen schüttelten nur, und an Mauern prallte man gegen die nächste Wand und stand. An Mauern lagen die meisten Stürze (24), jetzt kaum noch einer. Stillstand 4,0 auf 2,8 % der Zeit, Holpern 5,5 auf 4,6 je 100 m, Tempo 10,5 auf 11,2 m/s. |
@@ -63,9 +66,13 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Anlauf nie über einen Buckel | Wer in der Luft ist, wird nicht schneller. Mit Buckeln blieben Testfahrten stecken. |
 | Bergauf höchstens 52 Grad | damit man auch aus dem Stand wieder herauskommt |
 | Letzter Versuch und beste Fahrt als Gegner | Man sieht sofort, ob man besser wird. Stürze zählen nicht als Zeit, die Uhr springt mit zurück. |
-| Ein Gemälde bleibt rund drei Minuten (3 km, vor dem schnelleren Tempo 2,3 km), ganz früher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
-| Endlos nach dem neuen Tempo nicht umgebaut | Gemessen mit `flow.mjs trips` (48 Fahrten je Stand): Ein Fahrer mit menschlicher Reaktionszeit kommt weiter meist über 8 km. Auf den ersten zwei Kilometern stürzt er etwas öfter (0,38 statt 0,23 Stellen je km), danach nicht. Es schüttelt weniger (4,8 statt 6,0 Stöße je 100 m), alle Formen sind zu schaffen (480 von 480). Ein menschlicher Test fehlt. |
-| Leben kommen weiter etwa alle 350 m zurück, nicht erst am Rahmen | Sonst wäre Endlos nebenbei viel schwerer geworden. Schwierigkeit, Höhenmeter und Herzen hängen aus demselben Grund an den Teilen, nicht am Gemälde. |
+| Ein Gemälde bleibt rund drei Minuten (2,3 km), ganz früher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
+| Das Spiel erfindet mehr als die Hälfte der Strecke selbst (`invent.js`) | Der Nutzer: nicht vordefinierte Passagen immer wieder, sondern Linien, die wie bei einer Funktion gezeichnet werden. Reine Zufallslinien sahen nach Rauschen aus, deshalb ein Motiv, das verändert wiederkommt. Gemessen auf 52 km: 57 % erfunden, ein Sturz alle 3,5 bis 4,7 km bei einem geübten Testfahrer, kein Hängenbleiben. |
+| Riesensturz als Turm mit Stockwerken | Der Nutzer wollte einen riesigen Dropper mit großer Wand, einfach nur fallen sei aber langweilig. Der erste Entwurf war ein freier Fall, dabei stürzten 63 % kopfüber. Jetzt wechseln Rampen, Trichter, Kreise und schwebende Linien. Ein Testfahrer mit menschlicher Reaktion kommt beim ersten Versuch in 75 % der Fälle heil hinunter, mit Vollgas in 41 %. Mit allen 22 Fahrzeugen zu schaffen. |
+| Eine Stelle, an der es rückwärts weitergeht | Wunsch des Nutzers. Beim ersten Mal steht ein Satz da, sonst sucht man den Weg vorwärts. |
+| Schwierigkeit folgt ein wenig den letzten fünf Fahrten | Vom Nutzer so gewählt. Der Schnitt und nicht der Rekord, damit es auch wieder leichter wird. |
+| Für langsame und schnelle Fahrzeuge dieselbe Strecke | Der Nutzer: Die Schnellen springen vielleicht über Hügel, die Langsamen fahren darüber. |
+| Ein Leben je Kilometer zurück | Vorher alle 350 m. Die Fahrten sollen schwerer werden, und ein Kilometer ist eine Marke, die man sieht. |
 | Der Riss am Ende eines Gemäldes statt als eigene Welt | So wechselt die Musik nur einmal. Zum ersten Mal kommt er weiter nach etwa 4,5 km. |
 | Rekord „Meiste Welten“ beginnt neu | Mit langen Gemälden wäre der alte nicht mehr zu schlagen. Er liegt weiter im Spielstand (`top.many`). |
 | Jedes Gemälde hat eigene Formen | Sonst sehen die Welten nur verschieden aus und fahren sich gleich. |
@@ -88,6 +95,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Idee | Warum nicht |
 |---|---|
 | Trampolin, Turbo, Sägen, Dornen | gab es, auf Wunsch wieder raus |
+| Wippen in Endlos | gab es kurz, nicht gewünscht |
+| Zweiter Weg, bei dem man rückwärts zurückrollt und umkehrt (`wende`) | sieben Stürze je Fahrt, und wer zurückrollte, fiel hinten aus der Strecke |
+| Sich ganz an Bike Race messen (1,3-faches Tempo) | war zu schnell zum Beherrschen |
 | Zombie als Fahrzeug | nicht gewünscht |
 | Viele Loopings | man fährt nur mit Gas durch |
 | Wahl von Lack, Felgen, Mustern | zu viele Einstellungen |
