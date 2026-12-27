@@ -494,7 +494,7 @@ addEventListener('keydown', e => { snd.wake(); if ($('dialog').open && !input.tu
 const stepBack = () => { if ($('dialog').open) goBack(); else if (screenNow === 'play') pause(); else if (screenNow === 'result') leave(); else if (screenNow === 'garage' && room.from) openTracks(room.from.world); else if (screenNow === 'editor') { keep(); openTracks(OWN); } else if (screenNow !== 'home') show('home'); };
 if (!window.claude) { history.replaceState(0, ''); history.pushState(1, ''); addEventListener('popstate', () => { if (screenNow === 'home' && !$('dialog').open) { history.back(); return; } stepBack(); history.pushState(1, ''); }); }
 navigator.storage?.persist?.().catch(() => {});
-listen(canvas, shareX); if (anew) toast('Alles beginnt neu, auch Endlos'); else if (later) toast('Blitz, Ninja, Rakete und Super kommen jetzt ganz zum Schluss');
+listen(canvas, shareX); if (anew) toast('Alles beginnt neu, auch Endlos'); else if (later) toast('Blitz, Ninja, Super und Rakete kommen jetzt ganz zum Schluss');
 document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (screenNow === 'play' && race?.sim.state === 'run' && !$('dialog').open) pause(); } });
 
 let last = performance.now(), wasTilt = false;

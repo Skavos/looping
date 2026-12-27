@@ -26,7 +26,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Entscheidung | Grund |
 |---|---|
 | Drei Stufen: 100, 300 und einmal 350 PS, seit Ende Dezember 2026 nur noch vier Fahrzeuge über 100 | Wunsch des Nutzers. Vorher hatte fast jedes Fahrzeug sein eigenes Tempo (20 verschiedene), danach hatten elf mehr als 100 PS. Stark sind jetzt nur Blitz, Ninja, Rakete und Super, die übrigen unterscheiden sich durch ihre Fähigkeit. |
-| Mondauto spürt 70 statt 54 % der Schwerkraft, Sprungfeder springt höher, Brocken hat einen längeren Radstand | Mit weniger Schwerkraft flog das Mondauto zu weit, und der Brocken stieg dort allein durch Gas auf. Mit 100 PS sprang die Sprungfeder kaum noch. |
+| Mondauto steigt mit 58 % der Schwerkraft und fällt normal, Brocken hat einen längeren Radstand | Das langsame Herabschweben kostete nur Zeit: Es war 3 % langsamer als der Flitzer, jetzt ist es etwa 3 % schneller, fliegt weiter (25 statt 22 m vom selben Absprung) und kommt trotzdem herunter. Der Brocken stieg mit 100 PS allein durch Gas auf. |
+| Sprungfeder behält beim Hochspringen den Schwung der Landung | Sie verlor ihn als Einzige und war 12 % langsamer als der Flitzer, jetzt sind es 9 %. Wer ständig springt, bleibt langsamer, darum gibt es sie schon mit 4 Sternen. Erst ab hartem Aufprall zu springen half nicht und nahm ihr das Nachfedern. |
 | Bestzeiten langsamer gewordener Fahrzeuge beginnen neu | Sie wären kaum noch zu schlagen gewesen. Sterne bleiben. |
 | Ziele: 60 Strecken, deren Form gleich geblieben ist, haben kein strengeres Ziel als vor dem Umbau | nachgerechnet beim Neulernen. Umgebaute Strecken haben neue Ziele. |
 | Fertige Designs statt Farbkasten | weniger Einstellungen, und jedes passt |
@@ -39,7 +40,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Ziele nach einem Fahrer mit menschlicher Hand (Ende Dezember 2026) | Der Nutzer fand manche Zeiten kaum zu schaffen, andere sehr leicht. Nachgemessen stimmte beides: Ein Fahrer mit 125 ms Verzug und unruhiger Hand, der jede Strecke übt, schaffte das alte Ziel in 40 Versuchen auf 41 von 125 Strecken nie, auf 18 mehr als dreißigmal. Mit den neuen Zielen schafft er es auf 92 Strecken sechs- bis zwölfmal. 50 wurden strenger, 53 leichter, im Mittel blieb es gleich. Grenze: Er ist ein Modell, kein Mensch. Auf 7 Strecken kommt er gar nicht an, dort ist das Ziel bewusst locker (mindestens 35 % über dem Testfahrer). |
 | Meisterzeit mit goldenen Sternen | Der Nutzer will, dass es auf Dauer nicht langweilig wird. Ein Ziel mehr für jede Strecke, ohne neue Knöpfe und ohne Druck: Man sieht es erst mit drei Sternen, und nichts hängt daran. Der Mess-Fahrer schafft sie auf 52 von 125 Strecken wenigstens einmal in 40 Versuchen. |
 | Abkürzungen in Murmelbahn und Doppelbogen bleiben | Der Mess-Fahrer fand sie: mit Schwung über die Kehren hinweg. Drei Sterne gibt es weiter für die ganze Strecke, nur die Meisterzeit verlangt den kurzen Weg. |
-| Die vier starken Fahrzeuge erst mit 200 bis 290 Sternen, die übrigen langsamer verteilt | Wunsch des Nutzers („die vielleicht ganz am Schluss“). Vorher gab es den Blitz schon mit 25 Sternen, danach waren die anderen kaum noch interessant. Offene Fahrzeuge mit 100 PS bleiben offen. |
+| Die starken Fahrzeuge erst mit 200 bis 320 Sternen, die übrigen langsamer verteilt | Wunsch des Nutzers („die vielleicht ganz am Schluss“). Vorher gab es den Blitz schon mit 25 Sternen, danach waren die anderen kaum noch interessant. Offene Fahrzeuge mit 100 PS bleiben offen. |
+| Was besser ist, kommt später, statt schwächer zu werden | Wunsch des Nutzers. Der Mess-Fahrer ist mit jedem Fahrzeug 16 Strecken gefahren, je 40 Versuche. Die mit 100 PS liegen fast alle höchstens 4 % vom Flitzer entfernt. Die Rakete ist 22 % schneller als der Blitz und schneller als der Super (9 %), darum steht sie jetzt am Ende. An Kraft und Höchsttempo hat sich nichts geändert. Grenze: 2 bis 3 % sind bei 16 Strecken noch Zufall. |
+| Kanone als eigene Belohnung zwischen Super und Rakete | Der Nutzer wollte am Ende noch ein Fahrzeug mit neuer Fähigkeit. Sie ist etwa 12 % schneller als der Flitzer, bei gleicher Kraft. Der Schuss ist auf das 1,35-fache Höchsttempo begrenzt, sonst würde sie von Sprung zu Sprung immer schneller. |
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
 | Sechs feste Strecken entschärft (Steilwand, Hochhaus, Turmbau, Finale, Balkenwerk, Wellenritt) | Dort blieb man an einzelnen Wänden und Klötzen hängen, etwa Hochhaus 16 % der Zeit, jetzt 7 %, Finale 24 und jetzt 3 %. Nur diese Stellen sind anders. Bestzeit und Ziele beginnen neu, Sterne bleiben. Bei Bauklötze und Fischerboot half derselbe Versuch nicht, sie blieben, wie sie waren. Die übrigen flossen schon gut. |
 
@@ -111,7 +114,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Prokofjew (Romeo und Julia), Schostakowitsch | gewünscht, die Werke selbst sind noch geschützt |
 | Gefüllter Boden statt Linie | Geist-Fahrzeuge passen dann nicht |
 | Selbst gemalte oder erzeugte Landschaften | wirkten künstlich |
-| Meerjungfrau, Teppich, Phönix, Drache, Autos mit Gesicht | gebaut und wieder herausgenommen: 22 Fahrzeuge reichen |
+| Meerjungfrau, Teppich, Phönix, Drache, Autos mit Gesicht | gebaut und wieder herausgenommen: die Garage war voll genug |
+| Taschenuhr mit Hase (Zeit läuft in der Luft langsamer), Falke (stürzt hinab) als Fahrzeuge | gebaut und gemessen: Der Hase kam weder öfter an noch früher, der Falke war nur an einzelnen Hängen schneller (im Mittel 3 %) |
 | Großer Preis (fünf Strecken gegen drei Gegner), Platz auf jeder Strecke | gebaut und herausgenommen: Das Spiel wurde zu voll |
 | Irrgarten mit Schlüsseln und Toren, Tricks als Lehrgang | angefangen und auf Wunsch gestoppt, aus demselben Grund |
 | Strecke des Tages | gefragt und abgelehnt |

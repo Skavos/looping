@@ -116,7 +116,7 @@ test('a game saved while everything rode 1.3 times as fast is turned back into t
 });
 
 test('the strong vehicles come last; a vehicle that was open stays open, only a strong one waits again, and that is said once', () => { // in processes of their own, the store is read once
-  const strong = BIKES.filter(b => powerOf(b) > 200); assert.deepEqual(BIKES.slice(-5), [...strong, bikeById('kanone')], 'and after them one more reward'); assert.ok(BIKES.every((b, i) => !i || b.stars > BIKES[i - 1].stars), 'the garage is sorted by stars'); assert.equal(BIKES[0].stars, 0); assert.ok(BIKES.at(-1).stars <= LEVELS.length * 2.6, 'without three stars everywhere'); assert.ok(BIKES.slice(0, -5).every(b => b.stars < strong[0].stars && b.was >= 0));
+  const strong = BIKES.filter(b => powerOf(b) > 200); assert.deepEqual(BIKES.slice(-5).map(b => b.id), ['blitz', 'ninja', 'super', 'kanone', 'rakete'], 'the cannon among them, it is as good'); assert.ok(BIKES.every((b, i) => !i || b.stars > BIKES[i - 1].stars), 'the garage is sorted by stars'); assert.equal(BIKES[0].stars, 0); assert.ok(BIKES.at(-1).stars <= LEVELS.length * 2.6, 'without three stars everywhere'); assert.ok(BIKES.slice(0, -5).every(b => b.stars < strong[0].stars && b.was >= 0));
   const game = (stars, more) => JSON.stringify({ v: 1, pace: PACE, neu: 1, best: Object.fromEntries(LEVELS.slice(0, stars).map(l => [l.id, { t: 0, s: 1, bike: 'flitzer', v: l.rev }])), ...more });
   const go = text => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `const box = ${text ? `{ looping: ${JSON.stringify(text)} }` : '{}'}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
     const one = await import('./src/store.js'), { has, sum } = await import('./src/records.js'), { BIKES } = await import('./src/bikes.js'), open = BIKES.filter(has).map(b => b.id), first = { bike: one.store.bike, said: one.later, sum: sum() }; one.save(); const two = await import('./src/store.js?again');
@@ -441,7 +441,7 @@ test('the endless track suits the vehicle, goes as far up as down and knows no f
 
 test('no trampolines and no turbo any more, springs are the exception and loops are rare', () => {
   assert.ok(!PIECES.some(([k]) => 'ftda'.includes(k))); assert.ok(!Object.keys(KINDS).some(k => ['trampolin', 'turm', 'turbo', 'spitzen'].includes(k)));
-  assert.deepEqual(BIKES.filter(b => b.hz).map(b => b.id), ['retro', 'feder']); assert.ok(LEVELS.reduce((n, _, i) => n + trackOf(i).loops.length, 0) <= 5);
+  assert.deepEqual(BIKES.filter(b => b.hz).map(b => b.id), ['feder', 'retro']); assert.ok(LEVELS.reduce((n, _, i) => n + trackOf(i).loops.length, 0) <= 5);
   let loops = 0, km = 0; for (let seed = 1; seed <= 12; seed++) { const e = new Endless(seed); const seen = new Set(); for (let x = 0; x < 3000; x += 60) { e.advance(x, 20); for (const c of e.chunks) if (!seen.has(c)) { seen.add(c); loops += c.loops.length; } } km += 3; } assert.ok(loops / km < 0.7, `${(loops / km).toFixed(2)} loops per km`);
 });
 

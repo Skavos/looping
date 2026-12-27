@@ -251,9 +251,9 @@ export class Sim {
       if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
       if (!hop) this.jumped = false;
     }
-    if (this.spec.bounce) { // the harder it lands, the higher it goes, a little less each time
+    if (this.spec.bounce) { // the harder it lands, the higher it goes, a little less each time. It keeps the swing of the landing like all the others, less what the jump up takes
       if (!g) { this.fly = (this.fly || 0) + DT; const u = this.bike.getLinearVelocity(); this.hit = v(u.x, u.y); }
-      else { const n = this.fly > 0.15 && gas && this.normal(); this.fly = 0; if (n && n.y > 0.4) { const hard = -(this.hit.x * n.x + this.hit.y * n.y); if (hard > 2.4) { for (const b of this.bodies) { const q = b.getLinearVelocity(), d = Math.min(hard, 12) * this.spec.bounce - q.x * n.x - q.y * n.y; b.setLinearVelocity(v(q.x + n.x * d, q.y + n.y * d)); } this.events.push({ type: 'spring' }); } } }
+      else { const n = this.fly > 0.15 && gas && this.normal(); this.fly = 0; if (n && n.y > 0.4) { const hard = -(this.hit.x * n.x + this.hit.y * n.y); if (hard > 2.4) { const up = Math.min(hard, 12) * this.spec.bounce, w = this.swing, most = w ? Math.sqrt(Math.max(0, w.v * w.v - up * up)) * w.way : 0; for (const b of this.bodies) { const q = b.getLinearVelocity(), d = up - q.x * n.x - q.y * n.y, a = q.x * n.y - q.y * n.x, on = Math.abs(most) > Math.abs(a) ? most - a : 0; b.setLinearVelocity(v(q.x + n.x * d + n.y * on, q.y + n.y * d - n.x * on)); } this.events.push({ type: 'spring' }); } } }
     }
     if (this.spec.magnet) for (const b of [this.rear, this.front]) for (let e = b.getContactList(); e; e = e.next) {
       const q = e.contact, w = q.isTouching() && q.getWorldManifold(null); if (!w || (q.getFixtureA().getUserData() !== 'track' && q.getFixtureB().getUserData() !== 'track')) continue;
@@ -273,6 +273,7 @@ export class Sim {
       }
       this.braked = brake > 0;
     }
+    if (this.spec.light) { const k = g ? this.light : this.light + (1 - this.light) * Math.max(0, Math.min(1, -this.bike.getLinearVelocity().y / 2)); for (const b of this.bodies) b.setGravityScale(k); } // it rises like on the moon and comes down like everywhere: floating down only cost time
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
     // Engine and brakes tip the bike by what the tyres bring to the ground: much with good grip, hardly anything on ice. Alone they never flip it, not even on a slope, that takes leaning as well.
     const W = m * this.g * this.light;
