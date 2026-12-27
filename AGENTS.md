@@ -115,7 +115,7 @@ Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst 
 ## Prüfen
 - Vor jedem Commit: `npm test`, `npm run build:pages`.
 - Oberfläche: `node tools/look.mjs` (Kontrast, Schriftgrößen, Tippziele, eine Hauptaktion).
-- Strecken oder Physik: `tools/check.mjs`. Nach Änderungen an der Physik passen die gelernten Fahrten nicht mehr: `tools/scout.mjs` für alle Strecken (45 s je Strecke, in vier Teilen gleichzeitig), dann `tools/record.mjs`. Danach fahren alle Fahrzeuge alle Strecken: `tools/ghosts.mjs ride` (4,5 s je Fahrt), was `odd` als zu langsam nennt, noch einmal mit 20 s, dann `write neu` (gut eine Stunde auf vier Kernen). Hat sich nur eine Strecke geändert, genügt `ride` mit ihrer `id`.
+- Strecken oder Physik: `tools/check.mjs`. Nach Änderungen an der Physik passen die gelernten Fahrten nicht mehr: `tools/scout.mjs` für alle Strecken (45 s je Strecke, in vier Teilen gleichzeitig), dann `tools/record.mjs`. Danach fahren alle Fahrzeuge alle Strecken: `tools/ghosts.mjs ride` (4,5 s je Fahrt), was `odd` als zu langsam nennt, noch einmal mit 20 s, dann `write neu:<schneller gewordene Fahrzeuge>`, nur deren Ziele werden strenger (gut eine Stunde auf vier Kernen). Hat sich nur eine Strecke geändert, genügt `ride` mit ihrer `id`.
 - Endlos: jede neue Art in `KINDS` mit `tools/endless.mjs`, danach `tools/flow.mjs`, `tools/risk.mjs` und `tools/journey.mjs` (der vierte Wert sagt, wie viele Teile schon hinter einem liegen). „STUCK“ darf mit dem Flitzer nicht vorkommen.
 
 ## Wo steht was
