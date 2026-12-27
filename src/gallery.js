@@ -1,4 +1,4 @@
-// The museum: every world is one painting, all of them free to use (CC0). In the order of WORLDS (levels.js); new ones only at the end.
+// The museum: every world is one painting, all of them free to use (CC0 or public domain). In the order of WORLDS (levels.js); new ones only at the end.
 // a, b: which part is seen at the start and at the end of a track (shares of the picture); part: how much of its width is seen; tone: its mean colour, shown until it is there
 const met = (id, ...q) => [...q, 'Metropolitan Museum of Art', `https://www.metmuseum.org/art/collection/search/${id}`];
 const saam = (id, ...q) => [...q, 'Smithsonian American Art Museum', `https://www.si.edu/object/${id}`];
@@ -26,6 +26,9 @@ export const GALLERY = [
   pic('regenbogen', '#635441', [0.36, 0.45], [0.66, 0.5], 0.66, met(10480, 'Frederic Edwin Church', 'Die Ägäis', 'um 1877')),
   pic('bergsee', '#808274', [0.36, 0.42], [0.64, 0.5], 0.7, met(10154, 'Albert Bierstadt', 'Die Rocky Mountains', '1863')),
   pic('lagune', '#afb2a5', [0.36, 0.5], [0.64, 0.55], 0.7, met(437853, 'William Turner', 'Venedig, von der Santa Maria della Salute aus', 'um 1835')),
+  pic('engel', '#8d8581', [0.4, 0.4], [0.62, 0.36], 0.76, ['Alexandre Cabanel', 'Der gefallene Engel', '1847', 'Musée Fabre, Montpellier', 'https://archive.org/details/alexandre-cabanel-lucifer']),
+  pic('toledo', '#39453d', [0.4, 0.36], [0.62, 0.4], 0.8, met(436575, 'El Greco', 'Ansicht von Toledo', 'um 1600'), true),
+  pic('stier', '#917e5c', [0.36, 0.5], [0.64, 0.5], 0.7, met(436554, 'Francisco de Goya', 'Stierkampf in geteilter Arena', '1816')),
 ];
 export const CREAM = '#fdf6e4'; // the pale edge around everything that moves
 export const fileOf = world => `art/${GALLERY[world].id}.webp`, smallOf = world => `art/klein/${GALLERY[world].id}.webp`;

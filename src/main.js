@@ -75,7 +75,7 @@ function show(name) {
 // ---------- start screen: a recorded ride through the worlds ----------
 const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin(a), w = d => ({ x: x + c * d - s * spec.ay, y: y + s * d + c * spec.ay, a: -x / spec.r }); return { x, y, a, rear: w(-spec.ax), front: w(spec.ax) }; };
 const demo = {
-  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95, 100, 105],
+  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95, 100, 105, 110, 116, 120],
   start() { this.i = this.list[lastWorld()]; this.load(); },
   load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; ahead(); },
   frame(dt) {
@@ -441,7 +441,7 @@ function settings(back, more) { // four one may want to change often, everything
 function credits(back) { // who made what hangs and plays here
   ask('Bilder und Musik', d => { d.classList.add('wide');
     const box = el('div', 'credits'); GALLERY.forEach((g, i) => { const a = el('a', '', `<img class="framed" src="${smallOf(i)}" alt="" loading="lazy"><b></b><span></span>`); a.href = g.link; a.target = '_blank'; a.rel = 'noopener'; a.children[1].textContent = `${g.title}, ${g.year}`; a.children[2].textContent = `${g.artist}. ${g.from}`; box.append(a); });
-    const n = el('p', 'note'); n.style.marginBottom = '8px'; n.textContent = 'Alles hier ist gemeinfrei. Der goldene Rahmen hängt im Metropolitan Museum of Art. Klassik: „Bilder einer Ausstellung“ von Modest Mussorgski (Skidmore College Orchestra), dazu die Ouvertüre zu „Figaros Hochzeit“ und die Sinfonie Nr. 40 von Wolfgang Amadeus Mozart (Czech National Symphony Orchestra), das Air von Johann Sebastian Bach (USAF Strings), aus der Wassermusik von Georg Friedrich Händel, ein Konzert für Trompeten von Johann Ernst Altenburg und eins für fünf Flöten von Joseph Bodin de Boismortier (US Army Old Guard Fife and Drum Corps). Modern: Alexander Nakarada, statusq, MintoDog, vitalezzz. Motor: Ziph.'; d.append(n, box);
+    const n = el('p', 'note'); n.style.marginBottom = '8px'; n.textContent = 'Alles hier ist gemeinfrei. Der goldene Rahmen hängt im Metropolitan Museum of Art. Klassik: „Bilder einer Ausstellung“ von Modest Mussorgski (Skidmore College Orchestra), dazu die Ouvertüre zu „Figaros Hochzeit“ und die Sinfonie Nr. 40 von Wolfgang Amadeus Mozart (Czech National Symphony Orchestra), das Air von Johann Sebastian Bach (USAF Strings), aus der Wassermusik von Georg Friedrich Händel, ein Konzert für Trompeten von Johann Ernst Altenburg und eins für fünf Flöten von Joseph Bodin de Boismortier (US Army Old Guard Fife and Drum Corps), die Mondscheinsonate von Ludwig van Beethoven (Paul Pitman), „In der Halle des Bergkönigs“ von Edvard Grieg und das Vorspiel zu „Carmen“ von Georges Bizet (alle drei Musopen). Modern: Alexander Nakarada, statusq, MintoDog, vitalezzz. Motor: Ziph.'; d.append(n, box);
   }, back);
 }
 const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };

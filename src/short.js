@@ -1,7 +1,7 @@
 // Ten short tracks for in between, a good ride takes 8 to 14 seconds and one clear idea per track that is raised once: bowls, domes, open rings, hanging walls, a tower. One sees at once what to do, and tries again at once.
 import { Track } from './track.js';
-const T = (h, x) => { const t = new Track(h, x); t.fence = 1.5; t.goal = true; return t; };
-const at = (t, x, y, deg = 0) => t.gap(x - t.x, y - t.y, deg), up = (t, dx, dy, r = 1.2, n = 3) => t.star(dx, dy - r, r, n, 90), down = (t, dx, dy, r = 1.2, n = 3) => t.star(dx, dy + r, r, n, -90);
+export const T = (h, x) => { const t = new Track(h, x); t.fence = 1.5; t.goal = true; return t; };
+export const at = (t, x, y, deg = 0) => t.gap(x - t.x, y - t.y, deg), up = (t, dx, dy, r = 1.2, n = 3) => t.star(dx, dy - r, r, n, 90), down = (t, dx, dy, r = 1.2, n = 3) => t.star(dx, dy + r, r, n, -90);
 const dome = (t, deg, r) => t.to(deg, 4.4).to(-deg, r).to(0, 4.4); // a round roof with steep sides and a round foot
 const bowl = (t, deg, r, len, out = deg) => t.to(-deg, r).straight(len).to(out, r * 1.25).straight(len * 0.7); // down one side and up the other
 const ring = (t, dx, dy, r) => { const { x, y, a } = t, X = x + dx, Y = y + dy, c = Math.sin(0.92) * r, h = Math.cos(0.92) * r; at(t, X - c, Y - h, -52.7).to(22, r); at(t, X + c, Y + h, 127.3).to(232.7, r); t.cur = null; t.x = x; t.y = y; t.a = a; return t; }; // an open ring in the air: in on the left, out on the right; whoever is too slow lands inside it and rides on

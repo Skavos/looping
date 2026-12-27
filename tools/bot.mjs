@@ -43,7 +43,7 @@ export function ride(track, spec, plan, { rec = null, limit = 60 } = {}) {
     sim.step(input);
     if (rec && n % 4 === 0) rec(sim);
     const x = sim.bike.getPosition().x;
-    if (x > maxX + 0.05) { maxX = x; stuck = 0; } else if (++stuck > 360) break;
+    if (x > maxX + 0.05) { maxX = x; stuck = 0; } else if (++stuck > 360 && !(stuck < 5000 && track.ways?.some(w => w.back !== undefined && x > w.x0 && x < w.x1))) break; // the way back takes its time
   }
   return { ok: sim.state === 'done', time: sim.time, x: maxX, sim };
 }

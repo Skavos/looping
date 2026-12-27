@@ -62,13 +62,13 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Wellen ab 4,4 m statt ab 2,4 m, Wände mit rundem Fuß und Platz zum Landen | Der Nutzer fragte, ob es zu ruckelig sei. Gemessen mit einem Testfahrer, der so spät reagiert wie ein Mensch (`tools/flow.mjs`, 56 Fahrten je Fassung): Kurze Wellen schüttelten nur, und an Mauern prallte man gegen die nächste Wand und stand. An Mauern lagen die meisten Stürze (24), jetzt kaum noch einer. Stillstand 4,0 auf 2,8 % der Zeit, Holpern 5,5 auf 4,6 je 100 m, Tempo 10,5 auf 11,2 m/s. |
 | `HARD` nach Messung, weit draußen öfter | Von 19 als schwer geführten Formen warf gut die Hälfte einen Geübten nie ab, deshalb wurde es weit draußen kaum schwerer. Jetzt stehen dort nur Formen mit 8 bis 40 Stürzen je 100 Fahrten. Kilometer 1 bis 4 gleich schwer (0,36 Stürze je km), Kilometer 5 bis 8 von 0,43 auf 0,61. Noch mehr davon kostete Abwechslung: 52 statt 55 verschiedene Formen auf 6 km (vorher 62). |
 | Kamera zieht schon beim Steigen auf | Mit dem Super war vorher 10 % der Zeit keine Linie im Bild, jetzt unter 1 %. |
-| Schwerer Weg über dem leichten, mit Herz am Ende | Können soll sich lohnen. Unter 3 m Abstand stößt man unten mit dem Kopf an, ohne Auffahrt trifft der Helm die Kante. |
+| Schwerer Weg über dem leichten, mit Herz am Ende | Können soll sich lohnen. Unter 3 m Abstand stößt man unten mit dem Kopf an, ohne Auffahrt trifft der Helm die Kante. Nach dem ruhigeren Tempo holte Vollgas das Herz auf den Bögen fast immer und auf den Zinnen oft. Die Bögen sind jetzt runder, und das Herz hängt dort, wo man nur langsam hinkommt. |
 | Anlauf nie über einen Buckel | Wer in der Luft ist, wird nicht schneller. Mit Buckeln blieben Testfahrten stecken. |
 | Bergauf höchstens 52 Grad | damit man auch aus dem Stand wieder herauskommt |
 | Letzter Versuch und beste Fahrt als Gegner | Man sieht sofort, ob man besser wird. Stürze zählen nicht als Zeit, die Uhr springt mit zurück. |
 | Ein Gemälde bleibt rund drei Minuten (2,3 km), ganz früher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
 | Das Spiel erfindet mehr als die Hälfte der Strecke selbst (`invent.js`) | Der Nutzer: nicht vordefinierte Passagen immer wieder, sondern Linien, die wie bei einer Funktion gezeichnet werden. Reine Zufallslinien sahen nach Rauschen aus, deshalb ein Motiv, das verändert wiederkommt. Gemessen auf 52 km: 57 % erfunden, ein Sturz alle 3,5 bis 4,7 km bei einem geübten Testfahrer, kein Hängenbleiben. |
-| Riesensturz als Turm mit Stockwerken | Der Nutzer wollte einen riesigen Dropper mit großer Wand, einfach nur fallen sei aber langweilig. Der erste Entwurf war ein freier Fall, dabei stürzten 63 % kopfüber. Jetzt wechseln Rampen, Trichter, Kreise und schwebende Linien. Ein Testfahrer mit menschlicher Reaktion kommt beim ersten Versuch in 75 % der Fälle heil hinunter, mit Vollgas in 41 %. Mit allen 22 Fahrzeugen zu schaffen. |
+| Riesensturz als Turm mit Stockwerken | Der Nutzer wollte einen riesigen Dropper mit großer Wand, einfach nur fallen sei aber langweilig. Der erste Entwurf war ein freier Fall, dabei stürzten 63 % kopfüber. Jetzt wechseln Rampen, Trichter, Kreise und schwebende Linien. Ein Testfahrer mit menschlicher Reaktion kommt beim ersten Versuch in 76 % der Fälle heil hinunter, mit Vollgas in 32 %. Der Flitzer schafft alle 160 geprüften Türme, die übrigen 21 Fahrzeuge zusammen 503 von 504. Frühere Fehler: Kreise dicht an der Wand (man steckte fest), eine Rampe hinter dem Trichter (man fiel mit dem Kopf voran an die Wand), Linien, die steil statt flach enden, und Linien, die durch die Wand ragten. |
 | Eine Stelle, an der es rückwärts weitergeht | Wunsch des Nutzers. Beim ersten Mal steht ein Satz da, sonst sucht man den Weg vorwärts. |
 | Schwierigkeit folgt ein wenig den letzten fünf Fahrten | Vom Nutzer so gewählt. Der Schnitt und nicht der Rekord, damit es auch wieder leichter wird. |
 | Für langsame und schnelle Fahrzeuge dieselbe Strecke | Der Nutzer: Die Schnellen springen vielleicht über Hügel, die Langsamen fahren darüber. |
@@ -87,6 +87,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Gegner aus hellem Papier mit dunklem Rand | Auf manchen Gemälden war er kaum zu sehen und mit dem eigenen Fahrzeug zu verwechseln. |
 | Orchester, zu jedem Gemälde ein Stück | Der Nutzer mag es sehr. Die alten Songs bleiben unter „Modern“. |
 | Motor rau, aber nicht laut | mehrmals nachgestellt |
+| „Gefallener Engel“ (Cabanel), „Toledo“ (El Greco), „Stierkampf“ (Goya) | Der Nutzer hat sich den Engel mit der Träne gewünscht, dazu ein, zwei andere und drei berühmte Stücke. Jede Strecke nimmt eine Form aus dem Bild auf: Flügel und Federn, Dächer und Stadtmauer, Hörner und rotes Tuch. Vom Engel ist der obere Teil zu sehen, damit das Auge in der Mitte liegt. |
 | Gemälde „Regenbogen“ mit fünf kurzen, sehr schweren Strecken | Als Einziges aus der letzten Erweiterung behalten: Es bringt keinen neuen Knopf mit. Die Wand im „Doppelbogen“ ist so hoch, weil schnelle Fahrzeuge sonst darüberflogen und den inneren Bogen ausließen. |
 | Aufgeräumt: Start mit vier Zielen, Streckenkarten nur mit Name und Sternen, „Mehr“ und „Rekorde“ | Der Nutzer fand das Spiel zu überladen. Entfallen ist auf den Karten nur, was beim Fahren oben steht (Ziel, Bestzeit), und der kleine Umriss der Strecke. Alles andere liegt eine Seite tiefer. |
 
@@ -103,6 +104,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Wahl von Lack, Felgen, Mustern | zu viele Einstellungen |
 | Selbst erzeugte Musik im 8-Bit-Stil | klang für den Nutzer seltsam |
 | NCS-Musik | braucht in Spielen eine Lizenz |
+| Schwanensee | gewünscht, aber keine gut klingende freie Aufnahme gefunden: Eine von etwa 1910 knistert stark, die späteren auf Wikimedia und archive.org (1933 bis 1958) sind nur in der EU frei, nicht in den USA, wo GitHub Pages liegt. Stattdessen die Mondscheinsonate, die der Nutzer auch mag, und zwar der stürmische dritte Satz: Er passt besser zum Fahren und zum gefallenen Engel als der leise erste |
+| Prokofjew (Romeo und Julia), Schostakowitsch | gewünscht, die Werke selbst sind noch geschützt |
 | Gefüllter Boden statt Linie | Geist-Fahrzeuge passen dann nicht |
 | Selbst gemalte oder erzeugte Landschaften | wirkten künstlich |
 | Meerjungfrau, Teppich, Phönix, Drache, Autos mit Gesicht | gebaut und wieder herausgenommen: 22 Fahrzeuge reichen |

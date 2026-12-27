@@ -4,6 +4,7 @@ import * as D from './drawn.js';
 import * as B from './bow.js';
 import * as W from './ways.js';
 import * as K from './short.js';
+import * as O from './opus.js';
 
 export const WORLDS = [
   { id: 'canyon', name: 'Canyon' },
@@ -28,6 +29,9 @@ export const WORLDS = [
   { id: 'regenbogen', name: 'Regenbogen' },
   { id: 'bergsee', name: 'Bergsee' },
   { id: 'lagune', name: 'Venedig' },
+  { id: 'engel', name: 'Gefallener Engel' },
+  { id: 'toledo', name: 'Toledo' },
+  { id: 'stier', name: 'Stierkampf' },
 ];
 
 const T = h => new Track(h);
@@ -169,6 +173,10 @@ export const LEVELS = [
   { world: 19, name: 'Sieben Farben', build: B.siebenFarben }, { world: 19, name: 'Goldtopf', build: B.goldtopf },
   { world: 20, name: 'Täler', build: K.taeler }, { world: 20, name: 'Kuppeln', build: K.kuppeln }, { world: 20, name: 'Gipfel', build: K.gipfel }, { world: 20, name: 'Felswand', build: K.felswand }, { world: 20, name: 'Steinring', build: K.steinring },
   { world: 21, name: 'Brücken', build: K.bruecken }, { world: 21, name: 'Glockenturm', build: K.glockenturm }, { world: 21, name: 'Pfähle', build: K.pfaehle }, { world: 21, name: 'Gondeln', build: K.gondeln }, { world: 21, name: 'Canal Grande', build: K.canalGrande },
+  // three paintings with three famous pieces (opus.js), short as well
+  ...[['Flügel', O.fluegel], ['Federn', O.federn], ['Absturz', O.absturz], ['Himmelsleiter', O.himmelsleiter], ['Tränen', O.traenen]].map(([name, build]) => ({ world: 22, name, build })),
+  ...[['Stadtmauer', O.stadtmauer], ['Steile Gassen', O.gassen], ['Bergkönig', O.bergkoenig], ['Tiefe Schlucht', O.schlucht], ['Wolkenbruch', O.wolkenbruch]].map(([name, build]) => ({ world: 23, name, build })),
+  ...[['Rotes Tuch', O.rotestuch], ['Hörner', O.hoerner], ['Arena', O.arena], ['Ansturm', O.ansturm], ['Toreador', O.toreador]].map(([name, build]) => ({ world: 24, name, build })),
 ];
 
 const cache = new Map();
