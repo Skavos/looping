@@ -119,14 +119,14 @@ export class Track {
   // a second way that begins here; afterwards the pen is back at the fork
   way(build) { const { x, y, a } = this; build(this); this.ways.push({ x0: x, x1: this.x }); this.cur = null; this.x = x; this.y = y; this.a = a; return this; }
   // ---- lines that run to a point: the wheels roll off, but a point that meets the frame or the rider ends the ride. Ghosts only touch with their wheels ----
-  tip(l, i) { // the point is l[i]; what is drawn sharp reaches down to where both sides lie side by side
+  tip(l, i, line) { // the point is l[i]; what is drawn sharp reaches down to where both sides lie side by side
     const n = l.length, at = k => l[((i + k) % (n - 1) + n - 1) % (n - 1)], p = [at(0)]; for (let k = 1; k < 9; k++) { p.unshift(at(-k)); p.push(at(k)); if (Math.hypot(at(k).x - at(-k).x, at(k).y - at(-k).y) > 0.3) break; }
-    const a = p[0], b = p[p.length - 1], x = l[i].x - (a.x + b.x) / 2, y = l[i].y - (a.y + b.y) / 2, d = Math.hypot(x, y) || 1; this.tips.push({ x: l[i].x, y: l[i].y, u: x / d, v: y / d, p: p.map(q => ({ x: q.x, y: q.y })) }); return this;
+    const a = p[0], b = p[p.length - 1], x = l[i].x - (a.x + b.x) / 2, y = l[i].y - (a.y + b.y) / 2, d = Math.hypot(x, y) || 1; this.tips.push({ x: l[i].x, y: l[i].y, u: x / d, v: y / d, p: p.map(q => ({ x: q.x, y: q.y })), line }); return this;
   }
   // the line itself runs up to a point and down again, w wide and h high
   peak(h = 0.8, w = 3.2, sharp = 2.6) {
     this.open(); const x0 = this.x, y0 = this.y, n = Math.ceil(w / 0.16) * 2; let i = 1; for (; i <= n; i++) { const u = i / n * 2 - 1; this.x = x0 + w * i / n; this.y = y0 + h * (1 - Math.abs(u)) ** sharp; this.put(-1, 0); }
-    this.a = 0; return this.tip(this.cur, this.cur.length - 1 - n / 2);
+    this.a = 0; return this.tip(this.cur, this.cur.length - 1 - n / 2, true);
   }
   // an outline with n points in the air, seen from the pen. r: from its middle to a point, deg: where the first one looks, in: how far the sides are drawn in
   star(dx, dy, r = 1.2, n = 3, deg = 90, inner = 0.45) {
@@ -134,7 +134,7 @@ export class Track {
     for (let k = 0; k < n; k++) { const [ax, ay] = P(k), [bx, by] = P(k + 1), mx = (ax + bx) / 2 * (1 - inner), my = (ay + by) / 2 * (1 - inner), m = Math.max(6, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.1)); corner.push(l.length); for (let i = 0; i < m; i++) { const t = i / m, u = 1 - t; l.push({ x: cx + ax * u * u + 2 * mx * u * t + bx * t * t, y: cy + ay * u * u + 2 * my * u * t + by * t * t, loop: -1, half: 0, ice: 0 }); } }
     l.push({ ...l[0] }); this.stars.push(l); for (const i of corner) this.tip(l, i); return this;
   }
-  // a round bumper in the air: one bounces off it, whatever part touches it
+  // a circle in the air: the line, bent round
   peg(dx, dy, r = 0.6) { this.pegs.push({ x: this.x + dx, y: this.y + dy, r }); return this; }
   // one more life, hanging where only a good rider comes
   heart(dx, dy) { this.hearts.push({ x: this.x + dx, y: this.y + dy }); return this; }

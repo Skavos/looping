@@ -23,8 +23,8 @@ export const felswand = () => { // over the edge, against the rock on the other 
   t.land(24, s => 4 * Math.sin(Math.PI * s) ** 2).straight(4).to(24, 9).straight(3).to(8, 9).straight(0.4); t.gap(15.4, -6, -50).straight(5).to(-70, 12).straight(3).to(0, 12).straight(12); return t.land(26, s => 4.4 * Math.sin(Math.PI * s) ** 2).straight(8).finish();
 };
 export const gipfel = () => { // up to the sharp summit, a very long flight down, and once more, higher
-  const t = T(10).straight(11).slope(4, 38, 6).straight(3).slope(5, 48, 6).straight(4).to(26, 7).straight(0.5); up(t, 5, -1.4, 1.5); t.gap(11, -5, -40).straight(8).to(0, 11).straight(9);
-  t.slope(5, 44, 6).straight(3).slope(4, 40, 6).straight(3.4).slope(4, 48, 6).straight(4).to(28, 7).straight(0.5); up(t, 5.4, -1.8, 1.5); return t.gap(12, -6.4, -42).straight(10).to(0, 12).straight(6).kick(14, 9).gap(7, -1.4, -16).straight(3).to(0, 9).straight(5).finish();
+  const t = T(10).straight(11).slope(4, 38, 6).straight(3).slope(5, 48, 6).straight(4).to(26, 7).straight(0.5); t.gap(11, -5, -40).straight(8).to(0, 11).straight(9);
+  t.slope(5, 44, 6).straight(3).slope(4, 40, 6).straight(3.4).slope(4, 48, 6).straight(4).to(28, 7).straight(0.5); return t.gap(12, -6.4, -42).straight(10).to(0, 12).straight(6).kick(14, 9).gap(7, -1.4, -16).straight(3).to(0, 9).straight(5).finish();
 };
 
 // ---- lagoon ----
@@ -41,8 +41,8 @@ export const glockenturm = () => { // over two roofs, down inside the tower, fro
   at(t, x0, t.y + 0.6, 270).straight(2).to(340, 5).straight(6); at(t, x1, t.y + 0.6, 270).straight(2).to(200, 5).straight(6); at(t, x0, t.y + 0.6, 270).straight(2).to(340, 5).to(0, 8).straight(9); t.land(20, s => 3 * Math.sin(Math.PI * s) ** 2); t.straight(4).kick(24, 8); return t.gap(8, -0.6, -22).straight(3).to(0, 9).straight(6).finish();
 };
 export const pfaehle = () => { // over the mooring posts, whose tops are pointed: leave late, land early
-  const t = T(13).straight(12).kick(20, 8); up(t, 4.4, 0.2, 1.5); t.gap(8.6, -0.4, -18).straight(2.4).to(0, 8).straight(8).kick(28, 7); up(t, 4, 0.4, 1.3); up(t, 7, 0, 1.3); t.gap(10.6, -0.8, -24).straight(3).to(0, 8).straight(5);
-  t.land(18, s => 3 * Math.sin(Math.PI * s) ** 2); t.straight(5).kick(22, 8); up(t, 4.6, 0.2, 1.5); t.gap(9, -0.4, -20).straight(3).to(0, 8).straight(6).to(-34, 7).straight(4).to(36, 8).straight(0.8); up(t, 5.4, 1, 1.4); down(t, 6.4, 5.8, 1.4); return t.gap(13, -0.4, -28).straight(4).to(0, 9).straight(5).finish();
+  const t = T(13).straight(12).kick(20, 8); t.gap(8.6, -0.4, -18).straight(2.4).to(0, 8).straight(8).kick(28, 7); up(t, 5.4, 0.3, 1.4); t.gap(10.6, -0.8, -24).straight(3).to(0, 8).straight(5);
+  t.land(18, s => 3 * Math.sin(Math.PI * s) ** 2); t.straight(5).kick(22, 8); t.gap(9, -0.4, -20).straight(3).to(0, 8).straight(6).to(-34, 7).straight(4).to(36, 8).straight(0.8); up(t, 5.4, 1, 1.4); return t.gap(13, -0.4, -28).straight(4).to(0, 9).straight(5).finish();
 };
 export const canalGrande = () => { // everything at once: bridges, a bowl, a bridge without a middle, and a bend that throws you back onto the line above, home backward
   const t = T(14.5, 3).straight(8); t.land(12, s => 2.6 * Math.sin(Math.PI * s) ** 1.6); t.straight(2.6); t.land(14, s => 3.8 * Math.sin(Math.PI * s) ** 1.6); t.straight(3); bowl(t, 40, 7, 2, 24); t.gap(6.4, -0.6, -24).straight(4).to(0, 9).straight(6);

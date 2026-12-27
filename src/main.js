@@ -3,15 +3,15 @@ import { View } from './view.js';
 import { fetchRest } from './studio.js';
 import { GALLERY, smallOf, CREAM } from './gallery.js';
 import { drawBike, restPose, forget } from './bikeart.js';
-import { BIKES, bikeById, powerOf } from './bikes.js';
+import { BIKES, LEADS, bikeById, leadOf, powerOf } from './bikes.js';
 import { LOOKS, lookOf } from './toys.js';
 import { LEVELS, WORLDS, PIECES, pieceName, trackOf, buildOwn, drawn, encode, decode, guessPar, gravityOf } from './levels.js';
 import { Track } from './track.js';
 import { Endless, EDITION } from './endless.js';
 import { Trail, lead } from './trail.js';
 import { RUNS } from './runs.js';
-import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew, today } from './store.js';
-import { goalsOf, starsFor, bestOf, starsWith, runOf, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
+import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew, today, anew } from './store.js';
+import { goalsOf, starsFor, bestOf, starsWith, runOf, farOf, headStart, cameTo, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
 import { FINDS, RIFT } from './rare.js';
 import { pictureOf } from './finds.js';
 import { cloudLine, cloudNow, startCloud } from './cloud.js';
@@ -91,17 +91,17 @@ let waiting = null; // the endless ride behind the button, made ahead
 const ahead = () => { if (screenNow === 'home') view.prepare(LEVELS[nextTrack()].world, ...waiting ? [waiting.def.world] : [], (LEVELS[demo.i].world + 1) % OWN); }; // paint what one tap could open
 function drawHome() {
   $('total').innerHTML = `${STAR}${sum()}`; $('total').setAttribute('aria-label', `Fortschritt: ${starsOf(sum())}`);
-  const wait = store.waits[store.bike], far = store.fars[store.bike]; fetchRival(store.bike);
-  $('far').textContent = wait ? `Weiter ab ${metres(wait.far)}` : far ? `Bestweite ${metres(far)}` : store.far ? `Noch nie mit ${bikeById(store.bike).name}` : 'Immer eine neue Strecke';
+  const wait = store.waits[store.bike], far = farOf(store.bike); fetchRival(store.bike);
+  $('far').textContent = wait ? `Weiter ab ${metres(wait.far)}` : far ? `Bestweite ${metres(far)}` : store.far ? `Noch nie mit ${classed(store.bike)}` : 'Immer eine neue Strecke';
   const i = nextTrack(); $('go-where').textContent = `${WORLDS[LEVELS[i].world].name}: ${LEVELS[i].name}`;
-  if (!waiting?.def || waiting.ride !== wait || !wait && (waiting.def.track.ghost !== ghostly() || waiting.def.track.pace !== bikeById(store.bike).top)) waiting = { ride: wait, def: wait ? goOn(wait) : endlessDef() };
+  if (!waiting?.def || waiting.ride !== wait || !wait && (waiting.def.track.ghost !== ghostly() || waiting.def.track.pace !== bikeById(store.bike).top || waiting.def.track.head !== headStart(store.bike))) waiting = { ride: wait, def: wait ? goOn(wait) : endlessDef() };
 }
 const nextTrack = () => { const n = LEVELS.length, l = Math.min(store.last, n - 1), after = open => { for (let k = l; k < l + n; k++) if (open(LEVELS[k % n].id)) return k % n; return -1; }, fresh = after(id => !store.best[id]); if (fresh >= l) return fresh; if (fresh >= 0) return l; const short = after(id => (bestOf(store.bike, id)?.s || 0) < 3); return short < 0 ? l : short; }; // whoever knows them all goes on where this vehicle still lacks a star
 
 // ---------- riding ----------
 let race = null;
 function begin(def) { // def: { track, world, id, name, par, index?, map?, from }
-  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, took: 0, before: store.fars[store.bike] || 0, ...def.ride }; if (def.track.endless) { race.trail = new Trail(def.ride?.run); race.rival = rivalOn(def.track); race.lead = null; } race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); view.load(def.track, def.world); show('play'); restart(true); view.survey();
+  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, took: 0, before: farOf(store.bike), ...def.ride }; if (def.track.endless) { race.trail = new Trail(def.ride?.run); race.rival = rivalOn(def.track); race.lead = null; } race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); view.load(def.track, def.world); show('play'); restart(true); view.survey();
   snd.playSong(WORLDS[def.world].id); if (def.track.endless) snd.nextSong(WORLDS[def.track.ahead(Math.max(def.track.start.x, 1))]?.id);
   if (def.index != null) { store.last = def.index; save(); }
 }
@@ -113,16 +113,16 @@ function tally() {
 const goalAfter = m => m < 250 ? 250 : m < 500 ? 500 : (Math.floor(m / 1000) + 1) * 1000;
 const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: l.world, id: l.id, name: l.name, index: i }; };
 const ghostly = () => !!bikeById(store.bike).ghost;
-const rematch = (t = store.trip) => endlessDef(t.seed, 0, t.ghost, t.pace); // the same track from its beginning
-const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top) => { const track = new Endless(seed, 0, x, ghost, pace); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
-const goOn = wait => { const { seed, x, ghost = false, pace = 15, ...ride } = wait, def = endlessDef(seed, x, ghost, pace); if (ride.ed !== EDITION) { ride.run = ''; ride.worlds = 1; } for (const h of def.track.hearts) if (h.x <= ride.took) h.got = true; return { ...def, ride }; }; // the ride that waits
+const rematch = (t = store.trip) => endlessDef(t.seed, 0, t.ghost, t.pace, t.head); // the same track from its beginning
+const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top, head = headStart(store.bike)) => { const track = new Endless(seed, 0, x, ghost, pace, head); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
+const goOn = wait => { const { seed, x, ghost = false, pace = 15, head = 0, ...ride } = wait, def = endlessDef(seed, x, ghost, pace, head); if (ride.ed !== EDITION) { ride.run = ''; ride.worlds = 1; } for (const h of def.track.hearts) if (h.x <= ride.took) h.got = true; return { ...def, ride }; }; // the ride that waits
 const mapDef = (m, from) => ({ track: buildOwn(m.pieces, m.world), world: m.world, id: 'map-' + m.id, name: m.name, par: [m.par, Math.round(m.par * 12.5) / 10], map: m, from });
 const pale = id => ({ bike: id, design: 'gegner' }); // whoever rides ahead is made of plain paper, so that nobody takes it for himself
-const rivalOn = t => { const g = store.trip; return g && g.ed === EDITION && g.seed === t.seed && !!g.ghost === t.ghost && g.pace === t.pace ? { run: unpack(g.run), spec: bikeById(g.bike), look: pale(g.bike), far: g.far, k: 1 } : null; };
+const rivalOn = t => { const g = store.trip; return g && g.ed === EDITION && g.seed === t.seed && !!g.ghost === t.ghost && g.pace === t.pace && (g.head || 0) === t.head ? { run: unpack(g.run), spec: bikeById(g.bike), look: pale(g.bike), far: g.far, k: 1 } : null; };
 function ghostFor(def) {
   if (store.ghost === 'aus') return null;
   if (def.track.endless) return race.rival || (race.trail.lost?.length ? { run: race.trail.lost, spec: race.spec, look: pale(race.spec.id), k: 1 } : null); // on a new track the last try, on a known one the best ride so far
-  const id = race.spec.id, run = runOf(id, def.id), own = run && { run, spec: race.spec, look: pale(id), k: 1 }; if (own && store.ghost === 'beste') return own; // the own best with this very vehicle
+  const id = race.spec.id, best = runOf(id, def.id), own = best && { run: best.run, spec: bikeById(best.bike), look: pale(best.bike), k: 1 }; if (own && store.ghost === 'beste') return own; // the own best with 100 PS, or with 300
   const r = def.map ? null : rivalOf(id, def.id); return r ? { run: r.run, spec: bikeById(r.bike), look: pale(r.bike), k: r.t / def.par[0] } : def.map ? own : null; // rides exactly the time for three stars
 }
 const meet = g => { race.ghost = g; if (g) view.ghost(g.look); };
@@ -131,15 +131,15 @@ function restart(snap = true) {
   const d = race.def, spec = bikeById(store.bike), sim = new Sim(d.track, spec);
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   const mine = bestOf(spec.id, d.id); if (!d.track.endless && !d.map) d.par = goalsOf(spec.id, d.id);
-  Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, halt: false, scene: null, best: mine?.t, prev: null });
+  Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, back: false, halt: false, scene: null, best: mine?.t, prev: null });
   race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); race.at = d.track.here; meet(ghostFor(d)); if (!race.ghost && !d.track.endless) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
-  if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Etwa alle 350 m kommt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
+  if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Nach jedem Kilometer kommt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
   say('time', '0,00'); $('aim').textContent = [d.par && (mine?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
 const lives = () => { $('aim').innerHTML = Array.from({ length: Math.max(3, race.lives) }, (_, i) => `<i class="life${i < race.lives ? '' : ' off'}"></i>`).join('') + (race.lead != null ? `  ${Math.abs(race.lead) < 0.05 ? 'gleichauf' : `${Math.abs(race.lead).toFixed(1).replace('.', ',')} s ${race.lead < 0 ? 'zurück' : 'vorn'}`}` : race.before ? `  Beste ${metres(race.before)}` : ''); };
-const lifeNews = s => s.ghost ? 'endlos-geist' : 'endlos'; // a ghost can only fall, so it gets no life back
+const lifeNews = s => s.ghost ? 'endlos-geist' : 'endlos-km'; // a ghost can only fall, so it gets no life back
 const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage || s.light || s.bounce || s.salto || s.wing) && !store.seen.includes(s.id);
 const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
 const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front), blocks: s.blocks.map(b => body(b.body)), saws: s.seesaws.map(b => body(b.body)), debris: (s.debris || []).map(d => body(d.body)) });
@@ -148,7 +148,7 @@ const many = (p, q, k) => q.map((b, i) => p[i] ? mix(p[i], b, k) : b);
 
 function ride(dt) {
   if (race.halt) { // paused, or counting down after it
-    if (race.halt !== true) { const n = Math.ceil(race.halt / 0.6); race.halt = Math.max(0, race.halt - dt); $('hint').textContent = race.halt ? n : ''; if (!race.halt) snd.startEngine(race.spec.id); }
+    if (race.halt !== true) { const n = Math.ceil(race.halt / 0.6); race.halt = Math.max(0, race.halt - dt); $('hint').textContent = race.halt ? n : ''; if (!race.halt) { race.back = false; snd.startEngine(race.spec.id); } }
     if (race.scene && view.blank) view.draw(race.scene, 0); return; // nothing moves, so nothing is drawn: the menu has the phone to itself
   }
   const { sim, spec } = race, cmd = read(dt, spec), going = sim.state === 'run';
@@ -167,7 +167,7 @@ function ride(dt) {
   view.follow(eye.x, eye.y, crashed ? 0 : v.x * PACE, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
   if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else say('time', secs(sim.time)); }
-  if (going) ease(dt);
+  if (going) { ease(dt); if (race.def.track.endless) turnBack(pose); }
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / Math.max(18, spec.top * 1.12)), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
   if (crashed && screenNow === 'play') { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; if (race.def.track.endless) again(); else restart(true); } }
@@ -178,18 +178,21 @@ function happen(e) {
   else if (e.type === 'knock') snd.play.knock();
   else if (e.type === 'flip') { pop(race.sim.flips > 1 ? `Salto ${race.sim.flips}` : 'Salto'); snd.play.flip(race.sim.flips); }
   else if (e.type === 'crash') { snd.play.crash(); buzz(60); snd.stopEngine(); race.free = false; tally(); if (race.def.track.endless) { further(); race.lives--; if (race.lives) race.trail.fall(); else race.trail.keep(); lives(); keepFar(); if (race.lives) pop(race.lives > 1 ? `Noch ${race.lives} Leben` : 'Letztes Leben'); else snapshot(); } }
-  else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.world !== race.def.world) race.worlds++; if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; keepFar(); }
+  else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.world !== race.def.world) race.worlds++; if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(e.mode === 'leicht' ? 'Weniger Schwerkraft' : e.same ? 'Volle Schwerkraft' : WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; keepFar(); }
   else if (e.type === 'heart') { const more = race.lives < MOST; if (more) race.lives++; race.took = race.sim.far + 2; lives(); keepFar(); pop(more ? 'Extraleben' : `Schon ${MOST} Leben`); snd.play.star(2); buzz(20); }
   else if (e.type === 'find') { discover(e.id, FINDS.find(f => f.id === e.id).name); snd.play.star(2); buzz(20); }
-  else if (e.type === 'peg') { snd.play.knock(); if (e.force > 1) buzz(8); }
   else if (e.type === 'done') { snapshot(); snd.play.shutter(); restartAnim($('flash')); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
 }
 // the endless ride: three lives, metres instead of seconds
+function turnBack(p) { // the first time the way forward leads backward it is said how
+  if (store.seen.includes('rueckwaerts')) return; const on = race.def.track.ways.some(w => w.back !== undefined && p.x > w.x0 && p.x < w.x1 && p.y < w.top && p.y > w.back); if (on === !!race.back) return;
+  race.back = on; $('hint').textContent = on ? 'Weiter geht es rückwärts: Bremse halten' : ''; if (!on) { store.seen.push('rueckwaerts'); save(); }
+}
 const MOST = 5; // lives, with the hearts from the hard roads
 function stretch(q) { // the way behind grows stretch by stretch
   const t = race.def.track, w = race.trail; w.add(q, race.sim.time); if (race.at === t.here) return;
-  const part = t.here.stage > race.at.stage; race.at = t.here; w.keep(); if (race.rival && store.ghost !== 'aus') { race.lead = lead(race.rival.run, q[0], w.time(race.sim.time)); lives(); }
-  if (!part) return; if (!race.spec.ghost && race.lives < 3) { race.lives++; lives(); if (!t.here.gate) { pop('Ein Leben zurück'); snd.play.star(1); } } if (!t.here.gate) keepFar(); // every part brings one back. In front of a new painting its name is told instead, and it is saved there
+  const part = t.here.stage > race.at.stage, km = q => Math.floor(q.start.x / 1000), more = km(t.here) > km(race.at) && !race.spec.ghost && race.lives < 3; race.at = t.here; w.keep(); if (race.rival && store.ghost !== 'aus') { race.lead = lead(race.rival.run, q[0], w.time(race.sim.time)); lives(); }
+  if (more) { race.lives++; lives(); if (!t.here.gate) { pop('Ein Leben zurück'); snd.play.star(1); } } if ((part || more) && !t.here.gate) keepFar(); // every kilometre brings one back. In front of a new painting its name is told instead, and it is saved there
 }
 function discover(id, name) { pop(store.found[id] ? name : `Entdeckt: ${name}`); store.found[id] = (store.found[id] || 0) + 1; save(); }
 function further() {
@@ -199,17 +202,17 @@ function further() {
   if (race.before && !race.beaten && race.far > race.before) { race.beaten = true; pop('Neue Bestweite'); snd.play.record(); }
 }
 function keepFar() { // the best distance, and the ride itself: closing the game never loses it, only the last life ends it
-  const t = race.def.track, { lives, far, flips, worlds, before, time, jump, took } = race; bike = race.spec.id, m = Math.floor(far); store.far = Math.max(store.far, m); if (m > (store.fars[bike] || 0)) store.fars[bike] = m; for (const k in store.waits) store.waits[k].run = ''; delete store.waits[bike]; if (lives && far > 1) store.waits[bike] = { seed: t.seed, ghost: t.ghost, pace: t.pace, x: t.here.start.x, lives, far, flips, worlds, before, time, jump, took, run: race.trail.text, ed: EDITION }; return save(); // the way behind, for the ghost, is kept for one ride only: it is long
+  const t = race.def.track, { lives, far, flips, worlds, before, time, jump, took } = race; bike = race.spec.id, m = Math.floor(far); store.far = Math.max(store.far, m); if (m > (store.fars[bike] || 0)) store.fars[bike] = m; for (const k in store.waits) store.waits[k].run = ''; delete store.waits[bike]; if (lives && far > 1) store.waits[bike] = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, x: t.here.start.x, lives, far, flips, worlds, before, time, jump, took, run: race.trail.text, ed: EDITION }; return save(); // the way behind, for the ghost, is kept for one ride only: it is long
 }
 function again() { if (!race.lives) return farthest(); race.def.track.again(); restart(true); }
 const NAMES = [['time', 'Zeit', lasted], ['worlds', 'Welten', v => v], ['flips', 'Saltos', v => v], ['jump', 'Weitester Sprung', v => metres(v)]];
 function keepTrip() { // the ride is over: it is the one to beat on this track, unless an earlier one came further
   const t = race.def.track, far = Math.floor(race.far), old = store.trip; if (far < 100 || !race.trail.text || race.rival && old.far >= far) return;
-  store.trip = { seed: t.seed, ghost: t.ghost, pace: t.pace, bike: race.spec.id, far, run: race.trail.text, ed: EDITION };
+  store.trip = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, bike: race.spec.id, far, run: race.trail.text, ed: EDITION };
 }
 function book() { const old = { ...store.top }; for (const [k] of NAMES) store.top[k] = Math.max(old[k], race[k]); return old; } // the ride is over: its records
 function farthest() { // the result, in the same place as after a track
-  const m = Math.floor(race.far), old = race.before, was = book(), rival = race.rival; keepTrip(); const kept = keepFar(), more = old && m > old;
+  const m = Math.floor(race.far), old = race.before, was = book(), rival = race.rival; keepTrip(); cameTo(race.spec.id, m); const kept = keepFar(), more = old && m > old;
   caption('Endlos'); $('won').innerHTML = ''; countUp($('final'), m); if (more) snd.play.record();
   $('mark').textContent = more ? `Bestweite, ${metres(m - old)} weiter` : rival && m > rival.far ? `${metres(m - rival.far)} weiter als dein Gegner` : ''; $('next-aim').textContent = kept ? '' : 'Speichern geht in diesem Browser nicht.';
   $('reach').innerHTML = old && m < old ? line100(m / old, true) + `<span>Noch ${metres(old - m)} bis zur Bestweite</span>` : '';
@@ -254,10 +257,11 @@ function leave() { const d = race?.def; snd.stopEngine(); if (d?.track.endless) 
 
 // ---------- track list ----------
 let world = 0;
-// The times and stars on this page are those of one vehicle: it stands at the top, a tap leads to the others
+// The times and stars on this page are those of one class, 100 or 300 PS: it stands at the top with the vehicle, a tap leads to the others
+const classed = id => `${powerOf(bikeById(leadOf(id)))} PS`;
 function rider() {
   const b = $('with'), q = bikeById(store.bike), c = b.querySelector('canvas').getContext('2d'), k = small(q, 40, 72); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 104, 76); c.setTransform(k, 0, 0, -k, 52, 73); drawBike(c, restPose(q.id), { ...look(), res: k, edge: CREAM });
-  b.querySelector('span').textContent = q.name; b.setAttribute('aria-label', `Mit ${q.name}: ${starsOf(starsWith(q.id))}. Anderes Fahrzeug wählen`);
+  b.querySelector('span').textContent = `${q.name}, ${classed(q.id)}`; b.setAttribute('aria-label', `${q.name}, mit ${classed(q.id)} ${starsOf(starsWith(q.id))}. Anderes Fahrzeug wählen`);
 }
 let cardsReady = false;
 function openTracks(w = lastWorld()) {
@@ -300,7 +304,7 @@ function openGarage(from) { show('garage'); room = { x: 24, pick: store.bike, fr
 function fillGarage() {
   const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${starsOf(b.stars - sum())}`;
-  $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 9 ? 4 : b.spin > 7 ? 3 : 2)}${have ? `Sterne<span>${starsWith(b.id)} von ${LEVELS.length * 3}</span>Endlos<span>${store.fars[b.id] ? metres(store.fars[b.id]) : 'noch nie'}</span>` : `Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`}`;
+  $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 9 ? 4 : b.spin > 7 ? 3 : 2)}${have ? `Sterne mit ${classed(b.id)}<span>${starsWith(b.id)} von ${LEVELS.length * 3}</span>Endlos mit ${classed(b.id)}<span>${farOf(b.id) ? metres(farOf(b.id)) : 'noch nie'}</span>` : `Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`}`;
   const box = $('designs'), now = lookOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
   LOOKS[b.id].forEach((d, i) => {
     const t = el('button', '', '<canvas width="204" height="132"></canvas>'), c = t.firstChild.getContext('2d'); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);
@@ -487,7 +491,7 @@ addEventListener('keydown', e => { snd.wake(); if ($('dialog').open && !input.tu
 const stepBack = () => { if ($('dialog').open) goBack(); else if (screenNow === 'play') pause(); else if (screenNow === 'result') leave(); else if (screenNow === 'garage' && room.from) openTracks(room.from.world); else if (screenNow === 'editor') { keep(); openTracks(OWN); } else if (screenNow !== 'home') show('home'); };
 if (!window.claude) { history.replaceState(0, ''); history.pushState(1, ''); addEventListener('popstate', () => { if (screenNow === 'home' && !$('dialog').open) { history.back(); return; } stepBack(); history.pushState(1, ''); }); }
 navigator.storage?.persist?.().catch(() => {});
-listen(canvas, shareX);
+listen(canvas, shareX); if (anew) toast('Alles beginnt neu, auch Endlos');
 document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (screenNow === 'play' && race?.sim.state === 'run' && !$('dialog').open) pause(); } });
 
 let last = performance.now(), wasTilt = false;
@@ -501,7 +505,7 @@ function frame(now) {
 }
 layout(); show('home'); requestAnimationFrame(frame);
 document.fonts?.ready.then(() => { forget(); view.blank = true; });
-if (!navigator.connection?.saveData) setTimeout(() => fetchRest([bikeById(store.bike), ...BIKES.filter(b => b.stars <= sum() && b.id !== store.bike)].filter(b => b.id !== 'flitzer').map(b => `geister/${b.id}.json`)), 8000); // so that everything is there without a network, too
+if (!navigator.connection?.saveData) setTimeout(() => fetchRest(LEADS.slice(1).map(id => `geister/${id}.json`)), 8000); // so that everything is there without a network, too
 setTimeout(() => snd.early(), 400);
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // the backup to the own Nextcloud, once the first picture is there

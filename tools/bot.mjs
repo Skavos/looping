@@ -49,6 +49,8 @@ export function ride(track, spec, plan, { rec = null, limit = 60 } = {}) {
 }
 export function steer(sim, track, limit, bias = 0) { // one decision: keeps the bike along the ground it rides on or will land on
       const p = sim.bike.getPosition(), vel = sim.bike.getLinearVelocity(), ang = sim.bike.getAngle(), om = sim.bike.getAngularVelocity();
+      if (sim.grounded && track.ways?.some(w => w.back && p.x > w.x0 && p.x < w.x1 && p.y > w.back && p.y < w.top)) return { gas: 0, brake: vel.x > -4 ? 1 : 0, lean: Math.max(-1, Math.min(1, ang * 2 + om * 0.35)) }; // here the way forward leads backward
+      const calm = track.ways?.find(w => w.slow && p.x > w.x0 && p.x < w.x1 && p.y > w.low && p.y < w.top); if (calm) limit = Math.min(limit, calm.slow); // a place where one goes gently
       const inLoop = track.loops.some(l => Math.hypot(p.x - l.cx, p.y - l.cy) < l.r + 0.2);
       let lean = 0;
       if (!inLoop) {

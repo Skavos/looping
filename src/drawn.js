@@ -34,8 +34,8 @@ export const murmelbahn = () => { // from wall to wall, a little lower every tim
 export const schacht = () => { // straight down: whoever leaves an edge too fast meets what hangs in the middle
   const t = T(44, 2).straight(8); wall(t, 30, 47, 3); wall(t, 8, 41, 3);
   at(t, 29.9, 37, 192).straight(9); up(t, -8.4, -2.6, 2.3);
-  at(t, 8.1, 28.5, -12).straight(8.5); up(t, 5.6, -1.9, 1.9, 4);
-  at(t, 29.9, 20.5, 192).straight(8.5); up(t, -8.6, -1.6, 2.2);
+  at(t, 8.1, 28.5, -12).straight(8.5); t.peg(5.6, -3.4, 1.3);
+  at(t, 29.9, 20.5, 192).straight(8.5);
   at(t, 8.1, 12.6, -13).straight(9.5);
   return at(t, 29.7, 3.4, 180).straight(16).flag().straight(5.4);
 };
@@ -69,27 +69,26 @@ export const herzschlag = () => { // flat, a beat, flat, a beat, higher and fast
 
 export const nadeloehr = () => { // points above and below, and an eye between them
   const t = T(9).straight(14).kick(22, 7); up(t, 5.6, -0.4, 1.4); down(t, 5.9, 4.7, 1.4); t.gap(11, 0.4, -14).straight(4).to(0, 8).straight(9);
-  down(t, 3.4, 2.5, 1.2); t.straight(8).kick(26, 7); down(t, 6, 4.4, 1.4); up(t, 6.8, 0.2, 1.4); t.gap(13, -2.2, -24).straight(4).to(0, 9).straight(8);
-  t.to(-34, 6).straight(4); down(t, 3.6, 2.6, 1.2); t.to(0, 6).straight(2).to(34, 6).straight(1.4); up(t, 4.6, 0.5, 1.4); down(t, 5, 5, 1.4); return t.gap(9.5, 0.6, -22).straight(4).to(0, 9).straight(9).finish();
+  t.straight(8).kick(26, 7); down(t, 6, 4.4, 1.4); up(t, 6.8, 0.2, 1.4); t.gap(13, -2.2, -24).straight(4).to(0, 9).straight(8);
+  t.to(-34, 6).straight(4).to(0, 6).straight(2).to(34, 6).straight(1.4); down(t, 5, 5, 1.4); return t.gap(9.5, 0.6, -22).straight(4).to(0, 9).straight(9).finish();
 };
 
 export const rueckspiegel = () => { // up, back between the points, and down again without looking
-  const t = curl(T(7, 40).straight(16)); down(t, -1.2, 6.5, 1.2); t.gap(-3.2, 1.2, 180).straight(12); down(t, -1.5, 2.3, 1.2); t.to(196, 8).straight(6).to(180, 8).straight(2).to(166, 7).straight(0.6);
+  const t = curl(T(7, 40).straight(16)).gap(-3.2, 1.2, 180).straight(12).to(196, 8).straight(6).to(180, 8).straight(2).to(166, 7).straight(0.6);
   up(t, -3, -1.6, 1.2); t.gap(-6, -1.4, 194).straight(6).to(180, 9).straight(4); t.gap(-3, -3, 180).straight(8).flag().straight(4).to(120, 3); return t;
 };
 
 export const meisterstueck = () => {
   const t = T(6, 4).straight(13).gap(3.4, 0.2).straight(7); t.peak(0.8, 3.4); t.straight(9); let x = curl(t, 3.3).x; t.gap(-13.5, 1).straight(8.2).kick(18, 7); at(t, x + 3, t.y + 0.6).straight(9);
-  down(t, 5, 1.4, 1.2); t.to(-40, 5).straight(3).to(0, 6).straight(3).to(30, 6).straight(1); up(t, 4.6, -0.6, 1.3); t.gap(10, -0.4, -20).straight(3).to(0, 9).straight(11); x = curl(t, 3.3).x; down(t, -6.8, 6.6, 1.2);
+  t.to(-40, 5).straight(3).to(0, 6).straight(3).to(30, 6).straight(1); up(t, 4.6, -0.6, 1.3); t.gap(10, -0.4, -20).straight(3).to(0, 9).straight(11); x = curl(t, 3.3).x;
   t.gap(-14.5, 1).straight(9).kick(18, 7); at(t, x + 3.4, t.y + 0.5).straight(5).gap(3.4, 0).straight(4).gap(3.6, 0).straight(12); return t.finish();
 };
 
-// ---- pinball: no right way and no wrong way, just down. Bumpers hurt nobody, only the landing counts ----
+// ---- pinball: no right way and no wrong way, just down. The circles are track like any other: come down on the wheels ----
 const chance = r => () => (r = r * 16807 % 2147483647) / 2147483647;
-function bumpers(t, x0, x1, y0, y1, seed, wide = 4.7, high = 2.75) { // a field of round bumpers, no two rows alike
+function bumpers(t, x0, x1, y0, y1, seed, wide = 7.4, high = 5.4) { // a field of circles, no two rows alike, big enough to come down on and wide enough apart to fall through
   const D = chance(seed), n = Math.floor((x1 - x0 - 3) / wide); let row = 0;
-  for (let y = y0; y > y1; y -= high, row++) for (let i = 0; i <= n; i++) { const x = x0 + 2.6 + i * wide + (row & 1) * wide / 2 + (D() - 0.5) * 1.9; if (x < x1 - 2.4) at(t, x, y + (D() - 0.5)).peg(0, 0, 0.45 + D() * 0.55); }
-  for (let y = y0 - high, k = 0; y > y1; y -= high * 2, k++) { at(t, x0, y).peg(0, 0, 1.2); at(t, x1, y - high * 0.6).peg(0, 0, 1.3); } // nobody slips down along the wall
+  for (let y = y0; y > y1; y -= high, row++) for (let i = 0; i <= n; i++) { const x = x0 + 3.4 + i * wide + (row & 1) * wide / 2 + (D() - 0.5) * 1.6; if (x < x1 - 3) at(t, x, y + (D() - 0.5) * 1.4).peg(0, 0, 0.8 + D() * 0.7); }
 }
 const shaft = (t, x0, x1, top, low) => { wall(t, x0, top - 5, low); wall(t, x1, top + 3, low + 4.5); };
 
@@ -98,32 +97,32 @@ export const kreisregen = () => {
   return at(t, 5.1, 11.2, 270).to(350, 4).straight(20).to(0, 9).straight(12).finish();
 };
 
-export const trichter = () => { // from funnel to funnel, under every hole something decides: left or right, and once it is a point
-  const t = T(46, 3).straight(7); shaft(t, 5, 31, 46, 9);
+export const trichter = () => { // from funnel to funnel, under every hole something decides: left or right
+  const t = T(46, 3).straight(3); shaft(t, 5, 31, 46, 9);
   [[17, 36.5], [12, 28.5], [23, 20.5]].forEach(([hole, y], i) => {
-    at(t, 5.1, y + (hole - 7) * 0.42, -23).straight((hole - 7) / Math.cos(0.4)); t.walls.push(t.cur); t.cur = null;
-    at(t, 30.9, y + (29 - hole) * 0.42, 203).straight((29 - hole) / Math.cos(0.4)); if (i < 2) t.walls.push(t.cur); t.cur = null;
-    at(t, hole + (i - 1) * 0.3, y - 2.7); if (i === 1) up(t, 0, 0.7, 1.5); else t.peg(0, 0, 0.9); at(t, hole - 4, y - 4.6).peg(0, 0, 0.5); at(t, hole + 4, y - 4.6).peg(0, 0, 0.5);
+    at(t, 5.1, y + (hole - 7.7) * 0.42, -23).straight((hole - 7.7) / Math.cos(0.4)); t.walls.push(t.cur); t.cur = null;
+    at(t, 30.9, y + (28.3 - hole) * 0.42, 203).straight((28.3 - hole) / Math.cos(0.4)); if (i < 2) t.walls.push(t.cur); t.cur = null;
+    if (i !== 1) at(t, hole + 0.9, y - 3.9).peg(0, 0, 1.3);
   });
   return at(t, 5.1, 9.4, 270).to(351, 3).straight(19).to(0, 9).straight(11).finish();
 };
 
 export const rutsche = () => { // steep and long, and something always in the way
   const t = T(45, 3).straight(7).to(-35, 9), D = chance(11), c = Math.cos(35 * Math.PI / 180), s = Math.sin(35 * Math.PI / 180);
-  for (let i = 0; i < 11; i++) { t.straight(4.6); const up = 2.6 + D() * 2.6, r = 0.5 + D() * 0.5; t.peg(s * up, c * up, r); if (i % 3 === 1) t.peg(-s * 0.2, -c * 0.2, 0.5); if (i % 2) t.peg(s * (up + 3.4), c * (up + 3.4), 0.7); }
-  return t.to(0, 12).straight(4).kick(20, 8).gap(9, 0, -12).straight(3).to(0, 9).straight(9).finish();
+  for (let i = 0; i < 11; i++) { t.straight(4.6); const up = 3.5 + D() * 1.6, r = 0.6 + D() * 0.6; if (i % 3 === 1) t.peg(-s * 0.7, -c * 0.7, 1); else if (i > 1) t.peg(s * (up + r), c * (up + r), r); }
+  return t.to(0, 12).straight(4).kick(11, 10).gap(7, 0, -9).straight(3).to(0, 9).straight(22).finish();
 };
 
 export const ballbad = () => { // into the basin and out again
-  const t = T(34, 3).straight(7).to(-16, 8).straight(1); shaft(t, 5, 27, 34, 9); bumpers(t, 5, 27, 27.5, 17, 5, 5.4, 3.2);
-  at(t, 5.1, 9.5, 270).to(342, 4).straight(3).to(0, 7); const x = t.x, y = t.y; t.straight(9).to(24, 9).straight(3);
+  const t = T(34, 3).straight(7).to(-16, 8).straight(1); shaft(t, 5, 31, 34, 9); bumpers(t, 5, 31, 26.5, 17, 5, 8, 5.6);
+  at(t, 5.1, 9.5, 270).to(342, 4).straight(3).to(0, 7); const x = t.x, y = t.y; t.straight(13).to(24, 9).straight(3);
   for (let i = 0; i < 21; i++) t.ball(x - 1 + (i % 7) * 1.35 - t.x, y + 0.2 + Math.floor(i / 7) * 1.3 - t.y, 0.45 + (i * 5 % 3) * 0.08);
   return t.gap(6, -1, 0).straight(12).finish();
 };
 
-export const grossersturz = () => { // down, over the edge, and down once more past the points
-  const t = T(46, 3).straight(5).to(-20, 7).straight(1); wall(t, 5, 41, 27); wall(t, 27, 49, 33.5); bumpers(t, 5, 27, 39.4, 32, 3);
-  at(t, 5.1, 28, 270).to(350, 4).straight(17).to(0, 7).straight(2).kick(12, 8);
-  wall(t, 60, 40, 8); wall(t, 35, 24, 8); bumpers(t, 36, 60, 20.5, 9, 9, 5.2, 3.1); for (const [px, py, r] of [[42.6, 15.4, 1.7], [53.4, 12.4, 1.9]]) { t.pegs = t.pegs.filter(p => Math.hypot(p.x - px, p.y - py) > r + 1.9); at(t, px, py); up(t, 0, r, r); } // two points in the middle of the rain
-  return at(t, 34, 5.6, -8).straight(25).to(0, 9).straight(12).finish();
+export const grossersturz = () => {
+  const t = T(46, 3).straight(5).to(-58, 4).straight(1.5); wall(t, 5, 41, 31); wall(t, 31, 49, 32.5); for (const [x, y, r] of [[13, 37.4, 1.1], [24.5, 37, 1.3]]) at(t, x, y).peg(0, 0, r);
+  at(t, 5.1, 32, 270).to(350, 4).straight(21).to(0, 7).straight(2).kick(12, 8);
+  wall(t, 68, 40, 8); wall(t, 39, 24, 8); bumpers(t, 40, 68, 19.5, 9, 9, 8.4, 5.6); for (const [px, py, r] of [[57.4, 11.4, 1.9]]) { t.pegs = t.pegs.filter(p => Math.hypot(p.x - px, p.y - py) > r + 1.9); at(t, px, py); up(t, 0, r, r); }
+  return at(t, 38, 5.6, -8).straight(29).to(0, 9).straight(12).finish();
 };

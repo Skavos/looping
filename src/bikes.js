@@ -5,8 +5,8 @@
 // hop: gas and brake together jump. magnet: pulls the wheels onto the line. thrust: gas in the air pushes forward.
 // hz 0: no springs, the wheels are bolted to the frame; only two vehicles have some. lift: how much more leaning lifts it on the ground. light: share of the gravity it feels. bounce: landing with gas throws it up again with this share of the speed. salto: every full turn in the air makes it so much faster (m/s) once it is set down cleanly. wing: in the air it flies where its nose points, carried by at most this share of the gravity. high: how far up its picture reaches, if that is more than the rider's hat. slower: it was made slower since, for the best times (store.js).
 export const GRAVITY = 9.6;
-// How fast all of it runs, measured against Bike Race: there a bike falls, pulls away and rides about 1.3 times as fast, seen against its own length. So the same steps are simply ridden quicker: every jump stays as long as it was, and every track fits.
-export const PACE = 1.3;
+// How fast all of it runs on the clock. 1 is a motorbike of real size (1.36 m between the wheels) under real gravity; at 1.3 it fell and rode too fast to be steered well.
+export const PACE = 1;
 const base = { r: 0.34, ax: 0.68, ay: -0.32, top: 15, pull: 11.5, spin: 5.7, hz: 0, front: 0, grip: 2.4, back: 4.5, head: [0.02, 0.93] };
 const QUICK = { spin: 8.1 }, STRONG = { top: 22, pull: 23.6 };
 
@@ -22,17 +22,21 @@ export const BIKES = [
   { ...base, id: 'krebs', name: 'Krebs', note: 'Fährt rückwärts genauso schnell', front: 0.5, stars: 18, slower: 1, grip: 2.8, back: 15 },
   { ...base, id: 'bmx', name: 'BMX', note: 'Federleicht, dreht am schnellsten', stars: 22, slower: 1, spin: 10.4, r: 0.3, ax: 0.54, ay: -0.36 },
   { ...base, ...STRONG, id: 'blitz', name: 'Blitz', note: 'Dreimal so stark wie der Flitzer', stars: 25, ax: 0.74, ay: -0.3 },
-  { ...base, ...STRONG, id: 'chopper', name: 'Chopper', note: 'Lang und stark, kippt kaum', stars: 29, r: 0.36, ax: 0.94, ay: -0.3, grip: 3, head: [-0.2, 0.86] },
-  { ...base, ...STRONG, id: 'libelle', name: 'Libelle', note: 'Gas in der Luft lässt sie gleiten', stars: 33, glide: 0.5 },
-  { ...base, ...STRONG, id: 'mond', name: 'Mondauto', note: 'Spürt weniger Schwerkraft, fliegt weit', front: 0.5, stars: 37, r: 0.38, ax: 0.88, ay: -0.24, grip: 3.4, head: [-0.16, 0.84], light: 0.7 },
-  { ...base, ...STRONG, id: 'brocken', name: 'Brocken', note: 'Riesige Räder, rollt über alles', front: 0.5, stars: 42, r: 0.48, ax: 0.88, ay: -0.3, grip: 3.2 },
+  { ...base, id: 'chopper', name: 'Chopper', note: 'Lang, kippt kaum', stars: 29, slower: 2, r: 0.36, ax: 0.94, ay: -0.3, grip: 3, head: [-0.2, 0.86] },
+  { ...base, id: 'libelle', name: 'Libelle', note: 'Gas in der Luft lässt sie gleiten', stars: 33, slower: 2, glide: 0.5 },
+  { ...base, id: 'mond', name: 'Mondauto', note: 'Spürt weniger Schwerkraft, fliegt weit', front: 0.5, stars: 37, slower: 2, r: 0.38, ax: 0.88, ay: -0.24, grip: 3.4, head: [-0.16, 0.84], light: 0.7 },
+  { ...base, id: 'brocken', name: 'Brocken', note: 'Riesige Räder, rollt über alles', front: 0.5, stars: 42, slower: 2, r: 0.48, ax: 0.88, ay: -0.3, grip: 3.2 },
   { ...base, id: 'frosch', name: 'Frosch', note: 'Gas und Bremse zusammen: Sprung', stars: 47, hop: 6.6 },
   { ...base, ...STRONG, ...QUICK, id: 'ninja', name: 'Ninja', note: 'Stark, dreht schnell und ist ein Geist', stars: 52, ghost: true },
-  { ...base, ...STRONG, id: 'hexe', name: 'Hexe', note: 'Fliegt in der Luft dahin, wohin der Besenstiel zeigt', stars: 55, r: 0.3, ax: 0.68, ay: -0.36, wing: 0.6, head: [0.06, 0.88], high: 1.48 },
-  { ...base, ...STRONG, id: 'einhorn', name: 'Einhorn', note: 'Zieht im Flug einen Regenbogen, ein sauberer Salto gibt Schwung', stars: 58, r: 0.3, ax: 0.66, ay: -0.36, grip: 2.8, salto: 2.6, high: 1.5 },
+  { ...base, id: 'hexe', name: 'Hexe', note: 'Fliegt in der Luft dahin, wohin der Besenstiel zeigt', stars: 55, slower: 2, r: 0.3, ax: 0.68, ay: -0.36, wing: 0.6, head: [0.06, 0.88], high: 1.48 },
+  { ...base, id: 'einhorn', name: 'Einhorn', note: 'Zieht im Flug einen Regenbogen, ein sauberer Salto gibt Schwung', stars: 58, slower: 2, r: 0.3, ax: 0.66, ay: -0.36, grip: 2.8, salto: 2.6, high: 1.5 },
   { ...base, ...QUICK, id: 'super', name: 'Super', note: 'Der Stärkste: rast, dreht schnell und ist ein Geist', stars: 64, top: 24.2, pull: 24.95, ghost: true, ax: 0.74, ay: -0.3 },
-  { ...base, ...STRONG, id: 'magnet', name: 'Magnet', note: 'Haftet auch kopfüber an der Strecke', front: 0.5, stars: 80, magnet: 1.7, grip: 3 },
+  { ...base, id: 'magnet', name: 'Magnet', note: 'Haftet auch kopfüber an der Strecke', front: 0.5, stars: 80, slower: 2, magnet: 1.7, grip: 3 },
   { ...base, ...STRONG, id: 'rakete', name: 'Rakete', note: 'Gas in der Luft schiebt nach vorn', stars: 100, thrust: 11 },
 ];
 export const powerOf = b => Math.round(b.top * b.pull / 1.725 / 5) * 5; // what the engine brings to the ground at full speed, the Flitzer has 100
+// Two classes, and no more: whoever has 100 PS shares one time on each track, and so does everybody faster. The first of each sets the goal and is the rival.
+export const LEADS = ['flitzer', 'blitz'];
+export const leadOf = id => powerOf(bikeById(id)) > 200 ? 'blitz' : 'flitzer';
+export const classOf = id => BIKES.filter(b => leadOf(b.id) === leadOf(id)).map(b => b.id);
 export const bikeById = id => BIKES.find(b => b.id === id) || BIKES[0];

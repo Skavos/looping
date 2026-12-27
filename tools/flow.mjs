@@ -19,7 +19,8 @@ export function person(track, spec, who, seed, { until = Infinity, pace = 1, max
     if (n++ % 3 === 0) { shake = shake * 0.96 + (D() - 0.5) * who.shaky; const c = steer(sim, track, spec.top * who.top * pace), back = still > 240 && still % 480 < 240; hand.push({ gas: back ? 0 : c.gas, brake: back ? 1 : c.brake, lean: Math.max(-1, Math.min(1, c.lean + shake)) }); if (hand.length > Math.round(who.late * PACE)) cmd = hand.shift(); } // stuck: roll back and try again
     sim.step(cmd); q.x = sim.bike.getPosition().x; if (sim.grounded) { if (air > 0.03 && air < 0.25) q.jolts++; air = 0; } else air += STEP;
     if (sim.speed < 4 && sim.time > 1.5) q.slow += STEP; for (const e of sim.events) if (e.type === 'crash') q.why = e.why;
-    if (q.x > far + 0.05) { far = q.x; still = 0; } else if (++still > 1500) { q.why = 'stuck'; break; } q.time = sim.time; watch?.(sim, q);
+    if (q.x > far + 0.05) { far = q.x; still = 0; } else if (++still > (track.ways.some(w => w.back !== undefined && q.x > w.x0 && q.x < w.x1) ? 7800 : 1500)) { // the way back takes its time
+      q.why = 'stuck'; break; } q.time = sim.time; watch?.(sim, q);
   }
   q.done = sim.state === 'done'; return q;
 }
@@ -30,7 +31,7 @@ if (process.argv[1]?.endsWith('flow.mjs')) {
   if (job === 'kinds') Object.keys(KINDS).forEach((kind, i) => {
     if (only ? !only.includes(kind) : i % +b !== +a) return; let fell = 0, m = 0, time = 0, jolts = 0, slow = 0; const why = {};
     for (let k = 0; k < n; k++) {
-      const D = dice(k * 7919 + i * 31 + 5), spec = BIKES[0]; setPace(spec.top); const make = KINDS[kind].make(D, 1, 1, D.of(10, 20)); if (!make) continue; const t = new Track(90); t.straight(30); const x = t.x; lay(t, kind, make, k * 101 + i + 1); t.straight(8).finish(); t.gravity = GRAVITY;
+      const D = dice(k * 7919 + i * 31 + 5), spec = BIKES[0]; setPace(spec.top); const make = KINDS[kind].make(D, 1, +process.env.V || 1, D.of(10, 20)); if (!make) continue; const t = new Track(90); t.straight(30); const x = t.x; lay(t, kind, make, k * 101 + i + 1); t.straight(8).finish(); t.gravity = GRAVITY;
       let at = null; const r = person(t, spec, WHO.geuebt, k * 13 + i, { pace: [1, 0.85, 0.7][k % 3], max: 40, watch: (s, q) => { if (!at && q.x > x) at = { ...q }; } }); if (!at) continue; m += r.x - x; time += r.time - at.time; jolts += r.jolts - at.jolts; slow += r.slow - at.slow; if (!r.done) { fell++; why[r.why || 'slow'] = (why[r.why || 'slow'] || 0) + 1; }
     }
     if (m) show(kind, n, fell, m, time, jolts, slow, fell ? JSON.stringify(why) : '');
@@ -45,7 +46,7 @@ if (process.argv[1]?.endsWith('flow.mjs')) {
     for (let k = 0; k < n; k++) {
       const seed = +a + k, t = new Endless(seed, 0, 0, !!spec.ghost, spec.top); let lives = 3, far = 0, tries = 0, stage = 0; last = -99;
       while (lives > 0 && far < 8000) {
-        const r = person(t, spec, who, seed * 17 + tries, { until: 8000, pace: [1, 0.85, 0.7, 0.55][tries % 4], max: 2000, watch: (s, q) => { if (t.here.stage > stage) { stage = t.here.stage; if (!spec.ghost && lives < 3) lives++; } for (const e of s.events) if (e.type === 'heart') lives = Math.min(5, lives + 1); if (q.x > far) { far = q.x; if (far > last + 60) tries = 0; } } });
+        const r = person(t, spec, who, seed * 17 + tries, { until: 8000, pace: [1, 0.85, 0.7, 0.55][tries % 4], max: 2000, watch: (s, q) => { const km = Math.floor(t.here.start.x / 1000); if (km > stage) { stage = km; if (!spec.ghost && lives < 3) lives++; } for (const e of s.events) if (e.type === 'heart') lives = Math.min(5, lives + 1); if (q.x > far) { far = q.x; if (far > last + 60) tries = 0; } } });
         m += r.x - r.from; time += r.time; jolts += r.jolts; slow += r.slow; if (far >= 8000) break; lives--; tries++;
         if (Math.abs(r.x - last) > 60) { spots[Math.min(7, Math.floor(r.x / 1000))]++; const kind = t.here.kind.split('+')[0]; falls[kind] = (falls[kind] || 0) + 1; } last = r.x; t.again();
       }

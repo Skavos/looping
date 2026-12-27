@@ -19,7 +19,7 @@ const HOLD = 1.2; // the tyres carry a little more than they really could, so on
 const FLOW = 0.92, SOFT = 0.75, HARD = 1.45; // a landing keeps the swing: what the ground would take, this share of it is given back as long as the way down meets the line at up to SOFT (43 degrees), less the steeper, nothing from HARD (83 degrees)
 const GLOW = 0.4; // how long the swing of a somersault pushes, in seconds
 const EASE = 0.11, HALT = 0.07; // in the air the bike follows the phone after this time: softly when it begins to turn, quickly when it stops
-const HOP = { from: 4, full: 8, share: 0.3, cap: 3.5, most: 3.5, hold: 0.045 }; // hard down on one wheel: from this speed towards the line (m/s) on, in full from there, with this share of it back up, but never quicker than cap; how fast the hop may tip it level (rad/s); how long the wheel stays down and gives in before it goes up
+const HOP = { from: 7, full: 17, up: 2.2, touch: 1.2, firm: 3.2, most: 3, hold: 0.045 }; // coming down fast on one wheel: it is the speed along the line that throws it up (m/s, from nothing to in full) and how fast it goes up then; falling only has to press the wheel down firmly (m/s towards the line, from nothing to in full), a deeper fall adds nothing; how fast the hop may tip it level (rad/s); how long the wheel stays down and gives in before it goes up
 const SINK = { from: 2.5, share: 0.009, most: 0.085, long: 0.15 }; // to be seen only: how far tyres and frame give in under a landing (m for every m/s) and for how long (s)
 const CLAMP = 1.2; // how much faster with the line between the wheels
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
@@ -42,7 +42,6 @@ export class Sim {
       const n = imp.normalImpulses[0];
       if (a === 'wheel' || b === 'wheel') { this.bite += Math.abs(imp.tangentImpulses[0]) / DT; this.feel(c, a === 'wheel' ? -1 : 1, imp); }
       if (n > 0.55 && (a === 'wheel' || b === 'wheel')) this.events.push({ type: 'land', force: n });
-      if (n > 0.3 && (a === 'peg' || b === 'peg')) this.events.push({ type: 'peg', force: n });
       if (n > 0.03 && (a === 'block' || b === 'block')) this.events.push({ type: 'knock', force: n });
     });
   }
@@ -79,9 +78,9 @@ export class Sim {
 
     this.things(ground, t); this.blocks = t.blocks.map(b => this.block(w, b)); this.seesaws = t.seesaws.map(s => this.seesaw(w, s, ground));
   }
-  things(ground, t) { // outlines with points and round bumpers. Only the very point is sharp, everything else is a line like any other
+  things(ground, t) { // outlines that run to a point, and circles: track like any other, only the very point is sharp
     this.lay(ground, t.stars); for (const q of t.tips) ground.createFixture(new Circle(v(q.x - q.u * 0.04, q.y - q.v * 0.04), 0.06), { isSensor: true, userData: 'sharp', filterCategoryBits: SHARP });
-    for (const d of t.pegs) ground.createFixture(new Circle(v(d.x, d.y), d.r), { friction: 0.15, restitution: 0.45, userData: 'peg', filterCategoryBits: TRACK });
+    for (const d of t.pegs) ground.createFixture(new Circle(v(d.x, d.y), d.r), { friction: 1, userData: 'track', filterCategoryBits: TRACK });
   }
   block(w, b) {
     const body = w.createDynamicBody({ position: v(b.x, b.y), angularDamping: b.round ? 0.3 : 0 });
@@ -306,10 +305,10 @@ export class Sim {
     for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * d, w.y + dy * d)); if (b !== this.bike && -b.getAngularVelocity() * q.way * this.spec.r < q.v) b.setAngularVelocity(b.getAngularVelocity() - q.way * d / this.spec.r); } // the wheels roll along, they do not spin
   }
 
-  // Hard down on one wheel the bike hops: the wheel gives in for a moment, then it goes up and tips level on the way, so that both wheels meet the ground next. The swing of the landing stays. Springs swallow the blow, and the magnet holds on.
+  // Coming down fast on one wheel the bike hops: the wheel gives in for a moment, then it goes up and tips level on the way, so that both wheels meet the ground next. Slowly, or on both wheels, it stays down however deep it fell. The swing of the landing stays. Springs swallow the blow, and the magnet holds on.
   bounce(n, came) {
-    const hard = -(came.x * n.x + came.y * n.y), a = this.bike.getAngle() - Math.atan2(-n.x, n.y), tilt = Math.atan2(Math.sin(a), Math.cos(a)), steep = Math.abs(tilt); if (this.spec.hz || this.spec.magnet || hard < HOP.from || steep < 0.1 || steep > 1.6 || n.y < 0.8) return; // against a wall and on steep ground it only stops
-    const k = Math.min(1, (hard - HOP.from) / (HOP.full - HOP.from)) * Math.min(1, (steep - 0.1) / 0.3), up = Math.min(HOP.cap, hard * HOP.share) * k, long = 2 * up / this.g / this.light, w = Math.max(-HOP.most, Math.min(HOP.most, -tilt / (long + HOP.hold * PACE))) * k, run = this.swing.v * this.swing.way, p = this.normal(this.rear) ? this.rear.getPosition() : this.front.getPosition();
+    const hard = -(came.x * n.x + came.y * n.y), a = this.bike.getAngle() - Math.atan2(-n.x, n.y), tilt = Math.atan2(Math.sin(a), Math.cos(a)), steep = Math.abs(tilt), pace = Math.abs(came.x * n.y - came.y * n.x), part = (x, from, to) => Math.max(0, Math.min(1, (x - from) / (to - from))); if (this.spec.hz || this.spec.magnet || hard < HOP.touch || pace < HOP.from || steep < 0.17 || steep > 1.6 || n.y < 0.8) return; // against a wall and on steep ground it only stops
+    const k = part(pace, HOP.from, HOP.full) * part(hard, HOP.touch, HOP.firm) * part(steep, 0.17, 0.45), up = HOP.up * k, long = 2 * up / this.g / this.light, w = Math.max(-HOP.most, Math.min(HOP.most, -tilt / (long + HOP.hold * PACE))) * k, run = this.swing.v * this.swing.way, p = this.normal(this.rear) ? this.rear.getPosition() : this.front.getPosition();
     for (const b of this.bodies) { const c = b.getWorldCenter(); b.setLinearVelocity(v(n.y * run - w * (c.y - p.y), -n.x * run + w * (c.x - p.x))); } this.bike.setAngularVelocity(w); this.leap = { n, up, w, long, left: HOP.hold }; // turning around the wheel that is down
   }
   spring() { // and up it goes, unless the other wheel is down by now

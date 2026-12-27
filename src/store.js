@@ -4,7 +4,7 @@ import { LOOKS } from './toys.js';
 import { LEVELS, WORLDS, PIECES, DRAWN } from './levels.js';
 import { FINDS, RIFT } from './rare.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
+const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, lately: {}, trip: null, neu: 1, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
 // runs are kept as whole numbers: centimetres and hundredths of a radian, 15 a second
 export const RATE = 15;
 const whole = q => q.map(v => Math.round(v * 100));
@@ -24,12 +24,13 @@ export function at(run, t) { // place on a recorded run after t seconds
   return run[i].map((v, n) => v + (run[j][n] - v) * k);
 }
 
-// Since everything rides 1.3 times as fast (PACE), the same ride takes that much less time. What was saved before is turned into today's times and rides, once: the data then carry the pace they were ridden at.
-export const sooner = run => Array.from({ length: Math.floor((run.length - 1) / PACE) + 1 }, (_, i) => at(run, i / RATE * PACE));
+// For a few days everything rode 1.3 times as fast. The data carry the pace they were ridden at (none: 1), and times and rides from another one are turned into today's (PACE), once.
+export const paced = (run, was) => Array.from({ length: Math.floor((run.length - 1) * was / PACE + 1e-6) + 1 }, (_, i) => at(run, i / RATE * PACE / was));
+export const paceOf = d => d?.pace > 0.5 && d.pace < 2 ? d.pace : 1;
 export function today(d) {
-  if (!d || typeof d !== 'object' || d.pace === PACE) return d; const quick = t => t > 0 ? Math.floor(t / PACE * 100 + 1e-6) / 100 : t, each = (o, go) => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? go(v) : v])) : o;
-  const one = b => { const q = { ...b, t: quick(b.t) }; if (b.o > 0) q.o = quick(b.o); if (typeof b.run === 'string') try { q.run = pack(sooner(unpack(b.run))); } catch { delete q.run; } return q; };
-  return { ...d, pace: PACE, best: each(d.best, one), rides: each(d.rides, own => each(own, one)), maps: Array.isArray(d.maps) ? d.maps.map(m => m?.par > 0 ? { ...m, par: Math.max(2, Math.ceil(m.par / PACE * 10 - 1e-6) / 10) } : m) : d.maps };
+  if (!d || typeof d !== 'object' || d.pace === PACE) return d; const was = paceOf(d); if (was === PACE) return { ...d, pace: PACE }; const cut = v => was > PACE ? Math.ceil(v - 1e-6) : Math.floor(v + 1e-6), quick = t => t > 0 ? cut(t * was / PACE * 100) / 100 : t, each = (o, go) => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? go(v) : v])) : o;
+  const one = b => { const q = { ...b, t: quick(b.t) }; if (b.o > 0) q.o = quick(b.o); if (typeof b.run === 'string') try { q.run = pack(paced(unpack(b.run), was)); } catch { delete q.run; } return q; };
+  return { ...d, pace: PACE, best: each(d.best, one), rides: each(d.rides, own => each(own, one)), maps: Array.isArray(d.maps) ? d.maps.map(m => m?.par > 0 ? { ...m, par: Math.max(2, (was > PACE ? Math.floor(m.par * was / PACE * 10 + 1e-6) : Math.ceil(m.par * was / PACE * 10 - 1e-6)) / 10) } : m) : d.maps };
 }
 
 // keeps what is usable and drops damaged parts, so that one bad entry never stops the game
@@ -50,7 +51,7 @@ function tidy(d) {
   q.best = part(q.best, b => b?.t >= 0 && b.s >= 0 && b.s <= 3 && BIKES.some(x => x.id === b.bike) && (b.run === undefined || /^[-\d,;]+$/.test(b.run)));
   q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, renew(k, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b)]; }))]));
   q.fars = part(q.fars, (v, k) => BIKE(k) && v > 0 && v < 1e6); q.waits = part(q.waits, (v, k) => BIKE(k) && WAIT(v)); for (const r of Object.values(q.waits)) if (!(typeof r.run === 'string' && RUN.test(r.run))) r.run = '';
-  q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
+  q.lately = part(q.lately, (v, k) => BIKE(k) && Array.isArray(v) && v.length < 6 && v.every(m => m >= 0 && m < 1e6)); q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
   if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;
   const g = q.trip; if (g && !(g.seed >= 0 && g.far > 0 && g.far < 1e6 && g.pace > 0 && g.ed > 0 && BIKES.some(b => b.id === g.bike) && typeof g.run === 'string' && RUN.test(g.run))) q.trip = null; // the endless track ridden last, with the ghost on it
   if (!d?.fars && (q.far > 0 || d?.ride)) { // saved by a version that did not yet tell the vehicles apart: the endless records belong to the one that was ridden last
@@ -62,7 +63,14 @@ function tidy(d) {
   return q;
 }
 let data = fresh();
-try { data = tidy(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode: play without saving */ }
+export let anew = false; // true once, right after everything was set back to the beginning
+// At the player's wish everything begins anew, once: stars, times, discoveries, vehicles. Own tracks and the settings stay, and the old game is laid aside as it was.
+function begin(d, text) {
+  if (!text || d.neu) return d; try { if (!localStorage.getItem(KEY + '-vorher')) localStorage.setItem(KEY + '-vorher', text); } catch { return d; } // no room for it: then nothing is thrown away either
+  anew = true; const { v, maps, seen, tilt, control, sound, motor, music, ghost, pace } = d; return { v, maps, seen, tilt, control, sound, motor, music, ghost, pace, neu: 1 };
+}
+try { const text = localStorage.getItem(KEY); data = tidy(begin(JSON.parse(text || '{}'), text)); } catch { /* private mode: play without saving */ }
 export const store = data;
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch { return false; } };
+if (anew) save();
 export const look = (id = data.bike) => ({ bike: id, design: data.design[id] });
