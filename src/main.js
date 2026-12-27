@@ -10,7 +10,7 @@ import { Track } from './track.js';
 import { Endless, EDITION } from './endless.js';
 import { Trail, lead } from './trail.js';
 import { RUNS } from './runs.js';
-import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind } from './store.js';
+import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew } from './store.js';
 import { goalsOf, starsFor, bestOf, starsWith, runOf, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
 import { FINDS, RIFT } from './rare.js';
 import { pictureOf } from './finds.js';
@@ -300,7 +300,7 @@ function openGarage(from) { show('garage'); room = { x: 24, pick: store.bike, fr
 function fillGarage() {
   const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${starsOf(b.stars - sum())}`;
-  $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 8.3 ? 4 : b.spin > 6.4 ? 3 : b.spin < 5.6 ? 1 : 2)}${have ? `Sterne<span>${starsWith(b.id)} von ${LEVELS.length * 3}</span>Endlos<span>${store.fars[b.id] ? metres(store.fars[b.id]) : 'noch nie'}</span>` : `Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`}`;
+  $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 9 ? 4 : b.spin > 7 ? 3 : 2)}${have ? `Sterne<span>${starsWith(b.id)} von ${LEVELS.length * 3}</span>Endlos<span>${store.fars[b.id] ? metres(store.fars[b.id]) : 'noch nie'}</span>` : `Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`}`;
   const box = $('designs'), now = lookOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
   LOOKS[b.id].forEach((d, i) => {
     const t = el('button', '', '<canvas width="204" height="132"></canvas>'), c = t.firstChild.getContext('2d'); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);
@@ -450,7 +450,7 @@ function takeGame(text) {
   for (const [bike, k, b, all] of lines) { // times ridden on a track that has changed since count no more, stars do
     if (!(b?.t >= 0) || !BIKES.some(q => q.id === bike)) continue; const l = LEVELS.find(q => q.id === k), t = b.t > 0 && b.v === l?.rev ? b.t : 0, s = Math.min(3, Math.max(0, b.s | 0)), o = store.best[k], mine = bestOf(bike, k);
     store.best[k] = t && (!o?.t || t < o.t) ? { t, s: Math.max(s, o?.s || 0), bike, v: l?.rev } : o ? { ...o, s: Math.max(s, o.s) } : { t, s, bike, v: l?.rev };
-    if (all && (!s || g.rides?.[bike]?.[k])) continue; const now = all ? starsOnce(bike, k, t, s) : s; (store.rides[bike] ||= {})[k] = { t: t && (!mine?.t || t < mine.t) ? t : mine?.t || 0, s: Math.max(now, mine?.s || 0), v: l?.rev };
+    if (all && (!s || g.rides?.[bike]?.[k])) continue; const now = all ? starsOnce(bike, k, t, s) : s, own = t && renew(bike, b).t; (store.rides[bike] ||= {})[k] = { t: own && (!mine?.t || own < mine.t) ? own : mine?.t || 0, s: Math.max(now, mine?.s || 0), v: l?.rev, k: bikeById(bike).slower, o: mine?.o };
   }
   for (const m of g.maps) if (goodMap(m) && !store.maps.some(q => q.id === m.id)) store.maps.push({ id: String(m.id), name: String(m.name).slice(0, 18), world: m.world, pieces: m.pieces, par: m.par, auto: m.auto === true });
   for (const [k, q] of Object.entries(g.design || {})) if (!store.design[k] && goodDesign(q, k)) store.design[k] = q;

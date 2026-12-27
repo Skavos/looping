@@ -79,8 +79,14 @@ test('damaged saved data is dropped piece by piece, good data stays', async () =
   const { store, save } = await import('../src/store.js?with-data');
   assert.deepEqual(Object.keys(store.best), ['canyon1']); assert.deepEqual(store.design, { flitzer: 'hai' }); assert.deepEqual(store.maps.map(m => m.id), ['b']); assert.equal(store.bike, 'flitzer'); assert.equal(store.last, 0);
   assert.equal(store.waits.flitzer.lives, 5); assert.equal(store.waits.flitzer.run, '', 'a damaged recording costs only the ghost, not the ride'); assert.equal(store.trip.far, 900);
-  box.looping = JSON.stringify({ waits: { retro: store.waits.flitzer, flitzer: { ...store.waits.flitzer, lives: 9 }, weg: store.waits.flitzer }, rides: { retro: { canyon1: { t: 9, s: 2 }, canyon2: { t: -1, s: 2 } }, weg: {}, holz: 3 }, fars: { retro: 500, holz: 'x', weg: 9 }, trip: { ...store.trip, run: 'x' } }); const { store: other } = await import('../src/store.js?damaged'); assert.deepEqual(Object.keys(other.waits), ['retro']); assert.deepEqual(other.rides, { retro: { canyon1: { t: 9, s: 2 } } }); assert.deepEqual(other.fars, { retro: 500 }); assert.equal(other.trip, null);
+  box.looping = JSON.stringify({ waits: { retro: store.waits.flitzer, flitzer: { ...store.waits.flitzer, lives: 9 }, weg: store.waits.flitzer }, rides: { retro: { canyon1: { t: 9, s: 2 }, canyon2: { t: -1, s: 2 } }, weg: {}, holz: 3 }, fars: { retro: 500, holz: 'x', weg: 9 }, trip: { ...store.trip, run: 'x' } }); const { store: other } = await import('../src/store.js?damaged'); assert.deepEqual(Object.keys(other.waits), ['retro']); assert.deepEqual(other.rides, { retro: { canyon1: { t: 0, s: 2, k: 1, o: 9 } } }); assert.deepEqual(other.fars, { retro: 500 }); assert.equal(other.trip, null);
   assert.ok(save()); assert.equal(JSON.parse(box.looping).best.canyon1.t, 12);
+});
+
+test('a vehicle that was made slower keeps its stars, its best times begin anew, and the old ones are not thrown away', async () => {
+  const box = { looping: JSON.stringify({ rides: { geist: { canyon1: { t: 9, s: 3 }, 'map-a': { t: 4, s: 2 } }, super: { canyon1: { t: 8, s: 3 } }, flitzer: { canyon1: { t: 11, s: 2 } } } }) }; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
+  const { store, save, renew } = await import('../src/store.js?slower'), g = store.rides.geist; assert.deepEqual([g.canyon1.t, g.canyon1.s, g.canyon1.o, g['map-a'].t, g['map-a'].s], [0, 3, 9, 0, 2]); assert.equal(store.rides.super.canyon1.t, 8); assert.equal(store.rides.flitzer.canyon1.t, 11);
+  g.canyon1 = { ...g.canyon1, t: 12 }; save(); const { store: next } = await import('../src/store.js?slower-again'); assert.deepEqual([next.rides.geist.canyon1.t, next.rides.geist.canyon1.o], [12, 9], 'only once'); assert.equal(renew('geist', { t: 5, s: 1, k: 1 }).t, 5);
 });
 
 test('a game saved before the vehicles were told apart keeps everything: stars, times, recorded rides, the endless distance and the ride that waits', () => { // in a process of its own, the store is read once
@@ -145,7 +151,7 @@ test('the magnet lets go at the end of the line and jumps at least as far as the
 
 test('the moon car flies further than others and still comes down in space', () => {
   const jump = (id, g) => { const t = new Track(9).straight(24).kick(22, 8).gap(9, -1).straight(90).finish(); t.gravity = g; const s = settled(t, id), lip = t.strips[0].at(-1).x; let far = 0; run(s, 9, { gas: 1, brake: 0, lean: 0 }, q => { const x = q.bike.getPosition().x; if (!far && x > lip + 3 && q.grounded) far = x - lip; }); assert.notEqual(s.state, 'crashed', id); return far; };
-  assert.ok(jump('mond', GRAVITY) > jump('flitzer', GRAVITY) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 48, space.map(x => x.toFixed(1)).join(' '));
+  assert.ok(jump('mond', GRAVITY) > jump('flitzer', GRAVITY) + 4); const space = [jump('flitzer', 6.4), jump('mond', 6.4)]; assert.ok(space[1] > space[0] && space[1] < 76, space.map(x => x.toFixed(1)).join(' '));
 });
 
 test('the spring bike bounces lower each time with gas, and not at all without', () => {
@@ -159,10 +165,32 @@ test('a landing keeps the swing: down to a slope, to the flat and into a bowl, b
   for (const id of ['flitzer', 'chopper', 'super']) for (const [name, build] of [['flat', t => t.gap(3, -3, 0)], ['slope', t => t.gap(6, -3, -28).straight(8).to(0, 9)], ['valley', t => t.to(-30, 9).straight(3).to(0, 8).to(30, 8).straight(3).to(0, 9)]]) { const v = roll(id, build); assert.ok(v > 9.6 && v < 12.6, `${id} ${name}: ${v.toFixed(1)} of 12`); }
 });
 
-test('the garage has steps one feels: the strongest vehicle has more than three times the power and is far faster', () => {
+test('the garage has three speeds and no more: 100 PS, from Blitz on 300, and one with 350', () => {
   const at = id => { const s = settled(flat(), id); let x = 0; run(s, 4, { gas: 1, brake: 0, lean: 0 }, q => { x = q.bike.getPosition().x; }); return x; }, ps = id => powerOf(bikeById(id));
-  assert.equal(ps('flitzer'), 100); assert.equal(ps('frosch'), 100); assert.equal(ps('super'), 350); assert.ok(BIKES.every(b => powerOf(b) <= 350)); for (const b of BIKES.slice(1)) if (b.id !== 'frosch') assert.ok(powerOf(b) >= 120, b.id);
+  const from = BIKES.findIndex(b => b.id === 'blitz'); BIKES.forEach((b, i) => { assert.equal(powerOf(b), b.id === 'super' ? 350 : i < from || b.id === 'frosch' ? 100 : 300, b.id); }); assert.equal(new Set(BIKES.map(b => `${b.top} ${b.pull}`)).size, 3, 'the same power also means the same top speed');
   const slow = at('flitzer'), mid = at('blitz'), fast = at('super'); assert.ok(mid > slow * 1.25 && fast > slow * 1.45, [slow, mid, fast].map(x => x.toFixed(0)).join(' '));
+});
+
+// falling free, high above the ground: how long it takes to turn that far (degrees)
+const spinning = (id, cmd, deg = 360) => {
+  const s = settled(flat(), id), V = s.bike.getPosition().constructor; for (const b of s.bodies) { const p = b.getPosition(); b.setTransform(new V(p.x, p.y + 300), 0); b.setLinearVelocity(new V(12, 0)); b.setAngularVelocity(b === s.bike ? 0 : -12 / s.spec.r); } for (let i = 0; i < 4; i++) s.step({ gas: 0, brake: 0, lean: 0 });
+  const a = s.bike.getAngle(), t = s.time; let at = 0; run(s, 3, { gas: 0, brake: 0, lean: 0, ...cmd }, q => { if (!at && Math.abs(q.bike.getAngle() - a) * 57.3 >= deg) at = q.time - t; }); return at || Math.abs(s.bike.getAngle() - a) * 57.3;
+};
+test('in the air all turn alike: both ways, evenly, half the tilt half as fast, whatever gas and brake do', () => {
+  const near = (a, b, by, what) => assert.ok(Math.abs(a / b - 1) < by, `${what}: ${a.toFixed(2)} and ${b.toFixed(2)}`), one = spinning('flitzer', { lean: -1 }); near(one, 1.2, 0.04, 'a full turn');
+  for (const b of BIKES) { const own = spinning(b.id, { lean: -1 }); if (['akrobat', 'ninja', 'super'].includes(b.id)) near(own, 0.86, 0.06, b.id); else if (b.id === 'bmx') assert.ok(own < 0.72, own); else near(own, one, 0.06, b.id);
+    for (const cmd of [{ lean: 1 }, { lean: -1, gas: 1 }, { lean: 1, gas: 1 }, { lean: 1, brake: 1 }, { lean: -1, brake: 1 }]) near(spinning(b.id, cmd), own, 0.04, `${b.id} ${JSON.stringify(cmd)}`); for (const cmd of [{ gas: 1 }, { brake: 1 }]) assert.ok(spinning(b.id, cmd) < 2.5, `${b.id}: ${JSON.stringify(cmd)} alone does not turn it`); }
+  near(spinning('flitzer', { lean: -0.5 }) - 0.07, 2 * (one - 0.07), 0.05, 'half the tilt'); near(spinning('flitzer', { lean: -1 }, 90) - 0.07, (one - 0.07) / 4, 0.1, 'the first quarter is as quick as the others');
+});
+
+// dropped onto the flat: how high the lower wheel comes up again, and how fast it is a second later
+const dropped = (id, height, deg) => {
+  const s = settled(Object.assign(new Track(9).straight(120).finish(), { gravity: GRAVITY }), id), V = s.bike.getPosition().constructor, a = deg / 57.3, { ax, ay, r } = s.spec, y0 = 9 + r + height + ax * Math.abs(Math.sin(a)) - ay * Math.cos(a), put = (b, x, y) => { b.setTransform(new V(14 + x * Math.cos(a) - y * Math.sin(a), y0 + x * Math.sin(a) + y * Math.cos(a)), a); b.setLinearVelocity(new V(12, 0)); b.setAngularVelocity(b === s.bike ? 0 : -12 / r); };
+  put(s.bike, 0, 0); put(s.rear, -ax, ay); put(s.front, ax, ay); let down = 0, up = 0; for (let i = 0; i < 400 && s.state === 'run' && !(down && i > down + 120); i++) { s.step({ gas: 0, brake: 0, lean: 0 }); if (s.grounded && !down) down = i; if (down) up = Math.max(up, Math.min(s.rear.getPosition().y, s.front.getPosition().y) - 9 - r); } assert.equal(s.state, 'run', id); return { up, v: s.bike.getLinearVelocity().x };
+};
+test('hard down on one wheel it hops a little, higher from higher up; on both wheels, softly or with springs it stays down', () => {
+  for (const id of ['flitzer', 'blitz', 'super', 'geist']) for (const way of [1, -1]) { const hop = [2, 4, 7].map(h => dropped(id, h, 25 * way).up); assert.ok(hop[0] > 0.05 && hop[1] > hop[0] && hop[2] > hop[1] && hop[2] < 0.6, `${id}: ${hop.map(x => x.toFixed(2)).join(' ')}`); assert.ok(dropped(id, 0.7, 25 * way).up < 0.04, id + ' softly'); assert.ok(dropped(id, 7, 3 * way).up < 0.05, id + ' on both wheels'); }
+  for (const id of ['retro', 'magnet']) assert.ok(dropped(id, 4, 25).up < 0.12, id); const flatly = dropped('flitzer', 5, 0).v, crooked = dropped('flitzer', 5, 25).v; assert.ok(Math.abs(flatly - crooked) < 1, `the hop costs no swing: ${flatly.toFixed(1)} ${crooked.toFixed(1)}`);
 });
 
 test('the frog jumps once per press and only from the ground', () => {

@@ -13,12 +13,14 @@ export const goodFind = (n, id) => n > 0 && n < 1e6 && (id === RIFT || FINDS.som
 const WAIT = r => r?.seed >= 0 && r.x > 0 && r.x < 1e6 && r.far > 0 && r.far < 1e6 && [1, 2, 3, 4, 5].includes(r.lives) && r.flips >= 0 && r.worlds > 0 && r.before >= 0 && r.time >= 0 && r.jump >= 0, BIKE = k => BIKES.some(b => b.id === k);
 const RUN = /^(-?\d+,-?\d+,-?\d+(;|$))+$/;
 const part = (o, fit) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([k, v]) => fit(v, k)));
+// This vehicle was made slower since: its stars stay, its best time begins anew, for nobody could reach the old one any more. That one is kept (o), but no longer shown.
+export const renew = (bike, b) => { const k = BIKES.find(q => q.id === bike)?.slower; return k && b.k !== k ? { ...b, t: 0, k, o: b.t || b.o } : b; };
 function tidy(d) {
   if (d?.music === false) d.music = 'aus'; // it used to be only on or off
   const f = fresh(), q = {}; for (const k in f) q[k] = typeof d?.[k] === typeof f[k] && d[k] !== null ? d[k] : f[k];
   for (const l of LEVELS) { const b = l.rev && q.best?.[l.id]; if (b && b.v !== l.rev) q.best[l.id] = { ...b, t: 0, v: l.rev, run: undefined }; } // the track was rebuilt: the stars stay, the time begins anew
   q.best = part(q.best, b => b?.t >= 0 && b.s >= 0 && b.s <= 3 && BIKES.some(x => x.id === b.bike) && (b.run === undefined || /^[-\d,;]+$/.test(b.run)));
-  q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b]; }))]));
+  q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, renew(k, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b)]; }))]));
   q.fars = part(q.fars, (v, k) => BIKE(k) && v > 0 && v < 1e6); q.waits = part(q.waits, (v, k) => BIKE(k) && WAIT(v)); for (const r of Object.values(q.waits)) if (!(typeof r.run === 'string' && RUN.test(r.run))) r.run = '';
   q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
   if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;

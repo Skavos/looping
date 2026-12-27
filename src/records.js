@@ -4,6 +4,7 @@ import { TIMES } from './times.js';
 import { GOALS } from './goals.js';
 import { RUNS } from './runs.js';
 import { store, save, unpack, tight, loose } from './store.js';
+import { bikeById } from './bikes.js';
 
 // ---------- goals: [three stars, two stars] ----------
 const DRAWN = new Set(LEVELS.slice(80).map(l => l.id)), r1 = v => Math.round(v * 10) / 10; // the drawn worlds are hard enough by themselves
@@ -23,7 +24,7 @@ export const runOf = (bike, id) => { const q = bestOf(bike, id)?.t > 0 && runsOf
 // a ride is over; returns what was best before with this vehicle
 export function enter(bike, id, t, s, run, v) {
   const mine = store.rides[bike] ||= {}, old = mine[id], all = store.best[id], first = !old?.t || t < old.t;
-  mine[id] = { t: first ? t : old.t, s: Math.max(s, old?.s || 0), v }; if (first && run) { runsOf(bike)[id] = tight(run); keepRuns(bike); }
+  mine[id] = { t: first ? t : old.t, s: Math.max(s, old?.s || 0), v, k: bikeById(bike).slower, o: old?.o }; if (first && run) { runsOf(bike)[id] = tight(run); keepRuns(bike); }
   store.best[id] = !all?.t || t < all.t ? { t, s: Math.max(s, all?.s || 0), bike, v } : { ...all, s: Math.max(s, all.s) };
   return old;
 }

@@ -26,7 +26,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - Fortschritt: Sterne, Fahrzeuge und Entdeckungen hinter dem Sternezähler auf dem Start, Rekorde eine Seite weiter
 - 100 Strecken in 20 Gemälden, von Hokusais Welle bis zu van Goghs Weizenfeld. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Besonders schwer ist die letzte, „Regenbogen“: fünf kurze Strecken hoch über dem Meer. Je drei Sterne nach Zeit
 - Jedes Fahrzeug hat auf jeder Strecke eigene Ziele, Sterne, eine Bestzeit und einen Gegner im gleichen Fahrzeug, in Endlos eine eigene Bestweite
-- 22 Fahrzeuge von 100 bis 350 PS mit eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
+- 22 Fahrzeuge mit 100, 300 oder 350 PS und eigenen Fähigkeiten, freigeschaltet durch Sterne, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
 - Eis in den Schneebergen: kaum Halt, es zählt der Schwung
 - Editor für eigene Strecken (unter Strecken, „Eigene“): mit dem Finger zeichnen, dazu fertige Teile wie Sprung, Looping, Wippe und Kreise. Teilen per Code

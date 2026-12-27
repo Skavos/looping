@@ -15,6 +15,8 @@ const HILL = 0.6; // how much of its own weight the engine carries uphill on top
 const HOLD = 1.2; // the tyres carry a little more than they really could, so only what is really steep makes them slip
 const FLOW = 0.92, SOFT = 0.75, HARD = 1.45; // a landing keeps the swing: what the ground would take, this share of it is given back as long as the way down meets the line at up to SOFT (43 degrees), less the steeper, nothing from HARD (83 degrees)
 const GLOW = 0.4; // how long the swing of a somersault pushes, in seconds
+const LAG = 0.07; // in the air the bike follows the phone after this time, whether it starts to turn or stops
+const HOP = { from: 4, full: 8, share: 0.2, most: 3.5 }; // hard down on one wheel: from this speed towards the line (m/s) on, in full from there, with this share of it back up; how fast the hop may tip it level (rad/s)
 const CLAMP = 1.2; // how much faster with the line between the wheels
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
@@ -24,7 +26,7 @@ export class Sim {
     this.time = 0; this.state = 'ready'; this.events = [];
     this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
     this.tyre = { x: 0, y: 0, load: 0 }; this.road = { x: 0, y: 0, load: 0 }; // what the ground does to the wheels: this step, and evened out
-    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.spun = this.glow = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, and how long the swing they brought still pushes
+    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.spun = this.glow = this.tip = this.tips = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, how long the swing they brought still pushes; how fast and how long a hop tips it level
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
@@ -146,7 +148,7 @@ export class Sim {
     this.mass = this.bodies.reduce((m, b) => m + b.getMass(), 0);
     this.high = this.bodies.reduce((y, b) => y + b.getMass() * (b.getWorldCenter().y - start.y - 0.02), 0) / this.mass; // where its weight is, above the ground
     this.lighten();
-    this.inertia = this.bike.getInertia() + 2 * this.rear.getMass() * 0.55;
+    const c = this.middle(), own = this.bike.getLocalCenter(); this.inertia = this.bodies.reduce((i, b) => { const q = b.getWorldCenter(); return i + b.getMass() * ((q.x - c.x) ** 2 + (q.y - c.y) ** 2); }, this.bike.getInertia() - this.bike.getMass() * (own.x ** 2 + own.y ** 2)); // the whole bike around its own weight, the wheels turn freely: so every vehicle follows the phone in just the same way
   }
 
   maskFor(part, up) {
@@ -220,7 +222,7 @@ export class Sim {
   }
 
   drive({ gas, brake, lean, hop }) {
-    this.glideOn(brake); const { r, spin, twist, hz } = this.spec, held = this.clamped(), pull = this.spec.pull * (held ? CLAMP : 1);
+    this.glideOn(brake); const { r, spin, hz } = this.spec, held = this.clamped(), pull = this.spec.pull * (held ? CLAMP : 1);
     const g = this.grounded, spinR = -this.rear.getAngularVelocity(), top = this.spec.top * (held ? CLAMP : 1) / r;
     const m = this.mass, omega = this.bike.getAngularVelocity();
     const front = this.spec.front; // only the rear wheel is driven, unless the vehicle has all-wheel drive
@@ -237,9 +239,9 @@ export class Sim {
     if (g) { // on the ground leaning shifts the weight: far enough and a wheel comes up, gas helps the front one; the quicker it tips the less it is pushed, so a wheelie can be balanced
       this.bike.applyTorque((-lean * (1.5 - 0.5 * push) * (lean < 0 ? BACK : FORTH) - omega * CALM * Math.min(1, push * 3)) * (this.spec.lift || 1) * m * this.g * this.light * this.spec.ax, true);
     } else if (this.spec.cage && this.onRoof()) this.bike.applyTorque(clamp((-lean * spin - omega) / 1.4) * I * 40, true); // rolls itself back onto its wheels
-    else { // in the air the bike follows softly: small tilts turn it little, and it stops turning quicker than it starts, so it can be set down exactly
-      const want = -lean * (0.75 + 0.25 * push) * spin, less = want * omega < 0 || Math.abs(want) < Math.abs(omega);
-      this.bike.applyTorque(clamp((want - omega) / (spin * 0.7) * (less ? 2 : 1)) * I * twist * (less ? 1.5 : 1), true);
+    else { // in the air the phone alone says how fast it turns: half the tilt is half as fast, whatever gas and brake do to the wheels. Just off the ground it follows more softly, or every bump would throw it about
+      if (this.aloft > this.tips) this.tip = 0; const back = this.jRear.getMotorTorque(1 / DT) + this.jFront.getMotorTorque(1 / DT);
+      this.bike.applyTorque((-lean * spin + this.tip * (1 - push) - omega) / LAG * I * Math.min(1, 0.25 + this.aloft / 0.15) + back, true);
     }
     if (this.spec.hop) { // one jump per press and landing
       if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
@@ -255,7 +257,7 @@ export class Sim {
       if (this.track.strips.some(s => [s[0], s[s.length - 1]].some(e => Math.hypot(e.x - w.points[0].x, e.y - w.points[0].y) < 0.1))) break; // lets go at the end of the line, or it would pull the wheel around it
       b.applyForceToCenter(v(x / l * f, y / l * f), true); break;
     }
-    if (this.spec.thrust && !g && gas && this.speed < 26) { const n = this.bike.getWorldVector(v(1, 0)); this.bike.applyForceToCenter(v(n.x * m * this.spec.thrust, n.y * m * this.spec.thrust), true); }
+    if (this.spec.thrust && !g && gas && this.speed < 26) { const n = this.bike.getWorldVector(v(1, 0)); for (const b of this.bodies) b.applyForceToCenter(v(n.x * b.getMass() * this.spec.thrust, n.y * b.getMass() * this.spec.thrust), true); } // on everything alike, so that it does not turn it
     if (this.spec.wing && !g) { // carried across its way towards where the nose points; it never gets faster by that
       const n = this.bike.getWorldVector(v(1, 0)), u = this.bike.getLinearVelocity(), s = u.length(); if (s > 2) { const up = clamp((u.x * n.y - u.y * n.x) / s * 2.5) * this.spec.wing * this.g * Math.min(1, s / 12) * (u.x * n.x + u.y * n.y > 0 ? 1 : 0); for (const b of this.bodies) b.applyForceToCenter(v(-u.y / s * up * b.getMass(), u.x / s * up * b.getMass()), true); }
     }
@@ -282,12 +284,13 @@ export class Sim {
     const u = this.bike.getLinearVelocity();
     if (!this.grounded) { this.aloft += DT; this.glow -= DT; this.came = v(u.x, u.y); return; }
     if (this.aloft) {
-      const n = (this.aloft > 0.06 || this.swing) && this.normal(), c = this.came, fast = c && Math.hypot(c.x, c.y); this.aloft = 0;
+      const n = (this.aloft > 0.06 || this.swing) && this.normal(), c = this.came, fast = c && Math.hypot(c.x, c.y), long = this.aloft > 0.12; this.aloft = this.tip = 0;
       if (n && fast > 3) {
         const along = c.x * n.y - c.y * n.x, a = Math.acos(Math.min(1, Math.abs(along) / fast)), lean = Math.abs(Math.atan2(Math.sin(this.bike.getAngle() - Math.atan2(-n.x, n.y)), Math.cos(this.bike.getAngle() - Math.atan2(-n.x, n.y))));
         if (this.spec.salto && this.spun && lean < 0.6 && a < HARD) { this.gain = this.spec.salto * Math.min(2, this.spun) * Math.sign(along); this.glow = GLOW; }
         const keep = FLOW * Math.max(0, Math.min(1, (HARD - a) / (HARD - SOFT))) * Math.max(0.4, Math.min(1, (1.5 - lean) / 0.9));
         this.swing = { v: Math.abs(along) + (fast - Math.abs(along)) * keep, way: Math.sign(along), left: 14, wait: 36 };
+        if (long && this.grounded < 3) this.bounce(n, c);
       } this.spun = 0;
     }
     if (this.glow > 0) this.carry(brake);
@@ -295,6 +298,13 @@ export class Sim {
     const n = this.normal(); if (!n) return; const dx = n.y * q.way, dy = -n.x * q.way; q.v -= this.g * this.light * dy * DT; // uphill it gets slower as always
     const lack = q.v - (u.x * dx + u.y * dy); if (lack <= 0) return; const d = lack / Math.min(6, q.left + 1); // over a few steps, no jerk
     for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * d, w.y + dy * d)); if (b !== this.bike && -b.getAngularVelocity() * q.way * this.spec.r < q.v) b.setAngularVelocity(b.getAngularVelocity() - q.way * d / this.spec.r); } // the wheels roll along, they do not spin
+  }
+
+  // Hard down on one wheel the bike hops a little and tips level on the way, so that both wheels meet the ground next. The swing of the landing stays. Springs swallow the blow, and the magnet holds on.
+  bounce(n, came) {
+    const hard = -(came.x * n.x + came.y * n.y), a = this.bike.getAngle() - Math.atan2(-n.x, n.y), tilt = Math.atan2(Math.sin(a), Math.cos(a)), k = Math.min(1, (hard - HOP.from) / (HOP.full - HOP.from)) * Math.min(1, (Math.abs(tilt) - 0.1) / 0.2); if (this.spec.hz || this.spec.magnet || hard < HOP.from || Math.abs(tilt) < 0.1 || Math.abs(tilt) > 0.8 || n.y < 0.8) return; // against a wall and on steep ground it only stops
+    const up = hard * HOP.share * k, long = 2 * up / this.g / this.light, w = this.tip = Math.max(-HOP.most, Math.min(HOP.most, -tilt / long)) * k, run = this.swing.v * this.swing.way, c = this.middle();
+    for (const b of this.bodies) { const p = b.getWorldCenter(); b.setLinearVelocity(v(n.y * run + n.x * up - w * (p.y - c.y), -n.x * run + n.y * up + w * (p.x - c.x))); } this.bike.setAngularVelocity(w); this.tips = long;
   }
 
   // the swing a clean somersault brings, spread over a moment so that it pushes and does not kick
@@ -336,6 +346,7 @@ export class Sim {
     return null;
   }
 
+  middle() { const c = v(0, 0); for (const b of this.bodies) { const q = b.getWorldCenter(), k = b.getMass() / this.mass; c.x += q.x * k; c.y += q.y * k; } return c; } // where its weight is
   poise(wheel) { // where the weight is, seen from the point this wheel stands on: how high above the line and how far along it
     const n = this.normal(wheel); if (!n) return null; const p = wheel.getPosition(), r = this.spec.r; let x = n.x * r - p.x, y = n.y * r - p.y; for (const b of this.bodies) { const c = b.getWorldCenter(), k = b.getMass() / this.mass; x += c.x * k; y += c.y * k; }
     return { n, high: x * n.x + y * n.y, off: x * n.y - y * n.x };

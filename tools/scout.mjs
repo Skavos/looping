@@ -44,7 +44,7 @@ function place(P, k, x, y, reach) { // how far along the way
 
 function begin(track, spec) { const s = new Sim(track, spec); let n = 0; for (let b = s.world.getBodyList(); b; b = b.getNext()) for (let f = b.getFixtureList(); f; f = f.getNext()) names.set(f, ++n); const find = s.world.findNewContacts; s.world.findNewContacts = function () { find.call(this); tidy(s); }; for (let i = 0; i < 40; i++) s.step({ gas: 0, brake: 1, lean: 0 }); s.state = 'run'; return s; }
 const things = s => [...s.bodies, ...s.blocks.map(b => b.body), ...s.seesaws.map(b => b.body)];
-const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly', 'still', 'hung', 'aloft'];
+const KEEP = ['time', 'bite', 'drag', 'clamp', 'air', 'airSpin', 'jumped', 'fly', 'still', 'hung', 'aloft', 'spun', 'glow', 'gain', 'tip', 'tips'];
 // what the solver remembers from step to step: with it a ride goes on exactly as if it had never stopped
 const POWERS = ['m_impulse', 'm_motorImpulse', 'm_springImpulse'], joints = s => [s.jRear, s.jFront];
 function contacts(s) { const l = []; for (let c = s.world.getContactList(); c; c = c.getNext()) if (c.isTouching()) l.push([number(c.getFixtureA()), number(c.getFixtureB()), c.getChildIndexA() * 4096 + c.getChildIndexB(), c.m_manifold.points.slice(0, c.m_manifold.pointCount).map(p => [p.normalImpulse, p.tangentImpulse])]); return l; }
@@ -134,13 +134,13 @@ export function scout(track, spec, { secs = 20, seed = 1, tape = null, guides = 
 }
 
 if (process.argv[1]?.endsWith('scout.mjs')) {
-  const { LEVELS, trackOf } = await import('../src/levels.js'), { bikeById } = await import('../src/bikes.js'), fs = await import('node:fs'), [which, secs = 20, bike = 'flitzer', only] = process.argv.slice(2);
+  const { LEVELS, trackOf } = await import('../src/levels.js'), { bikeById } = await import('../src/bikes.js'), { RUNS } = await import('../src/runs.js'), { loose } = await import('../src/store.js'), fs = await import('node:fs'), [which, secs = 20, bike = 'flitzer', only] = process.argv.slice(2);
   for (const i of which === 'all' ? LEVELS.map((_, i) => i) : which.split(',').map(Number)) {
     const t = trackOf(i), file = `tools/plans/${LEVELS[i].id}.json`; let old = null; try { old = JSON.parse(fs.readFileSync(file)); } catch { /* new */ } if (old?.x !== t.end.x) old = null;
-    if (old?.tape && bike === 'flitzer' && !follow(t, bikeById(bike), unpackTape(old.tape)).ok) { old.tape = null; old.time = 999; } // no longer true
+    const was = old?.tape, before = RUNS[LEVELS[i].id]; if (was && bike === 'flitzer') { const f = follow(t, bikeById(bike), unpackTape(was)); old.time = f.ok ? f.time : 999; if (!f.ok) old.tape = null; } // no longer true, but as far as it goes it still shows the way, and so does the recorded ride
     if (old?.plan && !old.tape && bike === 'flitzer' && !ride(t, bikeById(bike), old.plan).ok) old.time = 999;
-    let known = old && bike === 'flitzer' ? old.tape && unpackTape(old.tape) || old.plan && written(t, bikeById(bike), old.plan) : null;
-    const r = scout(t, bikeById(bike), { secs: +secs, seed: i + 1 + Date.now() % 1000, tape: known });
+    let known = old && bike === 'flitzer' ? was && unpackTape(was) || old.plan && written(t, bikeById(bike), old.plan) : null;
+    const r = scout(t, bikeById(bike), { secs: +secs, seed: i + 1 + Date.now() % 1000, tape: known, guides: before ? [loose(before[1])] : [] });
     console.log(i, LEVELS[i].name.padEnd(16), bike, r.ok ? 'OK' : 'FAIL', r.time.toFixed(2), old ? `before ${old.time.toFixed(2)}` : '', r.ok ? `${r.tape.length} moves` : `at ${r.at.x.toFixed(0)},${r.at.y.toFixed(0)}`, `${r.tries} tries${r.first ? `, first way after ${r.first}` : ''}`); // the first way: how hard the track is
     if (r.ok && !only && bike === 'flitzer' && (!old || r.time < old.time - 0.005)) fs.writeFileSync(file, JSON.stringify({ x: t.end.x, time: r.time, tape: packTape(r.tape), plan: old?.plan }));
   }

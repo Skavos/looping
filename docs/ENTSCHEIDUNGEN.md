@@ -7,7 +7,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Entscheidung | Grund |
 |---|---|
 | Mechanik wie Bike Race | Der Nutzer kennt und mag es. Hill Climb Racing fährt sich anders. |
-| Drehung bremst in der Luft schneller ab, als sie anläuft | Zweimal nachgestellt. So lässt sich genau aufsetzen. |
+| Drehung in der Luft überall gleich | Der Nutzer: In Bike Race sei das Drehen einheitlicher. Gemessen im freien Fall: Die erste Vierteldrehung dauerte 0,41 s, die späteren je 0,27 s, Bremsen kippte es um 8 Grad nach vorn, halbe Neigung drehte weniger als halb so schnell, und jedes Fahrzeug drehte anders (0,66 bis 1,46 s). Jetzt folgt die Drehung sofort und gleichmäßig. Eine volle Drehung (1,2 s) und das Aufhören (rund 23 Grad) sind geblieben, beides hatte der Nutzer schon zweimal nachgestellt. |
+| Gleich nach dem Abheben folgt die Drehung etwas weicher (0,1 s) | Ohne das warf jede Bodenwelle das Fahrzeug hin und her: Holpern 10,3 statt 7,2 je 100 m. |
+| Kleiner Hüpfer bei harter Landung auf einem Rad | Der Nutzer kennt es aus Bike Race, einen Beleg dafür habe ich nicht gefunden. Vorher federte gar nichts, auch nicht aus 8 m. Ohne Tempoverlust: Als er die Hälfte des Schwungs kostete, stürzte ein Testfahrer öfter (55 statt 52 %) und fuhr langsamer. Nicht an Wänden und Hängen, dort warf er nur zurück. So stürzt der Testfahrer nicht öfter als vorher (`tools/flow.mjs`, 800 Fahrten je Fassung). |
 | Kraft hängt nie am Gewicht auf dem Rad | Vorher zog es mit einem Rad anders als mit beiden, das fühlte sich zufällig an. |
 | Motor bremst nie | Vorher hielt er bei Höchsttempo auch die Drehzahl und bremste in Rampen und Loopings, mal ja, mal nein. |
 | Landen behält den Schwung | Vorher blieben nach einer Mulde von 12 m/s noch 2. |
@@ -20,14 +22,16 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Spürbare Stufen von 100 bis 350 PS | Der Super war nur 23 % schneller als der Flitzer. |
+| Drei Stufen: 100, 300 und einmal 350 PS | Wunsch des Nutzers. Vorher hatte fast jedes Fahrzeug sein eigenes Tempo (20 verschiedene). Die Grenze liegt beim Blitz: Die frühen lagen mit 125 bis 160 PS näher bei 100, die späten mit 190 bis 300 näher bei 300. |
+| Mondauto spürt 70 statt 54 % der Schwerkraft, Sprungfeder springt höher, Brocken hat einen längeren Radstand | Mit 300 PS flog das Mondauto 62 m weit, wo der Super 43 m schafft, und der Brocken stieg in schwacher Schwerkraft allein durch Gas auf. Mit 100 PS sprang die Sprungfeder kaum noch. |
+| Bestzeiten der neun langsamer gewordenen Fahrzeuge beginnen neu | Sie wären nicht mehr zu schlagen gewesen. Sterne bleiben. |
 | Fertige Designs statt Farbkasten | weniger Einstellungen, und jedes passt |
 | Jedes Fahrzeug mit eigenen Zielen, Sternen, Bestzeiten und Gegnern | Mit dem Super war jeder Geist zu langsam und jeder Stern geschenkt, es gab keinen Grund mehr für ein anderes Fahrzeug. |
 | Freischalten mit den besten Sternen, egal womit | Sonst wäre die Garage nach dem Umbau wieder zu gewesen. |
 | Ziele einmal strenger gemacht | Der Nutzer schlug den Testfahrer immer. Verdiente Sterne blieben. |
 | Einhorn auf Rädern mit Regenbogen im Flug, Schwung nach einem Salto | Wunsch des Nutzers, Räder und Spielzeug hat er bestätigt. Der Salto war bisher nur schön, hier lohnt er sich. Das Tier am Himmel in Endlos bleibt der seltene Fund. |
 | Hexe auf dem Besen, sie fliegt dahin, wohin der Stiel zeigt | Wunsch des Nutzers. Gleiten (Libelle) und Schub (Rakete) gab es schon, Lenken in der Luft noch nicht. Vom selben Absprung landet sie nach 46 m mit dem Stiel nach unten und nach 89 m mit dem Stiel nach oben. |
-| Beide zwischen Ninja (52 Sterne) und Super (64) | Gemessen auf sechs Strecken: meist schneller als der Ninja, meist langsamer als der Super. |
+| Beide zwischen Ninja (52 Sterne) und Super (64) | Gleich stark wie der Ninja, langsamer als der Super. |
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
 | Sechs feste Strecken entschärft (Steilwand, Hochhaus, Turmbau, Finale, Balkenwerk, Wellenritt) | Dort blieb man an einzelnen Wänden und Klötzen hängen, etwa Hochhaus 16 % der Zeit, jetzt 7 %, Finale 24 und jetzt 3 %. Nur diese Stellen sind anders. Bestzeit und Ziele beginnen neu, Sterne bleiben. Bei Bauklötze und Fischerboot half derselbe Versuch nicht, sie blieben, wie sie waren. Die übrigen flossen schon gut. |
 
