@@ -17,6 +17,9 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
 | Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
 | Roter Zacken mit Goldrand | spitz | Spitze: Der Fahrer darf sie nicht berühren |
+| Goldener Bogen oben und unten | offener Kreis in der Luft | hier hindurch springen, der untere Bogen trägt auch |
+| Dünne Goldlinie über dem ganzen Bild | die Strecke von weit weg | Überblick vor dem Start |
+| Reifen unten platt | für einen Augenblick | hart gelandet |
 | Regenbogen | Papierband in sechs Farben, cremefarbene Kante | Das Einhorn fliegt. Länger heißt schneller, breiter heißt: Salto geschafft, das gibt beim Landen Schwung |
 | Gestreifte rote Wand | Tapete | ein Raum zwischen den Bildern: Menüs |
 

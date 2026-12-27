@@ -3,8 +3,8 @@ import { LEVELS } from './levels.js';
 import { TIMES } from './times.js';
 import { GOALS } from './goals.js';
 import { RUNS } from './runs.js';
-import { store, save, unpack, tight, loose } from './store.js';
-import { bikeById } from './bikes.js';
+import { store, save, unpack, tight, loose, sooner } from './store.js';
+import { bikeById, PACE } from './bikes.js';
 
 // ---------- goals: [three stars, two stars] ----------
 const DRAWN = new Set(LEVELS.slice(80).map(l => l.id)), r1 = v => Math.round(v * 10) / 10; // the drawn worlds are hard enough by themselves
@@ -18,7 +18,7 @@ export const bestOf = (bike, id) => store.rides[bike]?.[id];
 export const starsWith = (bike, list = LEVELS) => list.reduce((n, l) => n + (bestOf(bike, l.id)?.s || 0), 0);
 // the recorded rides of each vehicle lie in a place of their own: they are long, and the rest is saved often
 const KEY = 'looping-fahrten-', runs = {};
-const runsOf = bike => { if (!runs[bike]) { let q; try { q = JSON.parse(localStorage.getItem(KEY + bike)); } catch { /* damaged or not allowed */ } runs[bike] = q && typeof q === 'object' && !Array.isArray(q) ? q : {}; } return runs[bike]; };
+const runsOf = bike => { if (!runs[bike]) { let q; try { q = JSON.parse(localStorage.getItem(KEY + bike)); } catch { /* damaged or not allowed */ } q = q && typeof q === 'object' && !Array.isArray(q) ? q : {}; if (q.pace !== PACE) { for (const id in q) { const r = typeof q[id] === 'string' && loose(q[id]); if (r?.length) q[id] = tight(sooner(r)); else delete q[id]; } q.pace = PACE; } runs[bike] = q; } return runs[bike]; }; // pace: see today() in store.js
 const keepRuns = bike => { try { localStorage.setItem(KEY + bike, JSON.stringify(runsOf(bike))); return true; } catch { return false; } };
 export const runOf = (bike, id) => { const q = bestOf(bike, id)?.t > 0 && runsOf(bike)[id]; return typeof q === 'string' ? loose(q) : null; };
 // a ride is over; returns what was best before with this vehicle

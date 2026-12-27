@@ -4,7 +4,7 @@
 export const SCORE = {
   halle: 'promenade', canyon: 'tor', dschungel: 'gnom', antarktis: 'wanderung', hoehle: 'katakomben', all: 'air', zimmer: 'kueken', kueche: 'markt', nacht: 'schloss', neon: 'plauderei', jahrmarkt: 'figaro',
   wasser: 'sinfonie', wolken: 'sinfonie-zwei', spuk: 'schatten', zucker: 'ochsenkarren', bau: 'huette', suedsee: 'figaro-zwei', block: 'tuilerien', flipper: 'tor-finale', tafel: 'schloss-zwei',
-  regenbogen: 'wassermusik',
+  regenbogen: 'wassermusik', bergsee: 'hoerner', lagune: 'floeten',
 };
 const MODERN = ['chronos', 'specular-city', 'fireworks', 'trance-adventure', 'west-end', 'favorite'], LONG = 24, SEAM = 0.04;
 export const LOUD = 0.5;

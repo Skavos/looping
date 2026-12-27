@@ -5,6 +5,8 @@
 // hop: gas and brake together jump. magnet: pulls the wheels onto the line. thrust: gas in the air pushes forward.
 // hz 0: no springs, the wheels are bolted to the frame; only two vehicles have some. lift: how much more leaning lifts it on the ground. light: share of the gravity it feels. bounce: landing with gas throws it up again with this share of the speed. salto: every full turn in the air makes it so much faster (m/s) once it is set down cleanly. wing: in the air it flies where its nose points, carried by at most this share of the gravity. high: how far up its picture reaches, if that is more than the rider's hat. slower: it was made slower since, for the best times (store.js).
 export const GRAVITY = 9.6;
+// How fast all of it runs, measured against Bike Race: there a bike falls, pulls away and rides about 1.3 times as fast, seen against its own length. So the same steps are simply ridden quicker: every jump stays as long as it was, and every track fits.
+export const PACE = 1.3;
 const base = { r: 0.34, ax: 0.68, ay: -0.32, top: 15, pull: 11.5, spin: 5.7, hz: 0, front: 0, grip: 2.4, back: 4.5, head: [0.02, 0.93] };
 const QUICK = { spin: 8.1 }, STRONG = { top: 22, pull: 23.6 };
 

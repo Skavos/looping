@@ -6,14 +6,16 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Mechanik wie Bike Race | Der Nutzer kennt und mag es. Hill Climb Racing fährt sich anders. |
-| Drehung in der Luft überall gleich | Der Nutzer: In Bike Race sei das Drehen einheitlicher. Gemessen im freien Fall: Die erste Vierteldrehung dauerte 0,41 s, die späteren je 0,27 s, Bremsen kippte es um 8 Grad nach vorn, halbe Neigung drehte weniger als halb so schnell, und jedes Fahrzeug drehte anders (0,66 bis 1,46 s). Jetzt folgt die Drehung sofort und gleichmäßig. Eine volle Drehung (1,2 s) und das Aufhören (rund 23 Grad) sind geblieben, beides hatte der Nutzer schon zweimal nachgestellt. |
-| Gleich nach dem Abheben folgt die Drehung etwas weicher (0,1 s) | Ohne das warf jede Bodenwelle das Fahrzeug hin und her: Holpern 10,3 statt 7,2 je 100 m. |
-| Kleiner Hüpfer bei harter Landung auf einem Rad | Der Nutzer kennt es aus Bike Race, einen Beleg dafür habe ich nicht gefunden. Vorher federte gar nichts, auch nicht aus 8 m. Ohne Tempoverlust: Als er die Hälfte des Schwungs kostete, stürzte ein Testfahrer öfter (55 statt 52 %) und fuhr langsamer. Nicht an Wänden und Hängen, dort warf er nur zurück. So stürzt der Testfahrer nicht öfter als vorher (`tools/flow.mjs`, 800 Fahrten je Fassung), in Endlos sogar seltener (`tools/journey.mjs`, Flitzer, je rund 190 km: 78 statt 132 Stürze). |
+| Mechanik wie Bike Race | Der Nutzer kennt und mag es. Hill Climb Racing fährt sich anders. Übernommen ist nur, wie es sich fährt, und allgemeine Ideen für den Aufbau. Strecken, Namen, Bilder und Musik sind eigene. |
+| Alles läuft 1,3-mal so schnell (`PACE`) | In Aufnahmen echter Fahrten gemessen, in Radständen je Sekunde: Bike Race fällt dort 1,5-mal so schnell, 10 bis 11,6 Radstände je s². Der Nutzer: „überall genauso bitte“. Weil Schwerkraft, Motor und Tempo gemeinsam schneller laufen, bleibt jeder Sprung gleich weit. |
+| Alte Bestzeiten durch 1,3 geteilt, die Fahrten der Gegner ebenso | Sie wären sonst mit jeder Fahrt gefallen und nichts mehr wert gewesen. Einmalig beim Laden (`today` in `store.js`), Sterne bleiben. |
+| Drehung in der Luft überall gleich, seit Dezember 2026 etwas ruhiger, am Boden kräftiger | Der Nutzer: In Bike Race sei das Drehen einheitlicher. Gemessen im freien Fall: Die erste Vierteldrehung dauerte 0,41 s, die späteren je 0,27 s, Bremsen kippte es um 8 Grad nach vorn, halbe Neigung drehte weniger als halb so schnell, und jedes Fahrzeug drehte anders (0,66 bis 1,46 s). Jetzt folgt die Drehung sofort und gleichmäßig. Eine volle Drehung (1,2 s) und das Aufhören (rund 23 Grad) sind geblieben, beides hatte der Nutzer schon zweimal nachgestellt. |
+| Die Drehung beginnt weich (0,11 s) und hört schnell auf (0,07 s) | Der Nutzer: in der Luft etwas zu stark, am Boden etwas zu schwach. In den Aufnahmen dreht ein normales Fahrzeug 330 bis 390 Grad je Sekunde und braucht etwa 0,12 s dafür, am Boden sind es 65 bis 110. Gleich nach dem Abheben folgt sie noch weicher: Ohne das warf jede Bodenwelle das Fahrzeug hin und her. |
+| Hüpfer bei harter Landung auf einem Rad | Der Nutzer kennt ihn aus Bike Race und fand den ersten zu schwach. In den Aufnahmen: Das Rad kommt mit rund 0,3 des Aufpralls zurück, steigt etwa einen halben Radstand und ist gut eine halbe Sekunde in der Luft, vorher bleibt es 0,1 s unten. Fast waagerecht hüpft nichts. Ohne Tempoverlust: Als er die Hälfte des Schwungs kostete, stürzte ein Testfahrer öfter (55 statt 52 %) und fuhr langsamer. Nicht an Wänden und steilen Hängen, dort prallte man in die nächste Wand. |
 | Kraft hängt nie am Gewicht auf dem Rad | Vorher zog es mit einem Rad anders als mit beiden, das fühlte sich zufällig an. |
 | Motor bremst nie | Vorher hielt er bei Höchsttempo auch die Drehzahl und bremste in Rampen und Loopings, mal ja, mal nein. |
 | Landen behält den Schwung | Vorher blieben nach einer Mulde von 12 m/s noch 2. |
-| Federung nur bei zwei Fahrzeugen | Für eine Federung im Original gibt es keinen Beleg. |
+| Reifen drücken sich bei harter Landung kurz platt, nur im Bild | Der Nutzer hat es in Bike Race gesehen, und die Aufnahmen zeigen es: Der Radstand wird für einen Augenblick 16 % kürzer. Echte Federung haben weiter nur Retro und Sprungfeder, sonst führe sich alles weicher. |
 | Geist fährt mit einem Rad unter der Linie schneller | wie der „Scissor Lock“ im Original |
 | Volle Neigung bei 36, 50 oder 62 Grad | Zweimal ruhiger gemacht, 22 und 42 Grad waren zu empfindlich. |
 | Neigung als Drehwinkel wie am Lenkrad | Vorher reagierte ein schräg gehaltenes Handy bis zu halb so stark. |
@@ -36,6 +38,15 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Flitzer als Maßstab | Mit ihm fängt man an, also muss alles mit ihm gehen. |
 | Sechs feste Strecken entschärft (Steilwand, Hochhaus, Turmbau, Finale, Balkenwerk, Wellenritt) | Dort blieb man an einzelnen Wänden und Klötzen hängen, etwa Hochhaus 16 % der Zeit, jetzt 7 %, Finale 24 und jetzt 3 %. Nur diese Stellen sind anders. Bestzeit und Ziele beginnen neu, Sterne bleiben. Bei Bauklötze und Fischerboot half derselbe Versuch nicht, sie blieben, wie sie waren. Die übrigen flossen schon gut. |
 
+## Strecken
+
+| Entscheidung | Grund |
+|---|---|
+| 36 ältere Strecken neu gebaut (`ways.js`) | Der Nutzer wollte auch die alten gründlich angepasst. Es waren die, auf denen ein geübter Testfahrer am häufigsten stürzte oder die am meisten holperten. Auf 31 davon gemessen: 42 % Stürze vorher, 29 % nachher, Stöße 4,3 und 3,0 je 100 m, etwas schneller. Jede hat jetzt eine Idee statt vieler kleiner Hindernisse. |
+| Zwei Welten mit kurzen Strecken (`short.js`) | Wunsch des Nutzers, „kurz und gemischt“. Ein Fehler kostet wenig, man probiert es gleich nochmal. Eine gute Fahrt dauert 8 bis 14 Sekunden. Die ersten Entwürfe waren nach 5 bis 7 vorbei, das war zu kurz für eine Idee und ihre Steigerung. |
+| Überblick über die ganze Strecke vor dem Start | Man sieht, was kommt, und stürzt nicht blind. Kein neuer Knopf, und wer Gas gibt, ist sofort unterwegs. |
+| Finale und die schweren unter den gezeichneten Strecken bleiben, wie sie sind | Sie sollen schwer sein. |
+
 ## Endlos
 
 | Entscheidung | Grund |
@@ -52,7 +63,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Anlauf nie über einen Buckel | Wer in der Luft ist, wird nicht schneller. Mit Buckeln blieben Testfahrten stecken. |
 | Bergauf höchstens 52 Grad | damit man auch aus dem Stand wieder herauskommt |
 | Letzter Versuch und beste Fahrt als Gegner | Man sieht sofort, ob man besser wird. Stürze zählen nicht als Zeit, die Uhr springt mit zurück. |
-| Ein Gemälde bleibt rund drei Minuten (2,3 km), vorher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
+| Ein Gemälde bleibt rund drei Minuten (3 km, vor dem schnelleren Tempo 2,3 km), ganz früher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
 | Leben kommen weiter etwa alle 350 m zurück, nicht erst am Rahmen | Sonst wäre Endlos nebenbei viel schwerer geworden. Schwierigkeit, Höhenmeter und Herzen hängen aus demselben Grund an den Teilen, nicht am Gemälde. |
 | Der Riss am Ende eines Gemäldes statt als eigene Welt | So wechselt die Musik nur einmal. Zum ersten Mal kommt er weiter nach etwa 4,5 km. |
 | Rekord „Meiste Welten“ beginnt neu | Mit langen Gemälden wäre der alte nicht mehr zu schlagen. Er liegt weiter im Spielstand (`top.many`). |

@@ -1,4 +1,4 @@
-import { Sim, DT } from './sim.js';
+import { Sim, STEP, PACE } from './sim.js';
 import { View } from './view.js';
 import { fetchRest } from './studio.js';
 import { GALLERY, smallOf, CREAM } from './gallery.js';
@@ -10,7 +10,7 @@ import { Track } from './track.js';
 import { Endless, EDITION } from './endless.js';
 import { Trail, lead } from './trail.js';
 import { RUNS } from './runs.js';
-import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew } from './store.js';
+import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew, today } from './store.js';
 import { goalsOf, starsFor, bestOf, starsWith, runOf, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
 import { FINDS, RIFT } from './rare.js';
 import { pictureOf } from './finds.js';
@@ -75,7 +75,7 @@ function show(name) {
 // ---------- start screen: a recorded ride through the worlds ----------
 const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin(a), w = d => ({ x: x + c * d - s * spec.ay, y: y + s * d + c * spec.ay, a: -x / spec.r }); return { x, y, a, rear: w(-spec.ax), front: w(spec.ax) }; };
 const demo = {
-  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95],
+  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95, 100, 105],
   start() { this.i = this.list[lastWorld()]; this.load(); },
   load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; ahead(); },
   frame(dt) {
@@ -101,7 +101,7 @@ const nextTrack = () => { const n = LEVELS.length, l = Math.min(store.last, n - 
 // ---------- riding ----------
 let race = null;
 function begin(def) { // def: { track, world, id, name, par, index?, map?, from }
-  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, took: 0, before: store.fars[store.bike] || 0, ...def.ride }; if (def.track.endless) { race.trail = new Trail(def.ride?.run); race.rival = rivalOn(def.track); race.lead = null; } race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); view.load(def.track, def.world); show('play'); restart(true);
+  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, took: 0, before: store.fars[store.bike] || 0, ...def.ride }; if (def.track.endless) { race.trail = new Trail(def.ride?.run); race.rival = rivalOn(def.track); race.lead = null; } race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); view.load(def.track, def.world); show('play'); restart(true); view.survey();
   snd.playSong(WORLDS[def.world].id); if (def.track.endless) snd.nextSong(WORLDS[def.track.ahead(Math.max(def.track.start.x, 1))]?.id);
   if (def.index != null) { store.last = def.index; save(); }
 }
@@ -127,7 +127,7 @@ function ghostFor(def) {
 }
 const meet = g => { race.ghost = g; if (g) view.ghost(g.look); };
 function restart(snap = true) {
-  tally(); pace.length = ridden = 0;
+  tally(); pace.length = ridden = 0; view.far = null;
   const d = race.def, spec = bikeById(store.bike), sim = new Sim(d.track, spec);
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   const mine = bestOf(spec.id, d.id); if (!d.track.endless && !d.map) d.par = goalsOf(spec.id, d.id);
@@ -152,19 +152,19 @@ function ride(dt) {
     if (race.scene && view.blank) view.draw(race.scene, 0); return; // nothing moves, so nothing is drawn: the menu has the phone to itself
   }
   const { sim, spec } = race, cmd = read(dt, spec), going = sim.state === 'run';
-  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes(lifeNews(spec)) ? lifeNews(spec) : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } }
+  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; view.hurry(); $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes(lifeNews(spec)) ? lifeNews(spec) : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } }
   race.left = Math.min(race.left + dt, 0.1);
-  while (race.left >= DT) {
-    race.left -= DT; race.prev = race.now; sim.step(cmd); race.now = grab(sim); if (sim.turns !== race.turns) { race.turns = sim.turns; race.prev.blocks = race.now.blocks; race.prev.saws = race.now.saws; } // blocks came or went
+  while (race.left >= STEP) {
+    race.left -= STEP; race.prev = race.now; sim.step(cmd); race.now = grab(sim); if (sim.turns !== race.turns) { race.turns = sim.turns; race.prev.blocks = race.now.blocks; race.prev.saws = race.now.saws; } // blocks came or went
     if (sim.state === 'run') { const { x, y, a } = race.now.bike; if (race.def.track.endless) stretch([x, y, a]); else if (race.rec.length / RATE <= sim.time) race.rec.push([x, y, a]); }
     for (const e of sim.events) happen(e);
   }
-  const k = race.left / DT, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k) }, v = sim.bike.getLinearVelocity();
+  const k = race.left / STEP, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k), sunk: sim.sunk }, v = sim.bike.getLinearVelocity();
   const crashed = sim.state === 'crashed', bikes = [];
   if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = g === race.rival ? race.trail.time(sim.time) : sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: 0.7, ghost: true }); }
   bikes.push({ pose, look: race.look, rider: !crashed, bow: spec.salto && !crashed && (sim.air > 0.1 || sim.glow > 0) ? Math.max(sim.spun, sim.glow > 0 ? 1 : 0) : null });
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
-  view.follow(eye.x, eye.y, crashed ? 0 : v.x, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
+  view.follow(eye.x, eye.y, crashed ? 0 : v.x * PACE, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
   if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else say('time', secs(sim.time)); }
   if (going) ease(dt);
@@ -228,7 +228,7 @@ function snapshot() { // the moment of the finish, for the wall
   const pc = $('photo').firstElementChild, c = pc.getContext('2d'), sw = Math.min(canvas.width, canvas.height * 1.667) * 0.7, sh = sw / 1.667, S = canvas.height / view.cam.h, b = race.now.bike;
   const x = (b.x - (view.cam.x - canvas.width / S / 2)) * S - sw * 0.45, y = canvas.height - (b.y - (view.cam.y - view.cam.h / 2)) * S - sh * 0.6;
   c.drawImage(canvas, Math.max(0, Math.min(canvas.width - sw, x)), Math.max(0, Math.min(canvas.height - sh, y)), sw, sh, 0, 0, pc.width, pc.height);
-  race.kmh = Math.round(race.sim.speed * 3.6);
+  race.kmh = Math.round(race.sim.speed * PACE * 3.6);
 }
 const onward = text => { $('next').textContent = text; $('next').classList.toggle('long', text.length > 10); }; // always on one line
 const caption = name => { const q = el('b'); q.textContent = name; $('strip').replaceChildren(q, `${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}, ${race.kmh} km/h`); };
@@ -437,7 +437,7 @@ function settings(back, more) { // four one may want to change often, everything
 function credits(back) { // who made what hangs and plays here
   ask('Bilder und Musik', d => { d.classList.add('wide');
     const box = el('div', 'credits'); GALLERY.forEach((g, i) => { const a = el('a', '', `<img class="framed" src="${smallOf(i)}" alt="" loading="lazy"><b></b><span></span>`); a.href = g.link; a.target = '_blank'; a.rel = 'noopener'; a.children[1].textContent = `${g.title}, ${g.year}`; a.children[2].textContent = `${g.artist}. ${g.from}`; box.append(a); });
-    const n = el('p', 'note'); n.style.marginBottom = '8px'; n.textContent = 'Alles hier ist gemeinfrei. Der goldene Rahmen hängt im Metropolitan Museum of Art. Klassik: „Bilder einer Ausstellung“ von Modest Mussorgski (Skidmore College Orchestra), dazu die Ouvertüre zu „Figaros Hochzeit“ und die Sinfonie Nr. 40 von Wolfgang Amadeus Mozart (Czech National Symphony Orchestra) das Air von Johann Sebastian Bach (USAF Strings) und die Wassermusik von Georg Friedrich Händel (US Army Old Guard Fife and Drum Corps). Modern: Alexander Nakarada, statusq, MintoDog, vitalezzz. Motor: Ziph.'; d.append(n, box);
+    const n = el('p', 'note'); n.style.marginBottom = '8px'; n.textContent = 'Alles hier ist gemeinfrei. Der goldene Rahmen hängt im Metropolitan Museum of Art. Klassik: „Bilder einer Ausstellung“ von Modest Mussorgski (Skidmore College Orchestra), dazu die Ouvertüre zu „Figaros Hochzeit“ und die Sinfonie Nr. 40 von Wolfgang Amadeus Mozart (Czech National Symphony Orchestra), das Air von Johann Sebastian Bach (USAF Strings), aus der Wassermusik von Georg Friedrich Händel, ein Konzert für Trompeten von Johann Ernst Altenburg und eins für fünf Flöten von Joseph Bodin de Boismortier (US Army Old Guard Fife and Drum Corps). Modern: Alexander Nakarada, statusq, MintoDog, vitalezzz. Motor: Ziph.'; d.append(n, box);
   }, back);
 }
 const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };
@@ -445,7 +445,7 @@ const copyOut = async (text, title, done) => { try { await navigator.clipboard.w
 const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, trip: null, waits: Object.fromEntries(Object.entries(store.waits).map(([k, r]) => [k, { ...r, run: '' }])), best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike, v: b.v }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
 // adds to what is there: better times win, own tracks stay
 function takeGame(text) {
-  let g; try { g = JSON.parse(text.trim().replace(/^LOOPING1/, '')); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
+  let g; try { g = today(JSON.parse(text.trim().replace(/^LOOPING1/, ''))); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
   const lines = Object.entries(g.best).map(([k, b]) => [b?.bike, k, b, true]); for (const [bike, own] of Object.entries(g.rides || {})) for (const [k, b] of Object.entries(own || {})) lines.push([bike, k, b]);
   for (const [bike, k, b, all] of lines) { // times ridden on a track that has changed since count no more, stars do
     if (!(b?.t >= 0) || !BIKES.some(q => q.id === bike)) continue; const l = LEVELS.find(q => q.id === k), t = b.t > 0 && b.v === l?.rev ? b.t : 0, s = Math.min(3, Math.max(0, b.s | 0)), o = store.best[k], mine = bestOf(bike, k);

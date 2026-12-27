@@ -1,22 +1,26 @@
 // Bike physics. No DOM in here, so the test bot can ride the same tracks.
 import { World, Vec2, Chain, Circle, Polygon, Box, Edge, WheelJoint, RevoluteJoint } from 'planck';
+import { PACE } from './bikes.js';
 
 export const DT = 1 / 120;
+export { PACE };
+export const STEP = DT / PACE; // STEP: how long one step takes on the clock; everything that counts seconds for the rider counts these
 const TRACK = 1, UP = 2, DOWN = 4, FLOOR = 8, BIKE = 16, BLOCK = 32, DEBRIS = 64, ROOF = 128, SHARP = 256;
 
 const v = (x, y) => new Vec2(x, y);
 const clamp = x => Math.max(-1, Math.min(1, x));
 
 // Leaning on the ground, as a share of what it takes to lift a wheel, and how much a tipping bike resists: quick enough for a hop, slow enough to balance
-const BACK = 2, FORTH = 1.8, CALM = 0.4;
+const BACK = 2.2, FORTH = 2, CALM = 0.4;
 const STOP = 3.6, ICE = 0.03; // the brakes; how little grip ice has against 1 anywhere else
 const PUSH = 0.94; // what of the engine reaches the ground, the rest turns the wheels
 const HILL = 0.6; // how much of its own weight the engine carries uphill on top, up to 35 degrees; from there it gets less, at 58 nothing is left
 const HOLD = 1.2; // the tyres carry a little more than they really could, so only what is really steep makes them slip
 const FLOW = 0.92, SOFT = 0.75, HARD = 1.45; // a landing keeps the swing: what the ground would take, this share of it is given back as long as the way down meets the line at up to SOFT (43 degrees), less the steeper, nothing from HARD (83 degrees)
 const GLOW = 0.4; // how long the swing of a somersault pushes, in seconds
-const LAG = 0.07; // in the air the bike follows the phone after this time, whether it starts to turn or stops
-const HOP = { from: 4, full: 8, share: 0.2, most: 3.5 }; // hard down on one wheel: from this speed towards the line (m/s) on, in full from there, with this share of it back up; how fast the hop may tip it level (rad/s)
+const EASE = 0.11, HALT = 0.07; // in the air the bike follows the phone after this time: softly when it begins to turn, quickly when it stops
+const HOP = { from: 4, full: 8, share: 0.3, cap: 3.5, most: 3.5, hold: 0.045 }; // hard down on one wheel: from this speed towards the line (m/s) on, in full from there, with this share of it back up, but never quicker than cap; how fast the hop may tip it level (rad/s); how long the wheel stays down and gives in before it goes up
+const SINK = { from: 2.5, share: 0.009, most: 0.085, long: 0.15 }; // to be seen only: how far tyres and frame give in under a landing (m for every m/s) and for how long (s)
 const CLAMP = 1.2; // how much faster with the line between the wheels
 const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24]];
 
@@ -26,7 +30,7 @@ export class Sim {
     this.time = 0; this.state = 'ready'; this.events = [];
     this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
     this.tyre = { x: 0, y: 0, load: 0 }; this.road = { x: 0, y: 0, load: 0 }; // what the ground does to the wheels: this step, and evened out
-    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.spun = this.glow = this.tip = this.tips = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, how long the swing they brought still pushes; how fast and how long a hop tips it level
+    this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.leap = this.sink = null; this.spun = this.glow = this.tip = this.tips = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, how long the swing they brought still pushes; how fast and how long a hop tips it level
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
     if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
@@ -208,7 +212,7 @@ export class Sim {
   step(input) {
     this.events.length = 0;
     const live = this.state === 'run';
-    if (live) this.time += DT;
+    if (live) this.time += STEP;
     if (live) { this.drive(input); this.checkHung(input); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
     this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35; { const q = this.road, t = this.tyre; for (const k of ['x', 'y', 'load']) { q[k] += (t[k] - q[k]) * 0.35; t[k] = 0; } }
@@ -238,10 +242,11 @@ export class Sim {
     const I = this.inertia, push = Math.abs(lean);
     if (g) { // on the ground leaning shifts the weight: far enough and a wheel comes up, gas helps the front one; the quicker it tips the less it is pushed, so a wheelie can be balanced
       this.bike.applyTorque((-lean * (1.5 - 0.5 * push) * (lean < 0 ? BACK : FORTH) - omega * CALM * Math.min(1, push * 3)) * (this.spec.lift || 1) * m * this.g * this.light * this.spec.ax, true);
-    } else if (this.spec.cage && this.onRoof()) this.bike.applyTorque(clamp((-lean * spin - omega) / 1.4) * I * 40, true); // rolls itself back onto its wheels
-    else { // in the air the phone alone says how fast it turns: half the tilt is half as fast, whatever gas and brake do to the wheels. Just off the ground it follows more softly, or every bump would throw it about
+    } else if (this.spec.cage && this.onRoof()) this.bike.applyTorque(clamp((-lean * spin / PACE - omega) / 1.4) * I * 40, true); // rolls itself back onto its wheels
+    else { // in the air the phone alone says how fast it turns: half the tilt is half as fast, whatever gas and brake do to the wheels. Just off the ground it begins to turn more softly, or every bump would throw it about, but it stops at once: whoever lets go does not tip over
       if (this.aloft > this.tips) this.tip = 0; const back = this.jRear.getMotorTorque(1 / DT) + this.jFront.getMotorTorque(1 / DT);
-      this.bike.applyTorque((-lean * spin + this.tip * (1 - push) - omega) / LAG * I * Math.min(1, 0.25 + this.aloft / 0.15) + back, true);
+      const want = -lean * spin / PACE + this.tip * (1 - push), more = want * omega >= 0 && Math.abs(want) > Math.abs(omega);
+      this.bike.applyTorque((want - omega) / (more ? EASE : HALT) / PACE * I * (more ? Math.min(1, 0.25 + this.aloft / 0.15) : 1) + back, true);
     }
     if (this.spec.hop) { // one jump per press and landing
       if (hop && g && !this.jumped) { this.jumped = true; const n = this.bike.getWorldVector(v(0, 1)); this.throwUp(n.y > 0.2 ? n : v(0, 1), this.spec.hop, true); this.events.push({ type: 'spring' }); }
@@ -282,9 +287,10 @@ export class Sim {
   // A clean landing turns the fall into speed along the line instead of losing it. Never faster than it came down; whoever comes down crooked gets less.
   glideOn(brake) {
     const u = this.bike.getLinearVelocity();
+    if (this.leap && (this.grounded === 3 || (this.leap.left -= STEP) <= 0)) this.spring();
     if (!this.grounded) { this.aloft += DT; this.glow -= DT; this.came = v(u.x, u.y); return; }
     if (this.aloft) {
-      const n = (this.aloft > 0.06 || this.swing) && this.normal(), c = this.came, fast = c && Math.hypot(c.x, c.y), long = this.aloft > 0.12; this.aloft = this.tip = 0;
+      const n = (this.aloft > 0.06 || this.swing) && this.normal(), c = this.came, fast = c && Math.hypot(c.x, c.y), long = this.aloft > 0.12; this.aloft = this.tip = 0; if (n && !this.spec.hz) { const hard = -(c.x * n.x + c.y * n.y); if (hard > SINK.from) this.sink = { at: this.time, deep: Math.min(SINK.most, hard * SINK.share), n }; }
       if (n && fast > 3) {
         const along = c.x * n.y - c.y * n.x, a = Math.acos(Math.min(1, Math.abs(along) / fast)), lean = Math.abs(Math.atan2(Math.sin(this.bike.getAngle() - Math.atan2(-n.x, n.y)), Math.cos(this.bike.getAngle() - Math.atan2(-n.x, n.y))));
         if (this.spec.salto && this.spun && lean < 0.6 && a < HARD) { this.gain = this.spec.salto * Math.min(2, this.spun) * Math.sign(along); this.glow = GLOW; }
@@ -300,11 +306,19 @@ export class Sim {
     for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * d, w.y + dy * d)); if (b !== this.bike && -b.getAngularVelocity() * q.way * this.spec.r < q.v) b.setAngularVelocity(b.getAngularVelocity() - q.way * d / this.spec.r); } // the wheels roll along, they do not spin
   }
 
-  // Hard down on one wheel the bike hops a little and tips level on the way, so that both wheels meet the ground next. The swing of the landing stays. Springs swallow the blow, and the magnet holds on.
+  // Hard down on one wheel the bike hops: the wheel gives in for a moment, then it goes up and tips level on the way, so that both wheels meet the ground next. The swing of the landing stays. Springs swallow the blow, and the magnet holds on.
   bounce(n, came) {
-    const hard = -(came.x * n.x + came.y * n.y), a = this.bike.getAngle() - Math.atan2(-n.x, n.y), tilt = Math.atan2(Math.sin(a), Math.cos(a)), k = Math.min(1, (hard - HOP.from) / (HOP.full - HOP.from)) * Math.min(1, (Math.abs(tilt) - 0.1) / 0.2); if (this.spec.hz || this.spec.magnet || hard < HOP.from || Math.abs(tilt) < 0.1 || Math.abs(tilt) > 0.8 || n.y < 0.8) return; // against a wall and on steep ground it only stops
-    const up = hard * HOP.share * k, long = 2 * up / this.g / this.light, w = this.tip = Math.max(-HOP.most, Math.min(HOP.most, -tilt / long)) * k, run = this.swing.v * this.swing.way, c = this.middle();
-    for (const b of this.bodies) { const p = b.getWorldCenter(); b.setLinearVelocity(v(n.y * run + n.x * up - w * (p.y - c.y), -n.x * run + n.y * up + w * (p.x - c.x))); } this.bike.setAngularVelocity(w); this.tips = long;
+    const hard = -(came.x * n.x + came.y * n.y), a = this.bike.getAngle() - Math.atan2(-n.x, n.y), tilt = Math.atan2(Math.sin(a), Math.cos(a)), steep = Math.abs(tilt); if (this.spec.hz || this.spec.magnet || hard < HOP.from || steep < 0.1 || steep > 1.6 || n.y < 0.8) return; // against a wall and on steep ground it only stops
+    const k = Math.min(1, (hard - HOP.from) / (HOP.full - HOP.from)) * Math.min(1, (steep - 0.1) / 0.3), up = Math.min(HOP.cap, hard * HOP.share) * k, long = 2 * up / this.g / this.light, w = Math.max(-HOP.most, Math.min(HOP.most, -tilt / (long + HOP.hold * PACE))) * k, run = this.swing.v * this.swing.way, p = this.normal(this.rear) ? this.rear.getPosition() : this.front.getPosition();
+    for (const b of this.bodies) { const c = b.getWorldCenter(); b.setLinearVelocity(v(n.y * run - w * (c.y - p.y), -n.x * run + w * (c.x - p.x))); } this.bike.setAngularVelocity(w); this.leap = { n, up, w, long, left: HOP.hold }; // turning around the wheel that is down
+  }
+  spring() { // and up it goes, unless the other wheel is down by now
+    const { n, up, w, long } = this.leap; this.leap = null; if (this.grounded === 3) return;
+    const c = this.middle(); let along = 0; for (const b of this.bodies) { const q = b.getLinearVelocity(); along += (q.x * n.y - q.y * n.x) * b.getMass() / this.mass; }
+    for (const b of this.bodies) { const p = b.getWorldCenter(); b.setLinearVelocity(v(n.y * along + n.x * up - w * (p.y - c.y), -n.x * along + n.y * up + w * (p.x - c.x))); } this.bike.setAngularVelocity(w); this.tip = w; this.tips = long;
+  }
+  get sunk() { // how far it gives in right now, and which way is up from there; only for the picture
+    const s = this.sink, t = s && (this.time - s.at) / SINK.long; return s && t < 1 && this.state === 'run' ? { d: s.deep * Math.sin(Math.PI * Math.max(0, t)), n: s.n, on: this.grounded } : null;
   }
 
   // the swing a clean somersault brings, spread over a moment so that it pushes and does not kick

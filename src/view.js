@@ -53,6 +53,20 @@ export class View {
     this.lines = [...t.strips, ...t.stars].map(q => this.known.get(q)).filter(Boolean); this.rocks = t.roofs.map(q => this.known.get(q)).filter(Boolean); this.thins = t.lines.map(q => this.known.get(q)).filter(Boolean); if (next) { const { x0, x1 } = this.known.get(next); this.cells.stale(x0, x1); }
   }
 
+  // Before a ride: the whole track for a moment, then the camera comes down to the start, at once if somebody wants to go
+  survey() {
+    this.far = null; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.endless || !this.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of all) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const h = Math.max((y1 - y0) * 1.5 + 4, (x1 - x0) * 1.12 * this.h / this.w); if (h < 18) return; const way = new Path2D(); for (const l of [...this.lines.map(q => q.shape || q.line), ...this.rocks.map(q => q.edge)]) l.forEach((p, i) => i ? way.lineTo(p.x, p.y) : way.moveTo(p.x, p.y));
+    this.far = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - h * 0.04, h, way, t: 0, hold: 1.1, fly: 0.75 };
+  }
+  hurry() { const f = this.far; if (f && f.t < f.hold) { f.t = f.hold; f.fly = 0.4; } }
+  glide(dt) { // where the camera is on its way down to its real place
+    const f = this.far, n = this.cam; f.t += dt; const k = clamp((f.t - f.hold) / f.fly, 0, 1), e = k * k * (3 - 2 * k), h = f.h ** (1 - e) * n.h ** e, d = f.h > n.h ? (h - n.h) / (f.h - n.h) : 0; f.d = d; if (k === 1) this.far = null; return { x: mix(n.x, f.x, d), y: mix(n.y, f.y, d), h };
+  }
+  outline(way, S) { // the track from far away: only its line, never thinner than one can see
+    const c = this.c, px = this.dpr / S; c.lineCap = c.lineJoin = 'round'; for (const [col, w] of [[CREAM, 7], [INK, 5], ['#e3ae4c', 2.6]]) { c.strokeStyle = col; c.lineWidth = Math.max(w * px, THICK * w / 5); c.stroke(way); }
+  }
   below(x, y) { // how high the line is under this place; null: there is none
     let best = null; for (const s of this.track?.strips || []) { const n = s.length - 1; if (n < 1 || s[0].x > x || s[n].x < x) continue; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (s[m].x <= x) a = m; else b = m; } if (s[a].y < y + 0.4 && (best == null || s[a].y > best)) best = s[a].y; } return best;
   }
@@ -73,7 +87,7 @@ export class View {
 
   // f: { bikes: [{pose, look, alpha, rider, ghost, bow: how many turns, if it pulls the rainbow right now}], blocks, seesaws, debris, marks }
   draw(f, dt) {
-    this.blank = false; if (dt) this.keepUp();
+    this.blank = false; if (dt) this.keepUp(); const real = this.cam, far = this.far; if (far) this.cam = this.glide(dt);
     const torn = this.track.here?.mode === 'riss'; if (torn !== this.torn) { this.torn = torn; this.cv.classList.toggle('torn', torn); } // the torn world: every colour turned around
     const { c, track } = this, W = this.cv.width, H = this.cv.height, S = H / this.cam.h, night = !!GALLERY[this.world]?.night;
     const left = this.cam.x - W / S / 2, low = this.cam.y - this.cam.h / 2, right = left + W / S, seen = (x, by) => x > left - by && x < right + by;
@@ -81,14 +95,14 @@ export class View {
     const o = this.old; if (o && (o.k -= dt / 0.9) <= 0) this.old = null; const was = this.old; // two paintings at once for a moment
     this.painting(this.kit, this.world, this.hang, S); if (was) { c.globalAlpha = was.k * was.k * (3 - 2 * was.k); this.painting(was.kit, was.world, was.hang, S); c.globalAlpha = 1; }
     c.setTransform(S, 0, 0, -S, -left * S, H + low * S);
-    if (low < 0 && !this.track.endless) this.edge(left, right, low); // the endless track leads down for ever, its painting has no lower edge
+    if (low < 0 && !this.track.endless && (!far || far.d < 0.25)) { c.globalAlpha = far ? 1 - far.d * 4 : 1; this.edge(left, right, low); c.globalAlpha = 1; } // from far away nothing but the picture. the endless track leads down for ever, its painting has no lower edge
     const kept = this.kept = S < this.res * 1.3 ? this.res : 0; // seen from very near, everything is drawn instead of copied
     if (track.finds) for (const q of track.finds) { const img = this.sky.get(q.id); if (img && seen(q.x, HALF[0])) { c.scale(1, -1); c.drawImage(img, q.x - HALF[0] * AWAY, -q.y - HALF[1] * AWAY, HALF[0] * 2 * AWAY, HALF[1] * 2 * AWAY); c.scale(1, -1); } }
     if (this.world !== WALL && !f.marks && !f.stroke && seen(track.end.x, 4) && !track.endless) this.frame(track.end.x, track.end.y, this.world, 'Ziel'); if (track.endless) for (const q of track.gates) if (seen(q.x, 4)) this.frame(q.x, q.y, q.world); // out of this painting, or into the next one
     if (f.flag && seen(f.flag, 2)) this.flag(f.flag);
     const own = f.bikes?.[f.bikes.length - 1]; if (own) { this.bow.follow(own.pose, dt, own.bow != null, own.bow); this.bow.draw(c, kept); } // behind the track, so that it never hides anything
     if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, left, low, S, W, H); c.restore(); }
-    else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
+    else if (far) this.outline(far.way, S); else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
     for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);
     for (const s of f.seesaws || track.seesaws.map(q => ({ x: q.x, y: q.y - 0.06, a: 0.3, len: q.len }))) if (seen(s.x, s.len)) this.seesaw(s);
     for (const b of f.blocks || track.blocks.map(q => ({ ...q, a: 0 }))) if (seen(b.x, 1)) this.block(b);
@@ -102,7 +116,7 @@ export class View {
       b.vy -= 9 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.min(1, (1 - b.life / b.max) * 3); c.fillStyle = b.col;
       c.save(); c.translate(b.x, b.y); c.rotate(b.a + b.life * 7); c.fillRect(-0.13, -0.07, 0.26, 0.14); c.restore();
     }
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; this.cam = real;
   }
   painting(kit, world, hang, S) { // fills the screen; wanders slowly from one part of the picture to another while the track goes by
     const { c } = this, W = this.cv.width, H = this.cv.height;

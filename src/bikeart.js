@@ -31,13 +31,17 @@ function coil(c, res, x, y, u, w, col) { // a spring from the frame to the axle
   stroke(c, p, INK, 0.085); stroke(c, p, col, 0.045);
 }
 
-// pose: { x, y, a, rear:{x,y,a}, front:{x,y,a} } in world metres; ctx already scaled to metres, y up
+// A landing presses the toy down for a moment: frame and rider sink, a wheel that stands on the ground gives way and gets a little flatter there (Sim.sunk). The finished pictures are only moved and squeezed.
+const FLAT = 0.4; // how much of it the tyre takes
+function sink(pose) { const { d, n, on } = pose.sunk, go = (w, k) => ({ ...w, x: w.x - n.x * d * k, y: w.y - n.y * d * k }); return { ...go(pose, 1), rear: go(pose.rear, on & 1 ? FLAT : 1), front: go(pose.front, on & 2 ? FLAT : 1) }; }
+
+// pose: { x, y, a, rear:{x,y,a}, front:{x,y,a}, sunk } in world metres; ctx already scaled to metres, y up
 // res: pixels per metre for the kept pictures; without it every shape is painted (menus, icons)
 export function drawBike(c, pose, { bike, design, rider = true, night = false, res = 0, edge = '' }) {
-  const spec = bikeById(bike), id = spec.id, toy = TOYS[id], L = lookOf(id, design), { seat } = toy, tag = `${id} ${L.id} ${rider ? 1 : 0} ${res}`;
+  if (pose.sunk) pose = sink(pose); const spec = bikeById(bike), id = spec.id, toy = TOYS[id], L = lookOf(id, design), { seat } = toy, tag = `${id} ${L.id} ${rider ? 1 : 0} ${res}`;
   const cos = Math.cos(pose.a), sin = Math.sin(pose.a), local = w => { const dx = w.x - pose.x, dy = w.y - pose.y; return { x: dx * cos + dy * sin, y: -dx * sin + dy * cos, a: w.a - pose.a }; };
   const r = local(pose.rear), f = local(pose.front), home = [{ x: -spec.ax, y: spec.ay }, { x: spec.ax, y: spec.ay }];
-  const stiff = !spec.hz && Math.hypot(r.x + spec.ax, r.y - spec.ay) < 0.05 && Math.hypot(f.x - spec.ax, f.y - spec.ay) < 0.05; // the wheels sit where they belong
+  const stiff = !spec.hz && Math.hypot(r.x + spec.ax, r.y - spec.ay) < 0.07 && Math.hypot(f.x - spec.ax, f.y - spec.ay) < 0.07; // the wheels sit where they belong
   c.save(); c.translate(pose.x, pose.y); c.rotate(pose.a); const alpha = c.globalAlpha; if (id === 'geist') c.globalAlpha = alpha * 0.82;
   const neck = [spec.head[0], spec.head[1] - 0.13], man = { ...seat, neck, head: toy.head, suit: L.suit, hat: L.hat, legs: L.legs, two: L.two, stripe: L.stripe, coat: toy.coat && (L.coat || L.suit), neckerchief: toy.neckerchief && L.neckerchief, sleeve: L.sleeve, skin: L.skin || SKIN };
   for (const k of ['boots', 'gloves', 'skin', 'sleeve']) if (L[k]) man[k] = L[k]; else if (k !== 'skin') delete man[k];
@@ -52,7 +56,8 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   else { const l = c => { const go = (x, y, w, col) => along(c, `rod ${col} ${res}`, res, x, y, w.x, w.y, 0.09, k => rod(k, [0, 0, LONG, 0], 0.06, col)); if (!toy.coils) { go(-0.3, 0.08, r, L.b); go(-0.16, -0.22, r, L.b); go(0.42, 0.36, f, L.a); } }; l(c); if (rider && seat.foot && !seat.sits) stamp(c, 'leg ' + tag, res, [-0.7, -0.6, 0.9, 0.7], c => farLeg(c, man)); }
 
   const R = spec.r + 0.08, turn = c => WHEELS[toy.wheel](c, spec.r, L.rim, L.tyre, L.wall);
-  for (const w of [r, f]) { c.save(); c.translate(w.x, w.y); c.rotate(w.a); if (res) stamp(c, `wheel ${toy.wheel} ${spec.r} ${L.rim} ${L.tyre} ${L.wall} ${res} ${edge}`, res, [-R, -R, R, R], turn, edge); else turn(c); c.restore(); }
+  const s = pose.sunk, up = s && Math.atan2(s.n.y, s.n.x) - pose.a, flat = s && s.d * FLAT / spec.r;
+  for (const w of [r, f]) { c.save(); c.translate(w.x, w.y); if (s && s.on & (w === r ? 1 : 2)) { c.rotate(up); c.scale(1 - flat, 1 + flat / 2); c.rotate(-up); } c.rotate(w.a); if (res) stamp(c, `wheel ${toy.wheel} ${spec.r} ${L.rim} ${L.tyre} ${L.wall} ${res} ${edge}`, res, [-R, -R, R, R], turn, edge); else turn(c); c.restore(); }
   if (toy.coils) for (const [w, s] of [[r, -0.34], [f, 0.34]]) coil(c, res, s, -0.12, w.x, w.y, L.coil);
   for (const [which, from, to, wide] of toy.guards?.({ L }) || []) { const w = which === 'r' ? r : f, B = spec.r + 0.2, go = c => guard(c, spec.r, from, to, id === 'roller' || id === 'krebs' ? L.a : id === 'blitz' ? L.b : id === 'brocken' || id === 'retro' || id === 'chopper' || id === 'super' ? L.a : L.b === INK ? L.a : L.b, L.c, wide); c.save(); c.translate(w.x, w.y); res ? stamp(c, `guard ${tag} ${which}`, res, [-B, -0.1, B, B], go) : go(c); c.restore(); }
 

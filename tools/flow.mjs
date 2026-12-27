@@ -3,7 +3,7 @@
 //   node tools/flow.mjs trips <rides> <first number> [vehicle] [who]   whole rides in Endlos with three lives, 8 km at most
 //   node tools/flow.mjs tracks <rides> <part> <parts> [track ids]     the fixed tracks
 // jolts: how often both wheels leave the ground for less than a quarter of a second, in 100 m. slow: share of the time below 4 m/s. who: geuebt, neu
-import { Sim } from '../src/sim.js';
+import { Sim, STEP, PACE } from '../src/sim.js';
 import { LEVELS, trackOf } from '../src/levels.js';
 import { BIKES, GRAVITY, bikeById } from '../src/bikes.js';
 import { KINDS, Endless, dice, lay } from '../src/endless.js';
@@ -11,14 +11,14 @@ import { Track } from '../src/track.js';
 import { setPace } from '../src/steep.js';
 import { steer, rng } from './bot.mjs';
 
-const WHO = { geuebt: { late: 7, shaky: 0.2, top: 0.95 }, neu: { late: 11, shaky: 0.4, top: 1 } }; // late: decisions of 25 ms each before the hand follows
+const WHO = { geuebt: { late: 7, shaky: 0.2, top: 0.95 }, neu: { late: 11, shaky: 0.4, top: 1 } }; // late: how many times 25 ms before the hand follows
 export function person(track, spec, who, seed, { until = Infinity, pace = 1, max = 60, watch = null } = {}) {
   const D = rng(seed), sim = new Sim(track, spec), hand = [], q = { from: 0, x: 0, time: 0, jolts: 0, slow: 0, why: '' }; for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 1, lean: 0 }); sim.state = 'run';
   let shake = 0, cmd = { gas: 1, brake: 0, lean: 0 }, n = 0, air = 0, still = 0, far = q.from = sim.bike.getPosition().x;
   while (sim.state === 'run' && sim.time < max && q.x < until) {
-    if (n++ % 3 === 0) { shake = shake * 0.96 + (D() - 0.5) * who.shaky; const c = steer(sim, track, spec.top * who.top * pace), back = still > 240 && still % 480 < 240; hand.push({ gas: back ? 0 : c.gas, brake: back ? 1 : c.brake, lean: Math.max(-1, Math.min(1, c.lean + shake)) }); if (hand.length > who.late) cmd = hand.shift(); } // stuck: roll back and try again
-    sim.step(cmd); q.x = sim.bike.getPosition().x; if (sim.grounded) { if (air > 0.03 && air < 0.25) q.jolts++; air = 0; } else air += 1 / 120;
-    if (sim.speed < 4 && sim.time > 1.5) q.slow += 1 / 120; for (const e of sim.events) if (e.type === 'crash') q.why = e.why;
+    if (n++ % 3 === 0) { shake = shake * 0.96 + (D() - 0.5) * who.shaky; const c = steer(sim, track, spec.top * who.top * pace), back = still > 240 && still % 480 < 240; hand.push({ gas: back ? 0 : c.gas, brake: back ? 1 : c.brake, lean: Math.max(-1, Math.min(1, c.lean + shake)) }); if (hand.length > Math.round(who.late * PACE)) cmd = hand.shift(); } // stuck: roll back and try again
+    sim.step(cmd); q.x = sim.bike.getPosition().x; if (sim.grounded) { if (air > 0.03 && air < 0.25) q.jolts++; air = 0; } else air += STEP;
+    if (sim.speed < 4 && sim.time > 1.5) q.slow += STEP; for (const e of sim.events) if (e.type === 'crash') q.why = e.why;
     if (q.x > far + 0.05) { far = q.x; still = 0; } else if (++still > 1500) { q.why = 'stuck'; break; } q.time = sim.time; watch?.(sim, q);
   }
   q.done = sim.state === 'done'; return q;

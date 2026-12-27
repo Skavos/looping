@@ -1,10 +1,37 @@
 // Everything the player owns, in this browser only.
-import { BIKES } from './bikes.js';
+import { BIKES, PACE } from './bikes.js';
 import { LOOKS } from './toys.js';
 import { LEVELS, WORLDS, PIECES, DRAWN } from './levels.js';
 import { FINDS, RIFT } from './rare.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
+const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, trip: null, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
+// runs are kept as whole numbers: centimetres and hundredths of a radian, 15 a second
+export const RATE = 15;
+const whole = q => q.map(v => Math.round(v * 100));
+export const pack = (run, from = [0, 0, 0]) => { let p = whole(from); return run.map(q => { const r = whole(q), d = r.map((v, i) => v - p[i]); p = r; return d.join(); }).join(';'); };
+export const unpack = text => { const p = [0, 0, 0]; return text.split(';').map(s => { const d = s.split(','); return p.map((v, i) => (p[i] = v + +d[i]) / 100); }); };
+// Much shorter, for the many runs of all vehicles: how much the step changed since the last one, mostly a single sign. "!" says that two more signs follow, " " three.
+const SIGNS = Array.from({ length: 92 }, (_, i) => String.fromCharCode(i + 35)).filter(c => c !== '\\'), VALUE = Object.fromEntries(SIGNS.map((c, i) => [c, i]));
+const sign = v => { const put = (n, k) => { let q = v + (91 ** k - 1) / 2, s = ''; for (let i = 0; i < k; i++) { s = SIGNS[q % 91] + s; q = Math.floor(q / 91); } return n + s; }; return Math.abs(v) <= 45 ? put('', 1) : Math.abs(v) <= 4140 ? put('!', 2) : put(' ', 3); };
+export const tight = run => { let p = [0, 0, 0], d = [0, 0, 0]; return run.map(q => { const r = whole(q), e = r.map((v, i) => v - p[i]), s = e.map((v, i) => sign(v - d[i])).join(''); p = r; d = e; return s; }).join(''); };
+export function loose(text) {
+  const p = [0, 0, 0], d = [0, 0, 0], out = []; let n = 0;
+  for (let i = 0; i < text.length;) { const k = text[i] === '!' ? 2 : text[i] === ' ' ? 3 : 1; if (k > 1) i++; let v = 0; for (let j = 0; j < k; j++) v = v * 91 + VALUE[text[i++]]; const a = n++ % 3; d[a] += v - (91 ** k - 1) / 2; p[a] += d[a]; if (a === 2) out.push(p.map(q => q / 100)); }
+  return n % 3 || out.some(q => q.some(v => !Number.isFinite(v))) ? null : out; // null: damaged
+}
+export function at(run, t) { // place on a recorded run after t seconds
+  const f = Math.max(0, t * RATE), i = Math.min(run.length - 1, Math.floor(f)), j = Math.min(run.length - 1, i + 1), k = Math.min(1, f - i);
+  return run[i].map((v, n) => v + (run[j][n] - v) * k);
+}
+
+// Since everything rides 1.3 times as fast (PACE), the same ride takes that much less time. What was saved before is turned into today's times and rides, once: the data then carry the pace they were ridden at.
+export const sooner = run => Array.from({ length: Math.floor((run.length - 1) / PACE) + 1 }, (_, i) => at(run, i / RATE * PACE));
+export function today(d) {
+  if (!d || typeof d !== 'object' || d.pace === PACE) return d; const quick = t => t > 0 ? Math.floor(t / PACE * 100 + 1e-6) / 100 : t, each = (o, go) => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? go(v) : v])) : o;
+  const one = b => { const q = { ...b, t: quick(b.t) }; if (b.o > 0) q.o = quick(b.o); if (typeof b.run === 'string') try { q.run = pack(sooner(unpack(b.run))); } catch { delete q.run; } return q; };
+  return { ...d, pace: PACE, best: each(d.best, one), rides: each(d.rides, own => each(own, one)), maps: Array.isArray(d.maps) ? d.maps.map(m => m?.par > 0 ? { ...m, par: Math.max(2, Math.ceil(m.par / PACE * 10 - 1e-6) / 10) } : m) : d.maps };
+}
+
 // keeps what is usable and drops damaged parts, so that one bad entry never stops the game
 export const goodMap = m => !!m?.id && !!m.name && m.world >= 0 && m.world < WORLDS.length && Array.isArray(m.pieces) && m.pieces.length <= 80 && m.pieces.every(p => Array.isArray(p) && PIECES.some(q => q[0] === p[0]) && [0, 1, 2].includes(p[1]) && (p[0] !== 'z' || DRAWN.test(p[2]))) && m.par > 0;
 export const goodDesign = (q, bike) => !!LOOKS[bike]?.some(d => d.id === q);
@@ -16,6 +43,7 @@ const part = (o, fit) => Object.fromEntries(Object.entries(o && typeof o === 'ob
 // This vehicle was made slower since: its stars stay, its best time begins anew, for nobody could reach the old one any more. That one is kept (o), but no longer shown.
 export const renew = (bike, b) => { const k = BIKES.find(q => q.id === bike)?.slower; return k && b.k !== k ? { ...b, t: 0, k, o: b.t || b.o } : b; };
 function tidy(d) {
+  d = today(d);
   if (d?.music === false) d.music = 'aus'; // it used to be only on or off
   const f = fresh(), q = {}; for (const k in f) q[k] = typeof d?.[k] === typeof f[k] && d[k] !== null ? d[k] : f[k];
   for (const l of LEVELS) { const b = l.rev && q.best?.[l.id]; if (b && b.v !== l.rev) q.best[l.id] = { ...b, t: 0, v: l.rev, run: undefined }; } // the track was rebuilt: the stars stay, the time begins anew
@@ -38,22 +66,3 @@ try { data = tidy(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* p
 export const store = data;
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch { return false; } };
 export const look = (id = data.bike) => ({ bike: id, design: data.design[id] });
-
-// runs are kept as whole numbers: centimetres and hundredths of a radian, 15 a second
-export const RATE = 15;
-const whole = q => q.map(v => Math.round(v * 100));
-export const pack = (run, from = [0, 0, 0]) => { let p = whole(from); return run.map(q => { const r = whole(q), d = r.map((v, i) => v - p[i]); p = r; return d.join(); }).join(';'); };
-export const unpack = text => { const p = [0, 0, 0]; return text.split(';').map(s => { const d = s.split(','); return p.map((v, i) => (p[i] = v + +d[i]) / 100); }); };
-// Much shorter, for the many runs of all vehicles: how much the step changed since the last one, mostly a single sign. "!" says that two more signs follow, " " three.
-const SIGNS = Array.from({ length: 92 }, (_, i) => String.fromCharCode(i + 35)).filter(c => c !== '\\'), VALUE = Object.fromEntries(SIGNS.map((c, i) => [c, i]));
-const sign = v => { const put = (n, k) => { let q = v + (91 ** k - 1) / 2, s = ''; for (let i = 0; i < k; i++) { s = SIGNS[q % 91] + s; q = Math.floor(q / 91); } return n + s; }; return Math.abs(v) <= 45 ? put('', 1) : Math.abs(v) <= 4140 ? put('!', 2) : put(' ', 3); };
-export const tight = run => { let p = [0, 0, 0], d = [0, 0, 0]; return run.map(q => { const r = whole(q), e = r.map((v, i) => v - p[i]), s = e.map((v, i) => sign(v - d[i])).join(''); p = r; d = e; return s; }).join(''); };
-export function loose(text) {
-  const p = [0, 0, 0], d = [0, 0, 0], out = []; let n = 0;
-  for (let i = 0; i < text.length;) { const k = text[i] === '!' ? 2 : text[i] === ' ' ? 3 : 1; if (k > 1) i++; let v = 0; for (let j = 0; j < k; j++) v = v * 91 + VALUE[text[i++]]; const a = n++ % 3; d[a] += v - (91 ** k - 1) / 2; p[a] += d[a]; if (a === 2) out.push(p.map(q => q / 100)); }
-  return n % 3 || out.some(q => q.some(v => !Number.isFinite(v))) ? null : out; // null: damaged
-}
-export function at(run, t) { // place on a recorded run after t seconds
-  const f = Math.max(0, t * RATE), i = Math.min(run.length - 1, Math.floor(f)), j = Math.min(run.length - 1, i + 1), k = Math.min(1, f - i);
-  return run[i].map((v, n) => v + (run[j][n] - v) * k);
-}

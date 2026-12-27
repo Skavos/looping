@@ -24,6 +24,8 @@ export const GALLERY = [
   pic('flipper', '#77807c', [0.5, 0.75], [0.5, 0.3], 1, saam('saam_1986.92.103', 'Stuart Walker', 'Komposition Nr. 61', '1939')),
   pic('tafel', '#5d594e', [0.27, 0.5], [0.73, 0.5], 0.5, met(44919, 'Itō Jakuchū', 'Flussfahrt', 'um 1767'), true),
   pic('regenbogen', '#635441', [0.36, 0.45], [0.66, 0.5], 0.66, met(10480, 'Frederic Edwin Church', 'Die Ägäis', 'um 1877')),
+  pic('bergsee', '#808274', [0.36, 0.42], [0.64, 0.5], 0.7, met(10154, 'Albert Bierstadt', 'Die Rocky Mountains', '1863')),
+  pic('lagune', '#afb2a5', [0.36, 0.5], [0.64, 0.55], 0.7, met(437853, 'William Turner', 'Venedig, von der Santa Maria della Salute aus', 'um 1835')),
 ];
 export const CREAM = '#fdf6e4'; // the pale edge around everything that moves
 export const fileOf = world => `art/${GALLERY[world].id}.webp`, smallOf = world => `art/klein/${GALLERY[world].id}.webp`;
