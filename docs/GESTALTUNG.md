@@ -13,6 +13,7 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Schild, dunkel | dunkel, helle Linie innen | gewählt, überall gleich: Welt, Einstellung, Fahrzeug, Design, Größe |
 | Schild, verblasst | graubraun, blass | noch gesperrt: Strecke oder Fahrzeug |
 | Dunkle Tafel ohne Linie innen | dunkel, helle Schrift | sagt nur etwas: Zeit, Werte, Hinweis |
+| Goldene Sterne | gefaltetes Messing, halb hell, halb dunkel | die Meisterzeit ist geschafft, sonst sind Sterne glatt und gelb |
 | Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
 | Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
@@ -82,6 +83,7 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 | Strecke | einmal von Start bis Ziel | Level, Map |
 | Welt | ein Gemälde mit seinen Strecken | |
 | Ziel | Zeit für drei Sterne | Rekord |
+| Meisterzeit, beim Fahren kurz „Meister“ | Zeit des Testfahrers, sichtbar erst mit drei Sternen | Goldzeit, Entwicklerzeit |
 | Beste | eigene Bestzeit | |
 | Gegner | der Schatten auf der Strecke | Geist (das ist ein Fahrzeug) |
 | Fahrzeug | alles aus der Garage | Bike |

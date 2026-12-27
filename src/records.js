@@ -4,22 +4,24 @@ import { TIMES } from './times.js';
 import { GOALS } from './goals.js';
 import { RUNS } from './runs.js';
 import { store, save, unpack, tight, loose, paced, paceOf, RATE } from './store.js';
-import { bikeById, classOf, leadOf, PACE } from './bikes.js';
+import { bikeById, classOf, leadOf, LEADS, PACE } from './bikes.js';
 
-// ---------- goals: [three stars, two stars] ----------
-const DRAWN = new Set(LEVELS.slice(80).map(l => l.id)), r1 = v => Math.round(v * 10) / 10; // the drawn worlds are hard enough by themselves
-export const threeOf = (t, id) => r1(DRAWN.has(id) ? t * 1.18 + 0.5 : t * 1.04 + 0.1); // from the ride of the test rider
-export const twoOf = (three, id) => r1(DRAWN.has(id) ? (three - 0.5) / 1.18 * 1.6 + 1.5 : (three - 0.1) / 1.04 * 1.24 + 0.7);
-export const goalsOf = (bike, id) => { const three = GOALS[leadOf(bike)]?.[id]; return three ? [three, twoOf(three, id)] : TIMES[id]; }; // one goal for 100 PS and one for 300
+// ---------- goals: [three stars, two stars, master] ----------
+// The master time is what the test rider himself can do, a little rounded up. It shows only once three stars are there, and brings golden ones
+export const goalsOf = (bike, id) => GOALS[leadOf(bike)]?.[id] || TIMES[id]; // one goal for 100 PS and one for 300, both measured by how a person rides (tools/fair.mjs)
 export const starsFor = (t, par) => par ? 1 + (t <= par[1] + 1e-6) + (t <= par[0] + 1e-6) : 0;
+export const golden = (b, par) => !!b?.m || b?.t > 0 && par?.[2] > 0 && b.t <= par[2] + 1e-6;
 
 // ---------- what was ridden ----------
 // It is kept for each vehicle and counts for its whole class: the fastest time in it, the most stars in it. by: who rode that time.
-export const bestOf = (bike, id) => { let r = null; for (const by of classOf(bike)) { const q = store.rides[by]?.[id]; if (!q) continue; const quick = q.t > 0 && (!r?.t || q.t < r.t); r = { ...(quick || !r ? q : r), s: Math.max(q.s || 0, r?.s || 0), by: quick || !r ? by : r.by }; } return r; };
+export const bestOf = (bike, id) => { let r = null; for (const by of classOf(bike)) { const q = store.rides[by]?.[id]; if (!q) continue; const quick = q.t > 0 && (!r?.t || q.t < r.t); r = { ...(quick || !r ? q : r), s: Math.max(q.s || 0, r?.s || 0), m: !!(q.m || r?.m), by: quick || !r ? by : r.by }; } return r; };
 export const farOf = bike => Math.max(0, ...classOf(bike).map(b => store.fars[b] || 0)); // the same in Endlos
 // Endlos adapts a little: the mean of the last five rides decides how much further on it feels from the start (in parts of 350 m, three at most). It is the mean and not the best, so it gets easier again too
 export const headStart = bike => Math.min(3, Math.round((store.lately[leadOf(bike)] || []).reduce((a, m) => a + m, 0) / 5 / 200) / 10);
 export const cameTo = (bike, m) => { const k = leadOf(bike); store.lately[k] = [...store.lately[k] || [], m].slice(-5); };
+export const sum = () => LEVELS.reduce((n, l) => n + (store.best[l.id]?.s || 0), 0); // the best stars of every track, whatever it was ridden with: they open the vehicles
+export const goldenOn = () => LEVELS.filter(l => LEADS.some(b => golden(bestOf(b, l.id), goalsOf(b, l.id)))).length; // how many tracks have golden stars, in either class
+export const has = b => sum() >= b.stars || store.open.includes(b.id);
 export const starsWith = (bike, list = LEVELS) => list.reduce((n, l) => n + (bestOf(bike, l.id)?.s || 0), 0);
 // the recorded rides of each vehicle lie in a place of their own: they are long, and the rest is saved often
 const KEY = 'looping-fahrten-', runs = {};
@@ -29,7 +31,7 @@ export const runOf = (bike, id) => { const b = bestOf(bike, id), q = b?.t > 0 &&
 // a ride is over; returns what was best before in this class
 export function enter(bike, id, t, s, run, v) {
   const old = bestOf(bike, id), mine = store.rides[bike] ||= {}, own = mine[id], all = store.best[id], first = !own?.t || t < own.t;
-  mine[id] = { t: first ? t : own.t, s: Math.max(s, own?.s || 0), v, k: bikeById(bike).slower, o: own?.o }; if (first && run) { runsOf(bike)[id] = tight(run); keepRuns(bike); }
+  mine[id] = { t: first ? t : own.t, s: Math.max(s, own?.s || 0), v, k: bikeById(bike).slower, o: own?.o }; if (own?.m || golden({ t }, goalsOf(bike, id))) mine[id].m = 1; if (first && run) { runsOf(bike)[id] = tight(run); keepRuns(bike); }
   store.best[id] = !all?.t || t < all.t ? { t, s: Math.max(s, all?.s || 0), bike, v } : { ...all, s: Math.max(s, all.s) };
   return old;
 }

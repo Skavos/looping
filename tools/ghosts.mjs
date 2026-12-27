@@ -1,15 +1,15 @@
-// The Blitz rides every track: from this come the goals for everybody with more than 100 PS (src/goals.js) and the rival (public/geister/blitz.json). For 100 PS that is the Flitzer (record.mjs).
+// The Blitz rides every track: he is the rival for everybody with more than 100 PS (public/geister/blitz.json); the goals come from tools/fair.mjs. For 100 PS that is the Flitzer (record.mjs).
 // The skilled rider begins with the ways of those who already know the track, so a few seconds are enough for each.
 //   node tools/ghosts.mjs ride <part> <parts> <seconds each> <file> [vehicles] [tracks]    rides and writes line by line, goes on where the file ends
-//   node tools/ghosts.mjs write <files>                                                    takes over what is faster than before ("write neu <files>": also what is slower, after a change of the physics; "neu:blitz,mond": all new rides, but only the goals of these may get stricter)
+//   node tools/ghosts.mjs write <files>                                                    takes over what is faster than before ("write neu <files>": also what is slower, after a change of the physics). A new track gets a goal for the time being, the master time follows the ride, and no goal lies below it
 //   node tools/ghosts.mjs odd <limit> <files>                                              which rides are missing or slower than vehicle and track let expect (0.1: by 10 %), worst first: ride those again with more seconds
 import fs from 'node:fs';
 import { LEVELS, trackOf } from '../src/levels.js';
 import { BIKES, LEADS } from '../src/bikes.js';
 import { RUNS } from '../src/runs.js';
-import { TIMES } from '../src/times.js';
 import { tight, loose } from '../src/store.js';
 import { scout, follow } from './scout.mjs';
+import { goals, writeGoals } from './goals.mjs';
 
 const [job, ...rest] = process.argv.slice(2), others = BIKES.filter(b => LEADS.slice(1).includes(b.id)), fileOf = b => `public/geister/${b.id}.json`;
 const known = Object.fromEntries(others.map(b => { try { return [b.id, JSON.parse(fs.readFileSync(fileOf(b)))]; } catch { return [b.id, {}]; } }));
@@ -35,15 +35,15 @@ if (job === 'odd') {
   for (const [b, i, r] of P.map(([b, i, t]) => [b, i, t ? t - A[b] - B[i] : 9]).filter(q => q[2] > +rest[0]).sort((a, b) => b[2] - a[2])) console.log(b, i, r === 9 ? 'missing' : r.toFixed(2));
 }
 
-if (job === 'write') { // a goal never gets stricter behind the player's back: for that say "neu" first
-  const fresh = /^neu/.test(rest[0]), stern = rest[0].split(':')[1]?.split(','), files = fresh ? rest.slice(1) : rest, { GOALS } = await import('../src/goals.js'), { threeOf } = await import('../src/records.js'), goals = {}, open = [];
+if (job === 'write') {
+  const fresh = rest[0] === 'neu', files = fresh ? rest.slice(1) : rest, { GOALS } = await import('../src/goals.js'), all = {}, open = [];
   for (const f of files) for (const l of fs.readFileSync(f, 'utf8').split('\n').filter(Boolean)) { const r = JSON.parse(l), old = known[r.bike][r.id]; if (r.t && (!old || fresh && !old.now || r.t < old[0])) known[r.bike][r.id] = Object.assign([r.t, r.run], { now: true }); else if (fresh && !r.t && old && !old.now) delete known[r.bike][r.id]; } // no longer rideable: the Flitzer's goal counts there
   fs.mkdirSync('public/geister', { recursive: true });
   for (const b of others) {
     const mine = known[b.id], ids = LEVELS.map(l => l.id).filter(id => mine[id]); open.push(...LEVELS.filter(l => !mine[l.id]).map(l => `${b.id} ${l.id}`));
-    goals[b.id] = Object.fromEntries(ids.map(id => [id, fresh && (!stern || stern.includes(b.id)) ? threeOf(mine[id][0], id) : Math.max(threeOf(mine[id][0], id), GOALS[b.id]?.[id] || 0)]));
+    all[b.id] = Object.fromEntries(ids.map(id => [id, goals(mine[id][0], GOALS[b.id]?.[id])]));
     fs.writeFileSync(fileOf(b), `{\n${ids.map(id => `"${id}":${JSON.stringify([mine[id][0], mine[id][1]])}`).join(',\n')}\n}\n`);
   }
-  fs.writeFileSync('src/goals.js', `// Written by tools/ghosts.mjs: seconds for three stars with more than 100 PS, ridden by the Blitz; for 100 PS see times.js. Two stars follow from it (records.js).\nexport const GOALS = {\n${others.map(b => `  ${b.id}: { ${Object.entries(goals[b.id]).map(([k, v]) => `${k}: ${v}`).join(', ')} },`).join('\n')}\n};\n`);
-  console.log(`${others.reduce((n, b) => n + Object.keys(goals[b.id]).length, 0)} rides, open: ${open.join(', ') || 'none'}`);
+  writeGoals(all);
+  console.log(`${others.reduce((n, b) => n + Object.keys(all[b.id]).length, 0)} rides, open: ${open.join(', ') || 'none'}`);
 }

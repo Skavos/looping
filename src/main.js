@@ -10,8 +10,8 @@ import { Track } from './track.js';
 import { Endless, EDITION } from './endless.js';
 import { Trail, lead } from './trail.js';
 import { RUNS } from './runs.js';
-import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew, today, anew } from './store.js';
-import { goalsOf, starsFor, bestOf, starsWith, runOf, farOf, headStart, cameTo, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
+import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew, today, anew, later, opened } from './store.js';
+import { goalsOf, golden, starsFor, bestOf, starsWith, sum, has, goldenOn, runOf, farOf, headStart, cameTo, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
 import { FINDS, RIFT } from './rare.js';
 import { pictureOf } from './finds.js';
 import { cloudLine, cloudNow, startCloud } from './cloud.js';
@@ -28,7 +28,7 @@ const lasted = s => s < 3600 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 const metres = m => Math.floor(m).toLocaleString('de-DE') + ' m'; metres(1000); // the first call is slow, so not in a ride
 const short = t => t.toFixed(1).replace('.', ',');
 const starsOf = n => n === 1 ? '1 Stern' : `${n} Sterne`;
-const STAR = '<i class="star"></i>', stars = (n, of = 3) => Array.from({ length: of }, (_, i) => `<i class="star${i < n ? '' : ' off'}"></i>`).join('');
+const STAR = '<i class="star"></i>', stars = (n, gold) => Array.from({ length: 3 }, (_, i) => `<i class="star${i >= n ? ' off' : gold ? ' gold' : ''}"></i>`).join('');
 const view = new View(canvas), OWN = WORLDS.length; // the card after the last world holds the own tracks
 settle();
 const lastWorld = () => LEVELS[Math.min(store.last, LEVELS.length - 1)].world;
@@ -59,7 +59,6 @@ const toast = (text, undo) => {
   if (undo) { const b = el('button', 'plate'); b.textContent = 'Rückgängig'; b.onclick = () => { hide(); undo(); }; t.append(b); }
   clearTimeout(toastTimer); toastTimer = setTimeout(hide, undo ? 5000 : 2400);
 };
-const sum = () => LEVELS.reduce((n, l) => n + (store.best[l.id]?.s || 0), 0);
 const open = i => i % 5 === 0 || !!store.best[LEVELS[i].id] || !!store.best[LEVELS[i - 1].id];
 
 const drawPad = () => { const p = $('pad'); p.classList.toggle('on', screenNow === 'play'); p.classList.toggle('tilt', usesTilt()); };
@@ -119,11 +118,12 @@ const goOn = wait => { const { seed, x, ghost = false, pace = 15, head = 0, ...r
 const mapDef = (m, from) => ({ track: buildOwn(m.pieces, m.world), world: m.world, id: 'map-' + m.id, name: m.name, par: [m.par, Math.round(m.par * 12.5) / 10], map: m, from });
 const pale = id => ({ bike: id, design: 'gegner' }); // whoever rides ahead is made of plain paper, so that nobody takes it for himself
 const rivalOn = t => { const g = store.trip; return g && g.ed === EDITION && g.seed === t.seed && !!g.ghost === t.ghost && g.pace === t.pace && (g.head || 0) === t.head ? { run: unpack(g.run), spec: bikeById(g.bike), look: pale(g.bike), far: g.far, k: 1 } : null; };
+const nextGoal = (def, b) => b?.s > 2 && def.par[2] ? def.par[2] : def.par[0];
 function ghostFor(def) {
   if (store.ghost === 'aus') return null;
   if (def.track.endless) return race.rival || (race.trail.lost?.length ? { run: race.trail.lost, spec: race.spec, look: pale(race.spec.id), k: 1 } : null); // on a new track the last try, on a known one the best ride so far
   const id = race.spec.id, best = runOf(id, def.id), own = best && { run: best.run, spec: bikeById(best.bike), look: pale(best.bike), k: 1 }; if (own && store.ghost === 'beste') return own; // the own best with 100 PS, or with 300
-  const r = def.map ? null : rivalOf(id, def.id); return r ? { run: r.run, spec: bikeById(r.bike), look: pale(r.bike), k: r.t / def.par[0] } : def.map ? own : null; // rides exactly the time for three stars
+  const r = def.map ? null : rivalOf(id, def.id); return r ? { run: r.run, spec: bikeById(r.bike), look: pale(r.bike), k: r.t / nextGoal(def, bestOf(id, def.id)) } : def.map ? own : null; // rides exactly the time for three stars, and once they are there the master time
 }
 const meet = g => { race.ghost = g; if (g) view.ghost(g.look); };
 function restart(snap = true) {
@@ -134,7 +134,7 @@ function restart(snap = true) {
   Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, back: false, halt: false, scene: null, best: mine?.t, prev: null });
   race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); race.at = d.track.here; meet(ghostFor(d)); if (!race.ghost && !d.track.endless) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
   if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Nach jedem Kilometer kommt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
-  say('time', '0,00'); $('aim').textContent = [d.par && (mine?.s || 0) < 3 && `Ziel ${short(d.par[0])}`, race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
+  say('time', '0,00'); $('aim').textContent = [d.par && ((mine?.s || 0) < 3 ? `Ziel ${short(d.par[0])}` : d.par[2] && !golden(mine, d.par) && `Meister ${short(d.par[2])}`), race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
@@ -238,16 +238,16 @@ const caption = name => { const q = el('b'); q.textContent = name; $('strip').re
 
 function finish() {
   tally(); const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), before = sum(), old = enter(race.spec.id, def.id, t, s, race.rec, LEVELS[def.index]?.rev);
-  const record = !old?.t || t < old.t, better = !!old?.t && record;
-  const kept = save(), got = BIKES.filter(b => b.stars > before && b.stars <= sum()).map(b => b.name).join(' und ');
+  const record = !old?.t || t < old.t, better = !!old?.t && record, master = s > 2 && golden({ t }, def.par), first = master && !golden(old, def.par);
+  const kept = save(), got = BIKES.filter(b => b.stars > before && b.stars <= sum() && !store.open.includes(b.id)).map(b => b.name).join(' und ');
   $('final').textContent = secs(t) + ' s';
   caption(def.name);
-  $('won').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="star ${i < s ? 'hit' : 'off'}" style="animation-delay:${0.35 + i * 0.28}s"></i>`).join('');
+  $('won').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="star ${i < s ? 'hit' : 'off'}${master ? ' gold' : ''}" style="animation-delay:${0.35 + i * 0.28}s"></i>`).join('');
   for (let i = 0; i < s; i++) setTimeout(() => { if (screenNow === 'result') snd.play.star(i); }, 370 + i * 280);
-  $('mark').textContent = got ? `Neu in der Garage: ${got}` : better ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
+  $('mark').textContent = got ? `Neu in der Garage: ${got}` : first ? 'Meisterzeit, goldene Sterne' : better ? `Bestzeit, ${secs(old.t - t)} s schneller` : '';
   if (better) setTimeout(() => screenNow === 'result' && snd.play.record(), 500 + s * 280);
-  $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : s < 3 && def.par ? `${s + 1} Sterne bis ${short(def.par[2 - s])} s` : !record ? `Beste ${secs(old.t)} s` : '';
-  const soon = !got && sum() > before && BIKES.find(b => b.stars > sum()); $('facts').innerHTML = ''; // how near the next vehicle is, whenever new stars came in
+  $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : s < 3 && def.par ? `${s + 1} Sterne bis ${short(def.par[2 - s])} s` : s > 2 && def.par?.[2] && !master && !golden(old, def.par) ? `Meisterzeit ${short(def.par[2])} s` : !record ? `Beste ${secs(old.t)} s` : '';
+  const soon = !got && sum() > before && BIKES.find(b => !has(b)); $('facts').innerHTML = ''; // how near the next vehicle is, whenever new stars came in
   $('reach').innerHTML = soon ? line100(sum() / soon.stars, true) + `<span>Noch ${starsOf(soon.stars - sum())} bis ${soon.name}</span>` : '';
   onward(def.map ? (def.from === 'editor' ? 'Zum Editor' : 'Eigene Strecken') : def.index + 1 < LEVELS.length ? 'Weiter' : 'Strecken'); $('retry').hidden = false; $('retry').textContent = 'Nochmal'; $('leave').textContent = 'Strecken'; $('leave').hidden = !!def.map; $('retry').parentElement.style.gridTemplateColumns = def.map ? '1fr' : '';
   show('result'); const after = LEVELS[race.def.index + 1]; if (after) { view.prepare(after.world); snd.nextSong(WORLDS[after.world].id); }
@@ -277,15 +277,16 @@ function openTracks(w = lastWorld()) {
   fillTracks();
   box.children[world].scrollIntoView({ inline: 'center', block: 'nearest' });
 }
+const won = id => { const b = bestOf(store.bike, id); return b?.s > 2 && golden(b, goalsOf(store.bike, id)); }; // the master time as well
 function fillTracks() {
   if (world < OWN) view.prepare(world); // so that a track opens at once
   [...$('cards').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === world); const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
   const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
   const tile = (name, best, go, now) => { // name and stars only: goal and best time stand above the ride, where one needs them
-    const b = el('button', 'track', `<span class="n"></span><span class="row">${stars(best?.s || 0)}</span>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
+    const b = el('button', 'track', `<span class="n"></span><span class="row">${stars(best?.s || 0, best?.gold)}</span>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
     b.onclick = () => { snd.wake(); snd.play.tap(); go(); }; list.append(b); return b;
   };
-  if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, bestOf(store.bike, l.id), ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); return; }
+  if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, { s: bestOf(store.bike, l.id)?.s, gold: won(l.id) }, ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); return; }
   const plus = el('button', 'track plus', 'Neue Strecke'); plus.onclick = () => { snd.play.tap(); openEditor(); }; list.append(plus);
   for (const m of store.maps) tile(m.name, bestOf(store.bike, 'map-' + m.id), () => ownMenu(m));
   const code = el('button', 'track plus', 'Code einfügen'); code.onclick = pasteCode; list.append(code);
@@ -302,7 +303,7 @@ const flat = new Track(4).straight(60).finish(); flat.gravity = gravityOf(0);
 const small = (b, k, high) => Math.min(k, high / (b.r - b.ay + (b.high || b.head[1] + 0.24))); // tall ones a little smaller, so that the helmet stays in the picture
 function openGarage(from) { show('garage'); room = { x: 24, pick: store.bike, from }; view.load(flat, WALL); fillGarage(); const s = $('shelf').querySelector('[aria-pressed=true]'); s?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 function fillGarage() {
-  const b = bikeById(room.pick), have = sum() >= b.stars, bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const b = bikeById(room.pick), have = has(b), bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${starsOf(b.stars - sum())}`;
   $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 9 ? 4 : b.spin > 7 ? 3 : 2)}${have ? `Sterne mit ${classed(b.id)}<span>${starsWith(b.id)} von ${LEVELS.length * 3}</span>Endlos mit ${classed(b.id)}<span>${farOf(b.id) ? metres(farOf(b.id)) : 'noch nie'}</span>` : `Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`}`;
   const box = $('designs'), now = lookOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
@@ -313,7 +314,7 @@ function fillGarage() {
   });
   const shelf = $('shelf'), left = shelf.scrollLeft; shelf.replaceChildren();
   for (const q of BIKES) {
-    const ok = sum() >= q.stars, s = el('button', 'spot' + (ok ? '' : ' locked'), '<canvas width="200" height="108"></canvas><span></span>'); s.setAttribute('aria-pressed', q.id === room.pick);
+    const ok = has(q), s = el('button', 'spot' + (ok ? '' : ' locked'), '<canvas width="200" height="108"></canvas><span></span>'); s.setAttribute('aria-pressed', q.id === room.pick);
     const c = s.firstElementChild.getContext('2d'); const k = small(q, 53, 102); c.setTransform(k, 0, 0, -k, 101, 103); drawBike(c, restPose(q.id), { ...look(q.id), res: k, edge: CREAM });
     s.lastElementChild.textContent = q.name; if (!ok) s.append(el('em', '', `${STAR}${q.stars}`));
     s.onclick = () => { room.pick = q.id; if (ok) { store.bike = q.id; save(); fetchRival(q.id); } snd.play.tap(); fillGarage(); }; shelf.append(s);
@@ -410,8 +411,8 @@ function pause() {
 }
 function progress() { // behind the star counter on the start screen: how far one is, and what one has met
   ask('Fortschritt', d => { d.classList.add('wide');
-    const top3 = el('div', 'goals'), goal = (name, n, of, note) => { const q = el('div', 'goal', `<span>${name}</span><b>${n} von ${of}</b>${line100(n / of, true)}${note ? `<small>${note}</small>` : ''}`); top3.append(q); }, soon = BIKES.find(b => b.stars > sum());
-    goal('Sterne', sum(), LEVELS.length * 3); goal('Strecken', LEVELS.filter(l => store.best[l.id]).length, LEVELS.length); goal('Fahrzeuge', BIKES.filter(b => b.stars <= sum()).length, BIKES.length, soon && `Noch ${starsOf(soon.stars - sum())} bis ${soon.name}`);
+    const top3 = el('div', 'goals'), goal = (name, n, of, note) => { const q = el('div', 'goal', `<span>${name}</span><b>${n} von ${of}</b>${line100(n / of, true)}${note ? `<small>${note}</small>` : ''}`); top3.append(q); }, soon = BIKES.find(b => !has(b));
+    const gold = goldenOn(); goal('Sterne', sum(), LEVELS.length * 3, gold ? gold > 1 ? `Auf ${gold} Strecken golden` : 'Auf einer Strecke golden' : ''); goal('Strecken', LEVELS.filter(l => store.best[l.id]).length, LEVELS.length); goal('Fahrzeuge', BIKES.filter(has).length, BIKES.length, soon && `Noch ${starsOf(soon.stars - sum())} bis ${soon.name}`);
     const all = [...FINDS, { id: RIFT, name: 'Der Riss' }], sky = el('div', 'found'), head = el('p', 'met', `<span>Entdeckungen in Endlos</span><b>${all.filter(f => store.found[f.id]).length} von ${all.length}</b>`);
     for (const f of all) { const have = store.found[f.id], q = el('div', have ? '' : 'no'); q.append(pictureOf(f.id, 20), have ? f.name : ''); q.setAttribute('aria-label', have ? f.name : 'Noch nicht entdeckt'); sky.append(q); }
     d.append(top3, head, sky); foot(d, ['Rekorde', records]);
@@ -454,10 +455,11 @@ function takeGame(text) {
   for (const [bike, k, b, all] of lines) { // times ridden on a track that has changed since count no more, stars do
     if (!(b?.t >= 0) || !BIKES.some(q => q.id === bike)) continue; const l = LEVELS.find(q => q.id === k), t = b.t > 0 && b.v === l?.rev ? b.t : 0, s = Math.min(3, Math.max(0, b.s | 0)), o = store.best[k], mine = bestOf(bike, k);
     store.best[k] = t && (!o?.t || t < o.t) ? { t, s: Math.max(s, o?.s || 0), bike, v: l?.rev } : o ? { ...o, s: Math.max(s, o.s) } : { t, s, bike, v: l?.rev };
-    if (all && (!s || g.rides?.[bike]?.[k])) continue; const now = all ? starsOnce(bike, k, t, s) : s, own = t && renew(bike, b).t; (store.rides[bike] ||= {})[k] = { t: own && (!mine?.t || own < mine.t) ? own : mine?.t || 0, s: Math.max(now, mine?.s || 0), v: l?.rev, k: bikeById(bike).slower, o: mine?.o };
+    if (all && (!s || g.rides?.[bike]?.[k])) continue; const now = all ? starsOnce(bike, k, t, s) : s, own = t && renew(bike, b).t; (store.rides[bike] ||= {})[k] = { t: own && (!mine?.t || own < mine.t) ? own : mine?.t || 0, s: Math.max(now, mine?.s || 0), v: l?.rev, k: bikeById(bike).slower, o: mine?.o, m: b.m || mine?.m ? 1 : undefined };
   }
   for (const m of g.maps) if (goodMap(m) && !store.maps.some(q => q.id === m.id)) store.maps.push({ id: String(m.id), name: String(m.name).slice(0, 18), world: m.world, pieces: m.pieces, par: m.par, auto: m.auto === true });
   for (const [k, q] of Object.entries(g.design || {})) if (!store.design[k] && goodDesign(q, k)) store.design[k] = q;
+  store.open = [...new Set([...store.open, ...opened(g)])];
   for (const [k, n] of Object.entries(g.found || {})) if (goodFind(n, k)) store.found[k] = Math.max(store.found[k] || 0, Math.floor(n));
   if (g.far > store.far && g.far < 1e6) store.far = Math.floor(g.far);
   for (const [k, m] of Object.entries(g.fars || (g.far > 0 && BIKES.some(b => b.id === g.bike) ? { [g.bike]: g.far } : {}))) if (BIKES.some(b => b.id === k) && m > (store.fars[k] || 0) && m < 1e6) store.fars[k] = Math.floor(m);
@@ -491,7 +493,7 @@ addEventListener('keydown', e => { snd.wake(); if ($('dialog').open && !input.tu
 const stepBack = () => { if ($('dialog').open) goBack(); else if (screenNow === 'play') pause(); else if (screenNow === 'result') leave(); else if (screenNow === 'garage' && room.from) openTracks(room.from.world); else if (screenNow === 'editor') { keep(); openTracks(OWN); } else if (screenNow !== 'home') show('home'); };
 if (!window.claude) { history.replaceState(0, ''); history.pushState(1, ''); addEventListener('popstate', () => { if (screenNow === 'home' && !$('dialog').open) { history.back(); return; } stepBack(); history.pushState(1, ''); }); }
 navigator.storage?.persist?.().catch(() => {});
-listen(canvas, shareX); if (anew) toast('Alles beginnt neu, auch Endlos');
+listen(canvas, shareX); if (anew) toast('Alles beginnt neu, auch Endlos'); else if (later) toast('Blitz, Ninja, Rakete und Super kommen jetzt ganz zum Schluss');
 document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (screenNow === 'play' && race?.sim.state === 'run' && !$('dialog').open) pause(); } });
 
 let last = performance.now(), wasTilt = false;

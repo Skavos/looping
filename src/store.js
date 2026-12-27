@@ -4,7 +4,7 @@ import { LOOKS } from './toys.js';
 import { LEVELS, WORLDS, PIECES, DRAWN } from './levels.js';
 import { FINDS, RIFT } from './rare.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, lately: {}, trip: null, neu: 1, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
+const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, lately: {}, trip: null, open: [], neu: 1, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
 // runs are kept as whole numbers: centimetres and hundredths of a radian, 15 a second
 export const RATE = 15;
 const whole = q => q.map(v => Math.round(v * 100));
@@ -43,6 +43,8 @@ const RUN = /^(-?\d+,-?\d+,-?\d+(;|$))+$/;
 const part = (o, fit) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([k, v]) => fit(v, k)));
 // This vehicle was made slower since: its stars stay, its best time begins anew, for nobody could reach the old one any more. That one is kept (o), but no longer shown.
 export const renew = (bike, b) => { const k = BIKES.find(q => q.id === bike)?.slower; return k && b.k !== k ? { ...b, t: 0, k, o: b.t || b.o } : b; };
+// Vehicles now open more slowly, and the strong ones last (both wished for). Whatever was open by the old numbers (was) stays open, except those strong ones; so it is written down once
+export const opened = d => { const stars = LEVELS.reduce((n, l) => n + (d?.best?.[l.id]?.s || 0), 0); return Array.isArray(d?.open) ? d.open.filter(BIKE) : BIKES.filter(b => b.was <= stars).map(b => b.id); };
 function tidy(d) {
   d = today(d);
   if (d?.music === false) d.music = 'aus'; // it used to be only on or off
@@ -52,25 +54,27 @@ function tidy(d) {
   q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, renew(k, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b)]; }))]));
   q.fars = part(q.fars, (v, k) => BIKE(k) && v > 0 && v < 1e6); q.waits = part(q.waits, (v, k) => BIKE(k) && WAIT(v)); for (const r of Object.values(q.waits)) if (!(typeof r.run === 'string' && RUN.test(r.run))) r.run = '';
   q.lately = part(q.lately, (v, k) => BIKE(k) && Array.isArray(v) && v.length < 6 && v.every(m => m >= 0 && m < 1e6)); q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
-  if (!BIKES.some(b => b.id === q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;
+  const have = LEVELS.reduce((n, l) => n + (q.best[l.id]?.s || 0), 0); q.open = opened({ best: q.best, open: d?.open }); if (!d?.open && have >= 25) later = true; // from 25 stars the Blitz was there
+  if (!BIKE(q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;
   const g = q.trip; if (g && !(g.seed >= 0 && g.far > 0 && g.far < 1e6 && g.pace > 0 && g.ed > 0 && BIKES.some(b => b.id === g.bike) && typeof g.run === 'string' && RUN.test(g.run))) q.trip = null; // the endless track ridden last, with the ghost on it
   if (!d?.fars && (q.far > 0 || d?.ride)) { // saved by a version that did not yet tell the vehicles apart: the endless records belong to the one that was ridden last
     const last = q.trip?.bike || q.bike; if (q.far > 0) q.fars[last] = q.far; if (WAIT(d?.ride)) q.waits[q.bike] = { ...d.ride, run: typeof d.ride.run === 'string' && RUN.test(d.ride.run) ? d.ride.run : '' };
   }
+  if (!BIKES.some(b => b.id === q.bike && (b.stars <= have || q.open.includes(b.id)))) q.bike = f.bike; // only now, the records above still belong to the one that was ridden
   if (d?.top?.worlds > 0 && d.top.many === undefined) q.top = { ...q.top, worlds: 0, many: q.top.worlds }; // the most worlds of a ride, from when each was only 350 m long: kept, but nobody could reach it any more, so the record begins anew
   for (const k of ['top', 'total']) q[k] = Object.fromEntries(Object.keys(f[k]).map(n => [n, q[k][n] >= 0 && q[k][n] < 1e9 ? q[k][n] : 0])); // records of the endless rides, and everything ever ridden
   for (const [k, all] of [['tilt', ['sanft', 'normal', 'stark']], ['control', ['neigen', 'knoepfe']], ['ghost', ['beste', 'sterne', 'aus']], ['music', ['klassik', 'modern', 'aus']]]) if (!all.includes(q[k])) q[k] = f[k];
   return q;
 }
-let data = fresh();
+export let later = false; // true once: a strong vehicle was open and is not any more
 export let anew = false; // true once, right after everything was set back to the beginning
 // At the player's wish everything begins anew, once: stars, times, discoveries, vehicles. Own tracks and the settings stay, and the old game is laid aside as it was.
 function begin(d, text) {
   if (!text || d.neu) return d; try { if (!localStorage.getItem(KEY + '-vorher')) localStorage.setItem(KEY + '-vorher', text); } catch { return d; } // no room for it: then nothing is thrown away either
   anew = true; const { v, maps, seen, tilt, control, sound, motor, music, ghost, pace } = d; return { v, maps, seen, tilt, control, sound, motor, music, ghost, pace, neu: 1 };
 }
-try { const text = localStorage.getItem(KEY); data = tidy(begin(JSON.parse(text || '{}'), text)); } catch { /* private mode: play without saving */ }
+let data; try { const text = localStorage.getItem(KEY); data = tidy(begin(JSON.parse(text || '{}'), text)); } catch { /* private mode: play without saving */ data = tidy({}); }
 export const store = data;
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch { return false; } };
-if (anew) save();
+if (anew || later) save();
 export const look = (id = data.bike) => ({ bike: id, design: data.design[id] });

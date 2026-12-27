@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { Sim } from '../src/sim.js';
-import { BIKES, bikeById, powerOf, GRAVITY } from '../src/bikes.js';
+import { BIKES, bikeById, powerOf, GRAVITY, PACE } from '../src/bikes.js';
 import { Rainbow } from '../src/rainbow.js';
 import { LOOKS } from '../src/toys.js';
 import { Track } from '../src/track.js';
@@ -34,7 +34,7 @@ test('every track can be finished with the first vehicle, within the time for th
 });
 
 test('every track has star times in the right order and a ghost', () => {
-  for (const l of LEVELS) { const [three, two] = TIMES[l.id]; assert.ok(three > 0 && two > three, l.id); assert.ok(RUNS[l.id]?.[1].length > 50, l.id); }
+  for (const l of LEVELS) { const [three, two, master] = TIMES[l.id]; assert.ok(three > 0 && two > three && master < three && RUNS[l.id][0] < master, `${l.id}: ${TIMES[l.id]}`); assert.ok(RUNS[l.id]?.[1].length > 50, l.id); }
 });
 
 test('the first track forgives beginners: holding gas is enough', () => {
@@ -115,6 +115,17 @@ test('a game saved while everything rode 1.3 times as fast is turned back into t
     assert.ok(Math.abs(q.half[0] - 45) < 0.3, 'halfway through the time the ghost is halfway along'); assert.ok(Math.abs(q.end - 10 * k) < 0.1 && Math.abs(q.early - 10 * k) < 0.1); assert.ok(q.kept); assert.equal(q.again.best.canyon2.t, 10 * k, 'only once'); assert.equal(q.twice, 10 * k); }
 });
 
+test('the strong vehicles come last; a vehicle that was open stays open, only a strong one waits again, and that is said once', () => { // in processes of their own, the store is read once
+  const strong = BIKES.filter(b => powerOf(b) > 200); assert.deepEqual(BIKES.slice(-4), strong); assert.ok(BIKES.every((b, i) => !i || b.stars > BIKES[i - 1].stars), 'the garage is sorted by stars'); assert.equal(BIKES[0].stars, 0); assert.ok(strong[3].stars <= LEVELS.length * 2.4, 'without three stars everywhere'); assert.ok(BIKES.every(b => strong.includes(b) || b.stars < strong[0].stars && b.was >= 0));
+  const game = (stars, more) => JSON.stringify({ v: 1, pace: PACE, neu: 1, best: Object.fromEntries(LEVELS.slice(0, stars).map(l => [l.id, { t: 0, s: 1, bike: 'flitzer', v: l.rev }])), ...more });
+  const go = text => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `const box = ${text ? `{ looping: ${JSON.stringify(text)} }` : '{}'}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
+    const one = await import('./src/store.js'), { has, sum } = await import('./src/records.js'), { BIKES } = await import('./src/bikes.js'), open = BIKES.filter(has).map(b => b.id), first = { bike: one.store.bike, said: one.later, sum: sum() }; one.save(); const two = await import('./src/store.js?again');
+    console.log(JSON.stringify({ ...first, open, again: two.store.open, twice: two.later, fars: two.store.fars, copied: one.opened(JSON.parse(box.looping)), old: one.opened({ best: { canyon1: { s: 3 } } }) }));`], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }));
+  const late = go(game(60, { bike: 'super', fars: { super: 4200 } })); assert.equal(late.sum, 60); assert.deepEqual(late.open, BIKES.filter(b => b.was <= 60 || b.stars <= 60).map(b => b.id)); assert.ok(!late.open.some(id => strong.some(b => b.id === id))); assert.deepEqual([late.bike, late.said, late.twice, late.fars.super], ['flitzer', true, false, 4200], 'what was ridden with it stays'); assert.deepEqual(late.again, late.copied); assert.ok(late.old.includes('holz') && late.old.length === 3);
+  const early = go(game(12, { bike: 'geist' })); assert.deepEqual([early.bike, early.said], ['geist', false], 'the vehicle in use stays'); assert.ok(early.open.includes('geist'));
+  const none = go(''); assert.deepEqual([none.open, none.said], [['flitzer'], false]);
+});
+
 test('at the wish of the player everything begins anew, once: the old game is laid aside as it was, own tracks and settings stay', () => { // in a process of its own, the store is read once
   const old = JSON.stringify({ v: 1, pace: 1.3, best: { block1: { t: 9, s: 3, bike: 'super' } }, rides: { super: { block1: { t: 9, s: 3 } } }, bike: 'super', design: { flitzer: 'hai' }, far: 4200, fars: { super: 4200 }, maps: [{ id: 'a', name: 'x', world: 1, pieces: [['g', 1]], par: 10 }], tilt: 'sanft', motor: false, music: 'modern', found: { einhorn: 2 }, seen: ['gas'] });
   const go = full => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `const box = { looping: ${JSON.stringify(old)} }; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { if (${full} && k !== 'looping') throw new Error('full'); box[k] = v; } };
@@ -142,7 +153,7 @@ test('the short form of a recorded ride gives back every place, and a damaged on
 test('whoever has more than 100 PS has goals of his own on every track and the Blitz to beat', () => {
   const missing = []; for (const b of BIKES) { if (b.id !== 'blitz') continue; const rides = JSON.parse(fs.readFileSync(new URL(`../public/geister/${b.id}.json`, import.meta.url), 'utf8')); let faster = 0, n = 0;
     LEVELS.forEach((l, i) => { const q = rides[l.id], three = GOALS[b.id][l.id]; assert.equal(!!q, !!three, `${b.id} ${l.id}`); if (!q) { missing.push(`${b.id} ${l.id}`); return; }
-      const [a, two] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] <= a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - trackOf(i).start.x) < 1.5 && (trackOf(i).goal ? Math.abs(z[0] - end.x) < 4 && Math.abs(z[1] - end.y) < 6 : z[0] > end.x - 4 && z[1] > end.y - 3), `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
+      const [a, two, master] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] < master && master < a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - trackOf(i).start.x) < 1.5 && (trackOf(i).goal ? Math.abs(z[0] - end.x) < 4 && Math.abs(z[1] - end.y) < 6 : z[0] > end.x - 4 && z[1] > end.y - 3), `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
     assert.ok(faster > n * 0.9, `${b.id} has to be quicker than the Flitzer on ${faster} of ${n} tracks`); }
   assert.ok(missing.length < 25, `${missing.length} without a ride: ${missing.join(', ')}`);
 });

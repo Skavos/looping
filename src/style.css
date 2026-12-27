@@ -27,6 +27,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline
 svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.round svg{width:22px;height:22px}
 .star{display:inline-block;width:1em;height:1em;background:var(--yellow);clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%);flex:none}
 .star.off{background:rgba(30,23,18,.2)}
+/* the master time: stamped from sheet metal, every ray with a light and a dark side */
+.star.gold{--lit:#f0b93a;--dim:#8a4f0c;background:conic-gradient(from 0deg at 50% 52%,var(--dim) 36deg,var(--lit) 0 72deg,var(--dim) 0 108deg,var(--lit) 0 144deg,var(--dim) 0 180deg,var(--lit) 0 216deg,var(--dim) 0 252deg,var(--lit) 0 288deg,var(--dim) 0 324deg,var(--lit) 0)}
 header{display:flex;align-items:center;gap:12px}.gap{flex:1}
 h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 .wall{background:repeating-linear-gradient(90deg,var(--wall) 0 34px,var(--stripe) 34px 68px)}
@@ -55,7 +57,7 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 .card[aria-pressed=true] .name{background:var(--ink);color:var(--cream);box-shadow:0 0 0 1.5px var(--cream)}
 .list{flex:1;align-items:stretch;padding-bottom:3px}
 .track{flex:1 0 108px;max-width:220px;min-height:82px;max-height:28vh;border:0;border-radius:3px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:700;line-height:1.1}
-.track .row{display:flex;gap:4px;font-size:20px}.track[data-now]{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade)}.track[data-now] .star:not(.off){background:var(--ink)}
+.track .row{display:flex;gap:4px;font-size:20px}.track[data-now]{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade)}.track[data-now] .star:not(.off):not(.gold){background:var(--ink)}.track[data-now] .star.gold{--lit:#fff8e2;--dim:#7a4508}
 .track.shut{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.track.shut>*{opacity:.72}.track.plus{justify-content:center;align-items:center;text-align:center;font-weight:600}
 
 /* garage: the toy cabinet */
