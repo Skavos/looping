@@ -64,6 +64,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Bergauf höchstens 52 Grad | damit man auch aus dem Stand wieder herauskommt |
 | Letzter Versuch und beste Fahrt als Gegner | Man sieht sofort, ob man besser wird. Stürze zählen nicht als Zeit, die Uhr springt mit zurück. |
 | Ein Gemälde bleibt rund drei Minuten (3 km, vor dem schnelleren Tempo 2,3 km), ganz früher eine halbe (357 m) | Der Nutzer wollte viel seltener wechseln, auch wenn man das Ende dann vielleicht nie erreicht. Die Musikstücke dauern 79 bis 242 Sekunden und brachen vorher fast immer ab. |
+| Endlos nach dem neuen Tempo nicht umgebaut | Gemessen mit `flow.mjs trips` (48 Fahrten je Stand): Ein Fahrer mit menschlicher Reaktionszeit kommt weiter meist über 8 km. Auf den ersten zwei Kilometern stürzt er etwas öfter (0,38 statt 0,23 Stellen je km), danach nicht. Es schüttelt weniger (4,8 statt 6,0 Stöße je 100 m), alle Formen sind zu schaffen (480 von 480). Ein menschlicher Test fehlt. |
 | Leben kommen weiter etwa alle 350 m zurück, nicht erst am Rahmen | Sonst wäre Endlos nebenbei viel schwerer geworden. Schwierigkeit, Höhenmeter und Herzen hängen aus demselben Grund an den Teilen, nicht am Gemälde. |
 | Der Riss am Ende eines Gemäldes statt als eigene Welt | So wechselt die Musik nur einmal. Zum ersten Mal kommt er weiter nach etwa 4,5 km. |
 | Rekord „Meiste Welten“ beginnt neu | Mit langen Gemälden wäre der alte nicht mehr zu schlagen. Er liegt weiter im Spielstand (`top.many`). |
