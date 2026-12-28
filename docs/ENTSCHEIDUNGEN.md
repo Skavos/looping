@@ -17,6 +17,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Landen behält den Schwung | Vorher blieben nach einer Mulde von 12 m/s noch 2. |
 | Reifen drücken sich bei harter Landung kurz platt, nur im Bild | Der Nutzer hat es in Bike Race gesehen, und die Aufnahmen zeigen es: Der Radstand wird für einen Augenblick 16 % kürzer. Echte Federung haben weiter nur Retro und Sprungfeder, sonst führe sich alles weicher. |
 | Geist fährt mit einem Rad unter der Linie schneller und kann sich um das hängende Rad schwingen | Der Nutzer vermisste diese Tricks nach dem schnelleren Tempo. |
+| Bei allen außer den Geist-Fahrzeugen dürfen nur die Reifen die Strecke berühren | Der Nutzer: Alle Fahrzeuge konnten mit der Linie zwischen den Rädern fahren, das soll nur der Geist, die anderen sollen bei der leisesten Berührung kaputtgehen. Vorher zählte nur der Kopf, und wer langsam hing. Von den 125 gelernten Fahrten kamen 122 ohne Änderung an, die übrigen drei sind neu gelernt. Ein geübter Testfahrer stürzt auf den festen Strecken kaum öfter (47 statt 46 %). Der Buggy behält seinen Käfig, das ist seine Fähigkeit, aber die Linie zwischen den Rädern ist auch bei ihm ein Sturz. |
+| Federung mit Anschlag | Mit der neuen Regel stürzten Retro ab 6 m und Sprungfeder ab 16 m Fallhöhe auch bei sauberer Landung, weil der Rahmen durchschlug. Jetzt landen alle Fahrzeuge auch aus 30 m heil auf beiden Rädern. |
 | Bremse auf beide Räder, auch in der Luft, Antrieb nur hinten | Wunsch des Nutzers: „im Zweifel realistisch“. |
 | Volle Neigung bei 36, 50 oder 62 Grad | Zweimal ruhiger gemacht, 22 und 42 Grad waren zu empfindlich. |
 | Neigung als Drehwinkel wie am Lenkrad | Vorher reagierte ein schräg gehaltenes Handy bis zu halb so stark. |
@@ -153,6 +155,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 - Listen ließen sich hochkant nicht wischen.
 - Mehrere neue Fahrzeuge auf einmal wurden nicht alle genannt.
 - Ein Knopf reagierte nicht, solange der andere Daumen auf Gas lag.
+- „Ansturm“ war auf dem normalen Weg nicht zu schaffen: Der Heimweg führte an der unsichtbaren Wand hinter dem Start vorbei und blieb dort hängen. Der Testfahrer hatte einen Trick gefunden, darum fiel es nicht auf. Der Start liegt jetzt unter dem Heimweg, das Ziel links davon, und ein Test prüft alle festen Strecken.
 
 ## Nicht geprüft
 

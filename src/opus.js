@@ -62,9 +62,9 @@ export const rotestuch = () => { // the cloth swings before you, higher every ti
   const t = T(18.5).straight(11), fold = (h, len) => { t.land(len, s => h * (1 - Math.cos(Math.PI * s)) / 2); t.to(-68, 1.8).straight(h * 0.62).to(0, 3.6 + h * 0.4).straight(3.4); }; fold(1.8, 8); fold(2.6, 10); fold(3.5, 12); fold(4.6, 14); t.straight(4); fold(5.8, 16);
   return t.straight(5).kick(22, 9).gap(9.6, -0.4, -20).straight(4).to(0, 9).straight(6).finish();
 };
-export const ansturm = () => { // the bull storms, turns and storms again: the wall throws you back onto the line above, and it goes home backward
-  const t = T(4, 6).straight(17); t.land(12, s => 1.6 * hump(s)); t.straight(8).to(118, 4.4).gap(-3, 1, 184).straight(8).to(198, 9).straight(7).to(180, 9).straight(6);
-  return t.to(190, 9).straight(3).to(178, 9).straight(0.3).gap(-4, -2, 196).straight(5).to(180, 10).straight(6).flag().straight(3).to(140, 4);
+export const ansturm = () => { // the bull storms, turns and storms again: the wall throws you back onto the line above, and it goes home backward, over the start and past it, so nothing stands in the way
+  const t = T(6, 25).straight(12); t.land(12, s => 1.6 * hump(s)); t.straight(8).to(118, 4.4).gap(-3, 1, 184).straight(8).to(198, 9).straight(8).to(180, 9).straight(3);
+  return t.to(170, 9).straight(1.4).to(191, 9).straight(7.2).to(176, 9).straight(0.6).gap(-4.4, -2.2, 197).straight(5.5).to(180, 10).straight(6).flag().straight(3).to(140, 4);
 };
 export const toreador = () => { // all of it once more: the run, the horns, the bowl, the leap over the fence
   const t = T(36.5).straight(10).to(-40, 8).straight(6).to(24, 10).straight(0.6); horn(t, 5.4, 0.7, 1.4); t.gap(12.4, -0.8, -26).straight(3).to(0, 10).straight(5); t.to(-48, 7).straight(4).to(0, 8).straight(2).to(44, 8).straight(5).to(-44, 4.4).straight(3).to(0, 8).straight(5);

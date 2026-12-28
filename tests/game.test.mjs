@@ -159,7 +159,7 @@ test('the short form of a recorded ride gives back every place, and a damaged on
 test('whoever has more than 100 PS has goals of his own on every track and the Blitz to beat', () => {
   const missing = []; for (const b of BIKES) { if (b.id !== 'blitz') continue; const rides = JSON.parse(fs.readFileSync(new URL(`../public/geister/${b.id}.json`, import.meta.url), 'utf8')); let faster = 0, n = 0;
     LEVELS.forEach((l, i) => { const q = rides[l.id], three = GOALS[b.id][l.id]; assert.equal(!!q, !!three, `${b.id} ${l.id}`); if (!q) { missing.push(`${b.id} ${l.id}`); return; }
-      const [a, two, master] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] < master && master < a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - trackOf(i).start.x) < 1.5 && (trackOf(i).goal ? Math.abs(z[0] - end.x) < 4 && Math.abs(z[1] - end.y) < 6 : z[0] > end.x - 4 && z[1] > end.y - 3), `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
+      const [a, two, master] = goalsOf(b.id, l.id), run = loose(q[1]), end = trackOf(i).end, z = run[run.length - 1]; assert.ok(q[0] < master && master < a && two > a * 1.1, `${b.id} ${l.id}: rides ${q[0]}, goals ${a} ${two}`); assert.ok(Math.abs(run.length / RATE - q[0]) < 0.3, 'as long as it says'); assert.ok(Math.abs(run[0][0] - trackOf(i).start.x) < 1.5 && (trackOf(i).goal ? Math.abs(z[0] - end.x) < 4 && z[1] > end.y - 1 && z[1] < end.y + 9 : z[0] > end.x - 4 && z[1] > end.y - 3), `${b.id} ${l.id} arrives at ${z}`); n++; if (a < TIMES[l.id][0]) faster++; });
     assert.ok(faster > n * 0.9, `${b.id} has to be quicker than the Flitzer on ${faster} of ${n} tracks`); }
   assert.ok(missing.length < 25, `${missing.length} without a ride: ${missing.join(', ')}`);
 });
@@ -380,6 +380,26 @@ test('a ghost rides on with the line between its wheels: forward and faster with
   const long = () => { const t = new Track(6).straight(160).finish(); t.gravity = GRAVITY; return t; };
   const s = clip(long(), 'geist', 14, true); run(s, 5, { gas: 1, brake: 0, lean: -0.7 }); assert.equal(s.state, 'run'); assert.ok(s.above(s.rear) * s.above(s.front) < 0, 'still holds on'); assert.ok(s.speed > s.spec.top * 1.1, s.speed.toFixed(1));
   const b = clip(long(), 'geist', 90, false); run(b, 3, { gas: 1, brake: 0, lean: 0.7 }); assert.ok(b.bike.getPosition().x < 75, b.bike.getPosition().x.toFixed(1));
+});
+
+test('only tyres may touch the track: the frame on it or the line between the wheels ends the ride, unless it is a ghost', () => {
+  const long = () => { const t = new Track(6).straight(160).finish(); t.gravity = GRAVITY; return t; };
+  for (const b of BIKES) for (const over of [true, false]) { const s = clip(long(), b.id, 14, over); run(s, 1, { gas: 1, brake: 0, lean: over ? -0.7 : 0.7 }); assert.equal(s.state, b.ghost ? 'run' : 'crashed', `${b.id}, line between the wheels`); }
+  for (const id of ['flitzer', 'chopper', 'brocken', 'geist']) { // set down on the end of the line: it meets the frame between the wheels, and they hang free
+    const t = new Track(9).straight(20).gap(40, 0).straight(40).finish(); t.gravity = GRAVITY; const s = settled(t, id), V = s.bike.getPosition().constructor, p = t.strips[0].at(-1), a = -0.5, up = 0.9; const x = p.x, y = p.y + up; s.bike.setTransform(new V(x, y), a);
+    for (const [q, k] of [[s.rear, -1], [s.front, 1]]) q.setTransform(new V(x + k * Math.cos(a) * s.spec.ax - Math.sin(a) * s.spec.ay, y + k * Math.sin(a) * s.spec.ax + Math.cos(a) * s.spec.ay), 0); let why = ''; run(s, 1.2, { gas: 0, brake: 0, lean: 0 }, q => { for (const e of q.events) if (e.type === 'crash') why = e.why; }); if (id === 'geist') assert.notEqual(why, 'frame'); else assert.ok(['frame', 'hung'].includes(why), `${id}: ${why || s.state}`); }
+});
+
+test('landing flat costs nobody the frame, however deep the fall and however soft the springs', () => {
+  for (const b of BIKES) for (const h of [3, 9, 24]) { const s = settled(flat(), b.id), V = s.bike.getPosition().constructor; for (const q of s.bodies) { const p = q.getPosition(); q.setTransform(new V(p.x, p.y + h), 0); q.setLinearVelocity(new V(10, 0)); } run(s, 4, { gas: 0, brake: 0, lean: 0 }); assert.equal(s.state, 'run', `${b.id} from ${h} m`); }
+});
+
+test('on no fixed track one line runs through another, and nothing stands in the way: also not the wall behind the start', () => {
+  const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x), cross = (a, b, c, d) => side(a, b, c) * side(a, b, d) < -1e-9 && side(c, d, a) * side(c, d, b) < -1e-9;
+  LEVELS.forEach((l, i) => { const t = trackOf(i), S = t.strips, wall = { x: t.start.x - 3, y: t.start.y, top: t.start.y + (t.fence || 6) };
+    S.forEach((s, a) => { for (let j = 1; j < s.length; j++) { const p = s[j - 1], q = s[j]; if ((p.x - wall.x) * (q.x - wall.x) < 0) assert.ok(p.y < wall.y - 2.2 || p.y > wall.top, `${l.name}: the wall behind the start stands in the way`);
+      for (let b = a + 1; b < S.length; b++) for (let k = 1; k < S[b].length; k++) { const c = S[b][k - 1], d = S[b][k]; if (Math.abs(c.x - p.x) < 2 && Math.abs(c.y - p.y) < 2) assert.ok(!cross(p, q, c, d), `${l.name}: two lines cross at ${q.x.toFixed(0)}, ${q.y.toFixed(0)}`); } } });
+  });
 });
 
 test('gas alone flips no vehicle over, however little it weighs', () => {

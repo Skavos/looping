@@ -176,7 +176,7 @@ export const LEVELS = [
   // three paintings with three famous pieces (opus.js), short as well
   ...[['Flügel', O.fluegel], ['Federn', O.federn], ['Absturz', O.absturz], ['Himmelsleiter', O.himmelsleiter], ['Tränen', O.traenen]].map(([name, build]) => ({ world: 22, name, build })),
   ...[['Stadtmauer', O.stadtmauer], ['Steile Gassen', O.gassen], ['Bergkönig', O.bergkoenig], ['Tiefe Schlucht', O.schlucht], ['Wolkenbruch', O.wolkenbruch]].map(([name, build]) => ({ world: 23, name, build })),
-  ...[['Rotes Tuch', O.rotestuch], ['Hörner', O.hoerner], ['Arena', O.arena], ['Ansturm', O.ansturm], ['Toreador', O.toreador]].map(([name, build]) => ({ world: 24, name, build })),
+  ...[['Rotes Tuch', O.rotestuch], ['Hörner', O.hoerner], ['Arena', O.arena], ['Ansturm', O.ansturm, 1], ['Toreador', O.toreador]].map(([name, build, rev]) => ({ world: 24, name, build, rev })),
 ];
 
 const cache = new Map();

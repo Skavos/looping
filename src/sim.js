@@ -167,8 +167,8 @@ export class Sim {
       this.grounds.set(body, (this.grounds.get(body) || 0) + d);
     }
     if (d < 0 || this.state !== 'run') return; if (a === 'sharp' || b === 'sharp') return this.crash('sharp');
-    if ((pair('head', 'track') || pair('head', 'roof')) && !this.spec.cage) this.crash('head');
-    else if (a === 'floor' || b === 'floor') {
+    for (const part of ['head', 'frame']) if ((pair(part, 'track') || pair(part, 'roof')) && !this.spec.cage) return this.crash(part); // only tyres may touch the track, unless there is a cage; a ghost has nothing else that could
+    if (a === 'floor' || b === 'floor') {
       const o = a === 'floor' ? b : a;
       if (o === 'wheel' || o === 'frame' || o === 'head') this.crash('floor');
     }
@@ -217,6 +217,7 @@ export class Sim {
     if (live) this.time += STEP;
     if (live) { this.drive(input); this.checkHung(input); if (this.track.tow && input.gas && !input.brake) this.sway(); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
+    if (this.spec.hz && live) this.stops();
     this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35; { const q = this.road, t = this.tyre; for (const k of ['x', 'y', 'load']) { q[k] += (t[k] - q[k]) * 0.35; t[k] = 0; } }
     if (this.pending && this.near) { this.pending = null; this.arrive(); }
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
@@ -346,12 +347,23 @@ export class Sim {
   }
 
   onRoof() { for (let e = this.bike.getContactList(); e; e = e.next) if (e.contact.isTouching()) return true; return false; }
-  // a bike caught on the end of the line, one wheel above and one below, never gets free again
+  // Springs have an end: however hard it lands, they never give in so far that the frame comes down on the line
+  stops() {
+    const { r, ax, ay } = this.spec, most = (r - ay - 0.2) * 0.6, b = this.bike, n = b.getWorldVector(v(0, 1)), c = b.getWorldCenter(), own = b.getLocalCenter(), I = b.getInertia() - b.getMass() * (own.x ** 2 + own.y ** 2);
+    for (const [wheel, k] of [[this.rear, -1], [this.front, 1]]) {
+      if (!(this.grounds.get(wheel) > 0)) continue; const deep = b.getLocalPoint(wheel.getPosition()).y - ay, p = b.getWorldPoint(v(k * ax, ay)), u = b.getLinearVelocity(), o = b.getAngularVelocity(), w = wheel.getLinearVelocity(), x = p.x - c.x, y = p.y - c.y;
+      const fast = (w.x - u.x + o * y) * n.x + (w.y - u.y - o * x) * n.y - (most - deep) / DT, arm = x * n.y - y * n.x; if (fast > 0) { const push = fast / (1 / b.getMass() + arm * arm / I); b.applyLinearImpulse(v(n.x * push, n.y * push), p, true); }
+    }
+  }
+  // The line between the wheels is for ghosts: for everybody else it goes right through the vehicle. Also nobody lies around forever
   checkHung({ gas }) {
-    if (this.speed > 0.3) { this.hung = this.still = 0; return; }
-    this.hung = !this.spec.ghost && this.grounded && this.above(this.rear) * this.above(this.front) < 0 ? (this.hung || 0) + DT : 0;
-    this.still = gas || !this.grounded ? (this.still || 0) + DT : 0; // also lying on the roof
-    if (this.hung > 0.4 || this.still > 3) this.crash('hung');
+    this.hung = !this.spec.ghost && this.grounded && this.astride() ? (this.hung || 0) + DT : 0;
+    this.still = this.speed < 0.3 && (gas || !this.grounded) ? (this.still || 0) + DT : 0; // also lying on the roof
+    if (this.hung > 0.08 || this.still > 3) this.crash('hung');
+  }
+  astride() { // looks from one axle to the other: a line in between is met once, a crest or a point twice
+    let n = 0; const seen = this.maskFor('wheel', this.mode[1].up) & this.maskFor('wheel', this.mode[2].up);
+    this.world.rayCast(this.rear.getPosition(), this.front.getPosition(), f => { if (f.getUserData() === 'track' && f.getType() === 'chain' && f.getFilterCategoryBits() & seen) n++; return 1; }); return n % 2 === 1;
   }
   // a ghost can ride with the line between its wheels, one above and one below: both press against it, so it grips harder and runs faster
   clamped() {
