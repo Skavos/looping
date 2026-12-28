@@ -25,7 +25,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - Endlos: eine Strecke, die beim Fahren immer neu entsteht, mehr als die Hälfte davon erfindet das Spiel Strich für Strich selbst. Dazu Klippen, Skischanzen, brechende Wellen, Höhlen, Dunkelheit, zwei Wege, ein riesiger Sturz mit Rampen, Trichtern und Kreisen, ein spitzer Berg und eine Stelle, an der es rückwärts weitergeht. Alle paar Minuten fährt man durch einen Goldrahmen ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Es geht genauso viel hoch wie runter, und es wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Sterne, Fahrzeuge und Entdeckungen hinter dem Sternezähler auf dem Start, Rekorde eine Seite weiter
 - 125 Strecken in 25 Gemälden, von Hokusais Welle bis zu Cabanels gefallenem Engel. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Besonders schwer ist „Regenbogen“: fünf kurze Strecken hoch über dem Meer. „Bergsee“, „Venedig“, „Gefallener Engel“, „Toledo“ und „Stierkampf“ haben je fünf ganz kurze, zum schnellen Nochmal. Vor dem Start sieht man die ganze Strecke. Je drei Sterne nach Zeit
-- Zur Musik: Bei jedem Gemälde gibt es eine Fahrt zu seinem Musikstück, die von selbst fährt. Jeder Ton ist eine goldene Leiste, genau auf den Schlag getroffen, mit Loopings, Spiralen, Türmen, Tunneln und Saltos. Wer lieber selbst fährt, bekommt eine Linie, die der Melodie folgt. Jedes Mal eine neue Strecke
+- Zur Musik: Bei jedem Gemälde gibt es eine Fahrt zu seinem Musikstück, die von selbst fährt. Jeder Ton ist eine goldene Leiste, genau auf den Schlag getroffen, mit Loopings, Spiralen, Türmen, Tunneln und Saltos. Kommt eine Melodie wieder, kommt auch ihre Figur wieder. Wer lieber selbst fährt, bekommt eine Linie, die der Melodie folgt. Jedes Mal eine neue Strecke
 - Zwei Zeiten je Strecke, eine mit 100 PS und eine mit mehr, jede mit eigenen Zielen, Sternen und einem Gegner, ebenso die Bestweite in Endlos. Wer drei Sterne hat, sieht die Meisterzeit: Wer sie schafft, bekommt goldene Sterne
 - 23 Fahrzeuge mit 100, 300 oder 350 PS und eigenen Fähigkeiten, freigeschaltet durch Sterne, die stärksten und die Kanone ganz zum Schluss, jedes nach einem echten Vorbild und mit vier fertigen Designs
 - Musik vom Orchester, zu jedem Gemälde ein eigenes Stück, im Menü die Promenade aus „Bilder einer Ausstellung“. Wer mag, stellt auf moderne Songs um. Dazu ein aufgenommener Motor, alles einzeln abschaltbar
@@ -78,10 +78,11 @@ Werkzeuge, alle mit `node tools/<name>`:
 | `hearts.mjs` | ob die schweren Wege Übung brauchen und schaffbar sind |
 | `music.mjs 2 1 flitzer` | ob ein Gemälde in Endlos mit seinem Musikstück endet |
 | `concert.mjs 2 0 1 flitzer` | wie gut Strecke und Musik zusammenpassen: Schläge getroffen, auf und ab wie die Melodie, Stürze |
-| `bars.mjs` | wie sauber die Fahrten über die Leisten sind, mit `find <Teil> <Teile> 160` die besten suchen |
+| `bars.mjs` | wie sauber die Fahrten über die Leisten sind, mit `find <Teil> <Teile> 240` die besten suchen |
 | `score.sh` | neue Musikstücke aufbereiten |
 | `melody.py <nmp.onnx> <Stück>` | mit `python3`: liest die Melodie aus einer Aufnahme (braucht librosa, onnxruntime und das kleine Netz aus basic-pitch, steht oben in der Datei) |
 | `beats.py <nmp.onnx> <Stück>` | mit `python3`: liest die Töne für die Leisten |
+| `again.py <Stück>` | mit `python3`: findet, was in einem Stück wiederkommt |
 
 ## Dokumentation
 

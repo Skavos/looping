@@ -96,8 +96,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Selbst fahren“ bleibt, aber eine Seite tiefer | Nichts ungefragt entfernen, und es bringt keine zweite Karte bei jedem Gemälde. |
 | Beim Selbstfahren eine Linie statt einzelner Leisten | Wunsch des Nutzers. Aus einzelnen Stücken wurde sie außerdem unfahrbar, sobald jemand etwas früher oder später kam. |
 | Nicht jeder Ton bekommt eine Leiste, sondern die, die man als Takt spürt | Im Mittel drei bis vier je Sekunde, wie beim Bergkönig. Alle Töne wären sechs, dann zittert es nur. |
-| Sechs ausgesuchte Fahrten je Stück statt freiem Würfeln | Gemessen (`tools/bars.mjs`, wenig ist gut): Gewürfelte liegen im Mittel bei 3,1, ausgesuchte bei 2,2, die Handarbeit beim Bergkönig bei 5,3. Außerdem sind die sechs untereinander verschieden. |
-| Zehn Arten von Figuren, je Fahrt eine eigene Auswahl | Zuerst hatten alle Stücke dieselben vier wie der Bergkönig (Looping, Schacht, Treppe, Salto), das wäre schnell eintönig geworden. |
+| Sechs ausgesuchte Fahrten je Stück statt freiem Würfeln | Gemessen (`tools/bars.mjs`, wenig ist gut): Ausgesuchte liegen im Mittel bei 2,8, die Handarbeit beim Bergkönig bei 5,3. Außerdem sind die sechs untereinander verschieden. |
+| Gleiche Musik, gleiche Figur | Wunsch des Nutzers. Gewürfelte Figuren passten zwar zum Takt, aber nur 12 % der wiederkehrenden Stellen sahen wieder so aus wie beim ersten Mal, jetzt sind es 89 % (ein, zwei Töne Versatz erlaubt). Wiederholungen erkennt `tools/again.py` an Harmonie und Rhythmus, bei Carmen und Baba Jaga stimmt es mit dem Aufbau der Stücke überein. Unter 7 Sekunden Abstand zählt es nicht, sonst wären getragene Stücke eine einzige Wiederholung. |
+| Elf Arten von Figuren, je Fahrt eine eigene Zuordnung | Zuerst hatten alle Stücke dieselben vier wie der Bergkönig (Looping, Schacht, Treppe, Salto), das wäre schnell eintönig geworden. |
 | Lange Fahrzeuge zählen bei der Auswahl mit | Mond, Buggy, Brocken und Chopper tauchten sonst in engen Kehren mit einem Rad in die Leiste ein. |
 | Karte beim Gemälde statt Knopf auf dem Start | Der Start soll leer bleiben, und jedes Gemälde hat genau ein Stück. |
 | Höchstens 15 m/s, die Linie hilft etwas nach | Strecke und Zeit hängen am Tempo. Ohne Grenze war die Rakete nach einer Minute weit vor der Musik. |

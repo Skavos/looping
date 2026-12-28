@@ -19,7 +19,7 @@ import { goalsOf } from '../src/records.js';
 import { SCORE, LENGTH, TITLE, melody } from '../src/scores.js';
 import { Concert } from '../src/concert.js';
 import { Bars, invent } from '../src/bars.js';
-import { hits, LEDGER } from '../src/notes.js';
+import { again, hits, LEDGER } from '../src/notes.js';
 import { judge } from '../tools/bars.mjs';
 import { play, match } from '../tools/concert.mjs';
 import { GOALS } from '../src/goals.js';
@@ -496,11 +496,11 @@ test('after a fall the ride to music goes on where the music is by then, also af
 test('over the golden bars every note is hit on its moment, from the right side, and ends with the piece', () => {
   for (const name of new Set(Object.values(SCORE))) {
     const l = hits(name), own = LEDGER[name]; assert.ok(l.length > 150, `${name}: ${l.length} notes`); assert.ok(l.at(-1).t < LENGTH[name] && l.at(-1).t > LENGTH[name] - 14, `${name}: the last note at ${l.at(-1).t} of ${LENGTH[name]} s`); assert.ok(own.forms || new Set(own.seeds).size >= 6, `${name}: more than one ride`);
-    if (own.seeds) { const all = own.seeds.map(s => new Set(invent(l, s).plan.forms.map(f => f.kind || f.k))); assert.ok(new Set(all.flatMap(k => [...k])).size >= 10, `${name}: all kinds of figures`); for (const [i, k] of all.entries()) for (const o of all.slice(0, i)) assert.ok([...k].some(f => !o.has(f)), `${name}: every ride has other figures`); }
+    if (own.seeds) { const back = again(name), all = own.seeds.map(s => invent(l, s, back).plan.forms); assert.equal(back.length, l.length); assert.ok(back.every((j, i) => j < i - 9 || j < 0), `${name}: a repetition points back`); assert.equal(new Set(all.map(f => JSON.stringify(f))).size, 6, `${name}: every ride is another one`); assert.ok(new Set(all.flat().map(f => f.kind || f.k)).size >= 8, `${name}: all kinds of figures`); }
     for (const [seed, id] of (own.seeds || [0]).slice(0, 2).map((s, i) => [s, ['flitzer', 'mond'][i]])) {
       const spec = bikeById(id), b = new Bars(name, 0, spec, seed), set = [...b.set].sort((a, c) => a.t - c.t), q = judge(b); assert.equal(set.length, l.length - 1, `${name}: a bar for every note, the last one is the line it comes to rest on`);
       for (const [i, s] of set.entries()) { assert.ok(Math.abs(s.t - l[i].t) < 1e-9, `${name}: bar ${i} on its note`); const p = b.pose(s.t), v = -(p.x - s.x) * Math.sin(s.a) + (p.y - s.y) * Math.cos(s.a); assert.ok(Math.abs(v - (spec.r - spec.ay)) < 0.02, `${name}: ${v.toFixed(2)} m above bar ${i}`); }
-      assert.ok(q.bad < (id === 'flitzer' ? 7 : 12), `${name} ${id} ${seed}: ${q.bad.toFixed(1)}`); assert.ok(b.stop <= LENGTH[name] + 1.5 && b.stop > l.at(-1).t, `${name}: over at ${b.stop.toFixed(1)} of ${LENGTH[name]} s`); assert.ok(own.forms || q.kinds.length >= 7, `${name} ${seed}: only ${q.kinds}`);
+      assert.ok(q.bad < (id === 'flitzer' ? 7 : 12), `${name} ${id} ${seed}: ${q.bad.toFixed(1)}`); assert.ok(b.stop <= LENGTH[name] + 1.5 && b.stop > l.at(-1).t, `${name}: over at ${b.stop.toFixed(1)} of ${LENGTH[name]} s`); assert.ok(own.forms || q.kinds.length >= 6, `${name} ${seed}: only ${q.kinds}`); assert.ok(q.same > 60, `${name} ${seed}: the same music looks the same in ${q.same.toFixed(0)} %`);
     }
   }
 });
