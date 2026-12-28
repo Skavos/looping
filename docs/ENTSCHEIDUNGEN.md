@@ -96,7 +96,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Selbst fahren“ bleibt, aber eine Seite tiefer | Nichts ungefragt entfernen, und es bringt keine zweite Karte bei jedem Gemälde. |
 | Beim Selbstfahren eine Linie statt einzelner Leisten | Wunsch des Nutzers. Aus einzelnen Stücken wurde sie außerdem unfahrbar, sobald jemand etwas früher oder später kam. |
 | Nicht jeder Ton bekommt eine Leiste, sondern die, die man als Takt spürt | Im Mittel drei bis vier je Sekunde, wie beim Bergkönig. Alle Töne wären sechs, dann zittert es nur. |
-| Sechs ausgesuchte Fahrten je Stück statt freiem Würfeln | Gemessen (`tools/bars.mjs`): Von 200 Würfen ist der mittlere etwa halb so sauber wie die besten. Die Handarbeit beim Bergkönig liegt bei 5,3, die ausgesuchten bei 1,3 bis 5,5, wenig ist gut. |
+| Sechs ausgesuchte Fahrten je Stück statt freiem Würfeln | Gemessen (`tools/bars.mjs`, wenig ist gut): Gewürfelte liegen im Mittel bei 3,1, ausgesuchte bei 2,2, die Handarbeit beim Bergkönig bei 5,3. Außerdem sind die sechs untereinander verschieden. |
+| Zehn Arten von Figuren, je Fahrt eine eigene Auswahl | Zuerst hatten alle Stücke dieselben vier wie der Bergkönig (Looping, Schacht, Treppe, Salto), das wäre schnell eintönig geworden. |
+| Lange Fahrzeuge zählen bei der Auswahl mit | Mond, Buggy, Brocken und Chopper tauchten sonst in engen Kehren mit einem Rad in die Leiste ein. |
 | Karte beim Gemälde statt Knopf auf dem Start | Der Start soll leer bleiben, und jedes Gemälde hat genau ein Stück. |
 | Höchstens 15 m/s, die Linie hilft etwas nach | Strecke und Zeit hängen am Tempo. Ohne Grenze war die Rakete nach einer Minute weit vor der Musik. |
 | Wer mehr als 0,7 s daneben liegt, bekommt die Strecke außerhalb des Bildes neu | So passt es auch nach Bremsen, Pause oder Sturz gleich wieder. Vor den Augen ändert sich nichts. |

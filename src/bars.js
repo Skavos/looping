@@ -10,28 +10,44 @@ const HELD = 0.85, OFF = 0.5; // a note held longer than this is a line one roll
 export const dice = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
 const tempo = q => q.map((_, i) => { const l = []; for (let k = Math.max(0, i - 12); k < Math.min(q.length - 1, i + 12); k++) l.push(q[k + 1].t - q[k].t); l.sort((a, b) => a - b); return l[Math.floor(l.length * 0.35)]; }); // the short distances around a note
 
-// Which figure belongs to which notes: loops and shafts where they come evenly, somersaults where there is time, in between the line follows the melody
+// The figures: how many notes one needs at least, how unevenly they may come (longest to shortest), how long and short a beat may be, what it draws for itself and how gladly it is taken when it is loud (1) or soft (0)
+const KINDS = {
+  loop: [8, 1.75, 0, 1, l => 1 + l, D => ({ n: 7 + D(3), drift: 0.35 + D() * 0.35 })],
+  wheel: [13, 1.6, 0, 1, l => 0.4 + l * 0.6, () => ({ k: 'chain', kind: 'wheel', n: 13, one: 11, soft: 4, fast: 1.3 })], // the big one
+  chain: [15, 1.5, 0.2, 1, l => 0.5 + l * 0.5, D => ({ n: D(2) ? 14 : 22, one: 6, fast: 1.05, drift: 0.55 })], // small loops, one after the other
+  spiral: [15, 1.45, 0, 1, () => 0.8, D => ({ n: 15 + D(2) })], // from the inside to the outside, twice around
+  shaft: [4, 1.9, 0, 1, () => 1, D => { const w = 3 + D() * 0.6, n = 4 + D(4); return { n, w, fall: 3.2, deep: 9, drift: 0.1, slim: n > 5 && D(2) ? 0.3 : 0 }; }], // slim: a funnel
+  chimney: [5, 1.9, 0, 1, () => 1, D => ({ k: 'shaft', n: 5 + D(3), w: 3 + D() * 0.5, up: 1 + D() * 0.5, drift: 0.1 })], // from wall to wall and up
+  tower: [15, 1.7, 0, 1, () => 1, D => ({ floor: 3, n: (3 + D(2)) * 5 })], // down floor by floor, there and back
+  tunnel: [7, 1.6, 0.2, 1, l => 0.5 + l * 0.7, D => ({ n: 6 + 2 * D(3), h: 2.7 + D() * 0.4, way: D(4) ? 1 : -1 })], // from the floor to the ceiling and back
+  keys: [6, 1.8, 0, 1, l => 1.7 - l, D => ({ n: 6 + D(5), from: -0.1 - D() * 0.4, to: D() * 0.75 - 0.25 })], // the bars lie side by side and one rolls over them
+  steps: [5, 1.9, 0, 1, () => 1, (D, deep) => ({ n: 5 + D(4), h: D() < 0.35 + deep * 0.05 ? 0.35 + D() * 0.25 : -0.45 - D() * 0.35 })],
+};
+// Which figure belongs to which notes: every ride has its own few, in between the line follows the melody, and where there is time comes a somersault
 export function invent(notes, seed) {
-  const D = dice(seed), q = []; for (const [i, o] of notes.entries()) { const T = notes[i + 1]?.t - o.t; if (T > HELD) q.push({ ...o, held: true }, { ...o, t: notes[i + 1].t - OFF, off: true }); else q.push({ ...o }); }
+  const R = dice(seed), D = m => m ? Math.floor(R() * m) : R(), q = []; for (const [i, o] of notes.entries()) { const T = notes[i + 1]?.t - o.t; if (T > HELD) q.push({ ...o, held: true }, { ...o, t: notes[i + 1].t - OFF, off: true }); else q.push({ ...o }); }
   const beat = tempo(q), n = q.length, T = i => q[i + 1].t - q[i].t, forms = [], even = (i, m) => { let a = 9, b = 0; for (let k = i; k < i + m; k++) { if (k > n - 3 || q[k].held || q[k].off) return 9; a = Math.min(a, T(k)); b = Math.max(b, T(k)); } return b / a; };
-  let i = 2 + Math.floor(D() * 3), last = '', side = D() < 0.5 ? 1 : -1, deep = 0, rest = 0;
+  const own = Object.keys(KINDS).map(k => [R(), k]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(p => p[1]), used = {};
+  let i = 2 + D(3), last = [], side = D(2) ? 1 : -1, deep = 0, rest = 0;
   while (i < n - 6) {
     const t = T(i), free = !q[i].held && !q[i].off; if (free && t > 0.4 && t > beat[i] * 1.25 && D() < 0.8) { side = D() < 0.7 ? -side : side; forms.push({ k: 'jump', at: i, spin: side, ...t > 0.5 ? { fall: 3 + D() * 9 * t } : {} }); i++; rest = 1; continue; }
     if (rest-- > 0 || !free) { i++; continue; }
-    const loud = q[i].l, pick = [['loop', even(i, 8) < 1.75 ? 3 + loud * 2 : 0], ['long', even(i, 11) < 1.6 ? 0.6 + loud : 0], ['shaft', even(i, 5) < 1.9 ? 2.2 : 0], ['steps', even(i, 6) < 1.9 ? 1.6 : 0], ['free', 1.6]].filter(p => p[0] !== last || p[0] === 'free'); let z = D() * pick.reduce((s, p) => s + p[1], 0); const kind = pick.find(p => (z -= p[1]) <= 0)?.[0] || 'free'; last = kind;
-    if (kind === 'loop') { const m = 7 + Math.floor(D() * 3); forms.push({ k: 'loop', at: i, n: m, drift: 0.35 + D() * 0.35 }); i += m; rest = 1 + Math.floor(D() * 3); }
-    else if (kind === 'long') { forms.push({ k: 'loop', at: i, n: 11, soft: 4, fast: 1.3 }); i += 11; rest = 2 + Math.floor(D() * 2); }
-    else if (kind === 'shaft') { const m = 4 + Math.floor(D() * 3); forms.push({ k: 'shaft', at: i, n: m, w: 3 + D() * 0.6, fall: 3.2, deep: 9, drift: 0.1 }); i += m; deep += m; rest = 2 + Math.floor(D() * 3); }
-    else if (kind === 'steps') { const m = 5 + Math.floor(D() * 4), up = D() < 0.35 + deep * 0.05; if (up) deep = 0; forms.push({ k: 'steps', at: i, n: m, h: up ? 0.35 + D() * 0.25 : -0.45 - D() * 0.35 }); i += m; rest = 1 + Math.floor(D() * 2); }
-    else { i += 3 + Math.floor(D() * 5); }
+    const pick = []; for (const k of own) { const [m, odd, quick, slow, like, more] = KINDS[k]; if (last.includes(k) || beat[i] < quick || beat[i] > slow || even(i, m) > odd) continue; pick.push([k, like(q[i].l) / (1 + (used[k] || 0)), m, odd, more]); } pick.push(['', 0.25]); let z = D() * pick.reduce((s, p) => s + p[1], 0); const p = pick.find(p => (z -= p[1]) <= 0) || pick[0];
+    if (!p[0]) { i += 3 + D(4); continue; } let f = { kind: p[0], k: p[0], at: i, ...p[4](D, deep) }; if (even(i, f.n) > p[3]) { if (even(i, p[2]) > p[3] || f.k === 'tower' || f.k === 'chain' || f.k === 'tunnel' && p[2] - 1 !== 6) { i++; continue; } f.n = f.k === 'tunnel' ? 6 : p[2]; }
+    forms.push(f); used[p[0]] = (used[p[0]] || 0) + 1; last = [p[0], last[0]]; i += f.n; deep += f.k === 'shaft' && !f.up || f.k === 'tower' ? f.n : f.h > 0 && f.k === 'steps' ? -deep : 0; rest = 1 + D(3);
   }
   return { notes: q, plan: { ...HALL, k: () => 0.3, level: -0.22 * n, forms } };
 }
 const FORMS = {
   // all the way round, one bar for every note: slower at the top, as in a real loop
   loop({ f, dx, dy, fixed, T, V, beat }) { const m = f.n || 8; let h = 0; const drift = f.drift ?? 0.45; for (let k = 0; k < m; k++) { const i = f.at + k, a = (k + 0.5) / m * TURN, v = V(i) * (f.fast || 1) * Math.max(1, beat[i] / 0.25) ** 0.7, s = T(i) * Math.sqrt(Math.max(v * v * 0.35, v * v - 2 * (f.soft ?? 9.6) * Math.max(0, h))); dx[i] = Math.cos(a) * s + drift; dy[i] = Math.sin(a) * s; h += dy[i]; fixed[i] = true; } },
-  // down between two walls, from one to the other
-  shaft({ f, dx, dy, fixed, T }) { for (let k = 0; k < f.n; k++) { const i = f.at + k; dx[i] = (k % 2 ? 1 : -1) * f.w + f.drift; dy[i] = -f.fall * T(i) - f.deep * T(i) * T(i); fixed[i] = true; } },
+  chain(o) { const { f, dx, dy, fixed } = o; for (let at = f.at; at < f.at + f.n; at += f.one + 2) { FORMS.loop({ ...o, f: { ...f, at, n: f.one } }); for (const i of [at + f.one, at + f.one + 1]) if (i < f.at + f.n) { dy[i] = 0; fixed[i] = true; } } },
+  spiral({ f, dx, dy, fixed, T, V, beat }) { const m = f.n, turn = []; for (let k = 0; k < m; k++) turn.push(1 / (5.2 + 5 * k / m)); const all = turn.reduce((a, b) => a + b, 0); let a = 0, h = 0; for (let k = 0; k < m; k++) { const i = f.at + k, d = turn[k] / all * 2 * TURN, v = V(i) * Math.max(1, beat[i] / 0.25) ** 0.7, s = T(i) * Math.sqrt(Math.max(v * v * 0.5, v * v - 2 * 6 * Math.max(0, h))); a += d / 2; dx[i] = Math.cos(a) * s + 0.1; dy[i] = Math.sin(a) * s; a += d / 2; h += dy[i]; fixed[i] = true; } },
+  // between two walls, from one to the other, down or up
+  shaft({ f, dx, dy, fixed, T }) { for (let k = 0; k < f.n; k++) { const i = f.at + k; dx[i] = (k % 2 ? 1 : -1) * (f.w - (f.slim || 0) * (k - f.n / 2)) + f.drift; dy[i] = f.up || -f.fall * T(i) - f.deep * T(i) * T(i); fixed[i] = true; } },
+  tower({ f, dx, dy, fixed, T, V }) { for (let k = 0; k < f.n; k++) { const i = f.at + k, m = f.floor + 2, side = Math.floor(k / m) % 2 ? -1 : 1, j = k % m, s = V(i) * T(i); dx[i] = side * (j < f.floor ? s : j === f.floor ? -0.55 * s : 0.4 * s); dy[i] = j < f.floor ? -0.15 : -2.1; fixed[i] = true; } },
+  tunnel({ f, dx, dy, fixed, T, V, q }) { for (let k = 0; k < f.n; k++) { const i = f.at + k; dx[i] = V(i) * T(i) * 0.8; dy[i] = k % 2 ? -f.h : f.h; fixed[i] = true; q[i].spin = f.way / 2; q[i].calm = true; } q[f.at + f.n].calm = true; },
+  keys({ f, dx, dy, fixed, T, V, q }) { for (let k = 0; k < f.n; k++) { const i = f.at + k, a = f.from + (f.to - f.from) * k / (f.n - 1), s = V(i) * T(i); dx[i] = Math.cos(a) * s; dy[i] = Math.sin(a) * s; fixed[i] = true; q[i].roll = true; } },
   steps({ f, dy, fixed }) { for (let k = 0; k < f.n; k++) { dy[f.at + k] = f.h; fixed[f.at + k] = true; } }, // all the same
   jump({ f, dy, fixed, q }) { if (f.fall != null) { dy[f.at] = -f.fall; fixed[f.at] = true; } if (f.spin) q[f.at].spin = f.spin; },
 };
@@ -39,7 +55,7 @@ export function compose(notes, plan, spec) {
   const n = notes.length, T = i => notes[i + 1].t - notes[i].t, high = spec.r - spec.ay, q = notes.map(o => ({ ...o })), beat = tempo(q);
   const G = q.map((o, i) => o.held ? 0 : plan.g * (0.292 / beat[i]) ** plan.rush), V = i => plan.step / beat[i], dx = [], dy = [], fixed = [];
   for (let i = 0; i < n - 1; i++) { const t = T(i); dx[i] = V(i) * Math.min(t, 1.2) * (t > 0.6 ? 0.92 : 1); dy[i] = 0; fixed[i] = false; }
-  for (const f of plan.forms) FORMS[f.k]({ f, dx, dy, fixed, T, V, q, beat });
+  for (const f of plan.forms) FORMS[f.k]({ f, dx, dy, fixed, T, V, q, beat }); for (let i = 0; i < n; i++) if (q[i].roll) G[i] = 0;
   for (let i = 0; i < n - 2; i++) if (q[i].held) { const v = V(i) * 0.75; dx[i] = v * T(i); dy[i] = -0.06 * dx[i]; dx[i + 1] = v * T(i + 1); dy[i + 1] = -0.06 * dx[i + 1] - G[i + 1] * T(i + 1) ** 2 / 2; fixed[i] = fixed[i + 1] = true; }
   const x = [0]; for (let i = 0; i < n - 1; i++) x[i + 1] = x[i] + dx[i];
   let sum = 0, loose = 0; for (let i = 0; i < n - 1; i++) if (fixed[i]) sum += dy[i]; else loose++; const rise = plan.level == null ? null : clamp((plan.level - sum) / Math.max(1, loose), -0.5, 0.6), drop = i => rise ?? (T(i - 1) > 0.6 ? -1.2 : 0); // what the figures take in height the melody gives back
@@ -57,11 +73,12 @@ export function compose(notes, plan, spec) {
     const a = i && T(i - 1), b = i < n - 1 && T(i), vin = i ? { x: dx[i - 1] / a, y: (y[i] - y[i - 1]) / a - G[i - 1] * a / 2 } : { x: V(0), y: -2 }, vout = i < n - 1 ? { x: dx[i] / b, y: (y[i + 1] - y[i]) / b + G[i] * b / 2 } : { x: V(n - 1), y: 0 };
     const jx = vout.x - vin.x, jy = vout.y - vin.y, li = Math.hypot(vin.x, vin.y), lo = Math.hypot(vout.x, vout.y), bend = Math.acos(clamp((vin.x * vout.x + vin.y * vout.y) / li / lo, -1, 1));
     const tx = vin.x / li + vout.x / lo, ty = vin.y / li + vout.y / lo; let nx = -ty, ny = tx; if (nx * jx + ny * jy < 0) { nx = -nx; ny = -ny; } let l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const w = clamp((bend - 0.9) / 0.6, 0, 1), h = Math.hypot(jx, jy) || 1; nx = nx * (1 - w) + jx / h * w; ny = ny * (1 - w) + jy / h * w; l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    if (q[i].roll) { const k = q[i - 1]?.roll ? 1 : 0, ux = vout.x / lo + k * vin.x / li, uy = vout.y / lo + k * vin.y / li, u = Math.hypot(ux, uy); nx = -uy / u; ny = ux / u; }
     if (q[i].held || q[i].off) { nx = -vout.y / lo; ny = vout.x / lo; if (q[i].off) { nx = out[i - 1].nx; ny = out[i - 1].ny; } } // along the line one rolls on
     let ang = Math.atan2(-nx, ny); const near = turn + (i && q[i - 1].spin || 0) * TURN; ang += Math.round((near - ang) / TURN) * TURN; turn = ang;
     out.push({ ...q[i], i, x: x[i], y: y[i], a: ang, nx, ny, vin, vout, g: G[i], hit: -(vin.x * nx + vin.y * ny), go: vout.x * nx + vout.y * ny, bx: x[i] - nx * high, by: y[i] - ny * high });
   }
-  const d = out.map((o, i) => i < n - 1 ? (out[i + 1].a - o.a) / T(i) : 0); for (let i = 0; i < n; i++) { const p = i ? d[i - 1] : 0, s = d[i]; out[i].w = p * s <= 0 ? 0 : 2 * p * s / (p + s); } // how fast it turns at every bar: never past the next angle
+  const d = out.map((o, i) => i < n - 1 ? (out[i + 1].a - o.a) / T(i) : 0); for (let i = 0; i < n; i++) { const p = i ? d[i - 1] : 0, s = d[i]; out[i].w = p * s <= 0 ? 0 : 2 * p * s / (p + s) * (out[i].calm ? 0.35 : 1); } // how fast it turns at every bar: never past the next angle
   return out;
 }
 const between = (o, t) => { // where the vehicle is at this moment
@@ -73,7 +90,7 @@ const between = (o, t) => { // where the vehicle is at this moment
 export class Bars {
   constructor(name, world, spec, seed) {
     const own = LEDGER[name], notes = hits(name), made = own.forms ? { notes, plan: { ...HALL, k: i => i >= own.end ? 0.2 : 0.32, forms: own.forms } } : invent(notes, seed ?? own.seeds[Math.floor(Math.random() * own.seeds.length)]);
-    this.name = name; this.world = world; this.spec = spec; this.clock = 0; const o = this.notes = compose(made.notes, made.plan, spec), n = o.length, e = o[n - 1]; this.flips = made.plan.forms.filter(f => f.spin).reduce((s, f) => s + Math.abs(f.spin), 0); this.beats = notes.length; this.forms = made.plan.forms;
+    this.name = name; this.world = world; this.spec = spec; this.clock = 0; const o = this.notes = compose(made.notes, made.plan, spec), n = o.length, e = o[n - 1]; this.flips = made.plan.forms.filter(f => f.k === 'jump' && f.spin).reduce((s, f) => s + Math.abs(f.spin), 0); this.beats = notes.length; this.forms = made.plan.forms;
     const high = spec.r - spec.ay, first = o[0], t0 = Math.max(1.8, first.t), fall = 0.22, go = 0.15; this.wait = t0 - first.t; // the run-up: seconds before the piece begins to sound
     const v0 = first.vin.x, top = first.y + first.vin.y * -fall - first.g * fall * fall / 2, x0 = first.x - v0 * fall, up = 14 - Math.min(...o.map(q => q.y)), acc = v0 / (t0 - fall - go - 0.4), roll = t => { const s = Math.max(0, t - go), T = v0 / acc; return s < T ? acc * s * s / 2 : v0 * T / 2 + v0 * (s - T); }, back = roll(t0 - fall);
     e.a = Math.round(e.a / TURN) * TURN; e.w = 0; o[n - 2].w = Math.min(Math.abs(o[n - 2].w), 0); const halt = Math.max(1.5, LENGTH[name] - e.t - 0.6), vz = Math.min(e.vin.x, 14), out = s => s < halt ? vz * s - vz / halt * s * s / 2 : vz * halt / 2;
@@ -81,7 +98,7 @@ export class Bars {
     const t = new Track(3); Object.assign(this, { strips: [], stars: t.stars, roofs: t.roofs, lines: t.lines, pegs: t.pegs, tips: t.tips, blocks: t.blocks, seesaws: t.seesaws, hearts: t.hearts, darks: t.darks, ways: t.ways, finds: [], version: 1 });
     const strip = (a, b, y, rise = 0) => { const l = [], m = Math.ceil((b - a) / 0.4); for (let k = 0; k <= m; k++) { const u = (b - a) * k / m; l.push({ x: a + u, y: y + rise * u, loop: -1, half: 0, ice: 0 }); } this.strips.push(l); };
     strip(x0 - back - 9, x0 + 0.5, top - high + up); strip(e.x - 1.6, e.x + out(99) + 13, e.y - high + up); this.start = { x: x0 - back, y: top - high + up }; this.end = { x: e.x + out(99) + 4.5, y: e.y - high + up }; this.hang = { x: x0 - back, y: this.start.y, long: this.end.x };
-    this.set = []; for (let i = 0; i < n - 1; i++) { const q = o[i]; if (q.off) continue; const h = q.held ? (o[i + 1].x - q.x) / Math.cos(Math.atan2(q.vout.y, q.vout.x)) : 0, b = { i, t: q.t, x: q.bx, y: q.by + up, a: q.a, long: LONG, from: -9, to: 1e9, hit: q.hit }; if (h) { const s = q.vout.y / q.vout.x; strip(q.bx - 1, o[i + 1].bx - 0.3, q.by + up - s, s); b.x += (h - 0.3 - 0.95) / 2; b.y += (h - 1.25) / 2 * s; b.long = h + 0.65; b.line = true; b.till = o[i + 1].t; } this.set.push(b); }
+    this.set = []; for (let i = 0; i < n - 1; i++) { const q = o[i]; if (q.off) continue; const h = q.held ? (o[i + 1].x - q.x) / Math.cos(Math.atan2(q.vout.y, q.vout.x)) : 0, b = { i, t: q.t, x: q.bx, y: q.by + up, a: q.a, long: q.roll ? Math.max(LONG, Math.round((o[i + 1].x - (o[i - 1]?.roll ? o[i - 1].x : 2 * q.x - o[i + 1].x)) / Math.cos(q.a) * 2.5) / 5) : LONG, from: -9, to: 1e9, hit: q.hit }; if (h) { const s = q.vout.y / q.vout.x; strip(q.bx - 1, o[i + 1].bx - 0.3, q.by + up - s, s); b.x += (h - 0.3 - 0.95) / 2; b.y += (h - 1.25) / 2 * s; b.long = h + 0.65; b.line = true; b.till = o[i + 1].t; } this.set.push(b); }
     this.clear(); this.set.sort((a, b) => a.x - b.x);
   }
   clear() { // a bar that would stand in the way before or after its note is only there in between
