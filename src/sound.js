@@ -1,8 +1,8 @@
 // Short sounds are made on the spot; the engine and the songs are recordings.
 import { store } from './store.js';
 import { motor, prepareMotor } from './motor.js';
-import { startSongs, stopSongs, prepareSong, choose, fetchNext } from './songs.js';
-export { left as songLeft, playOut } from './songs.js';
+import { startSongs, stopSongs, prepareSong, choose, fetchNext, solo as alone, soloOn, soloMute } from './songs.js';
+export { left as songLeft, playOut, nowPlaying, soloGo, soloHold, soloAt } from './songs.js';
 let ac, out, music, noise, engine;
 
 export function wake() { // browsers allow sound only after a tap
@@ -48,5 +48,6 @@ export const play = {
 export function startEngine(id) { stopEngine(); if (on() && store.motor) { engine = motor(ac, out, id); engine.rev(0, 0); } }
 export const rev = (spin, gas) => engine?.rev(spin, gas); // spin 0..1
 export function stopEngine() { engine?.stop(); engine = null; }
-export function playSong(where) { choose(store.music, where); if (ac) store.music === 'aus' ? stopSongs() : startSongs(ac, music); } // where: the painting one stands in front of. The same piece keeps going
+export function solo(name) { if (ac) alone(ac, music, name, () => playSong('halle')); } // a ride to music: only this piece, also for whoever has switched the music off, for it is what the track is made of
+export function playSong(where) { if (soloOn() && !where) { soloMute(store.music === 'aus'); return; } choose(store.music, where); if (ac) store.music === 'aus' ? stopSongs() : startSongs(ac, music); } // where: the painting one stands in front of. The same piece keeps going
 export const nextSong = where => fetchNext(where);

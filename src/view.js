@@ -33,8 +33,8 @@ export class View {
     this.track = track; this.world = world; this.bits = []; this.puffs = []; this.bow.way = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q), track.bow); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
-    this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.endless) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
-    this.kit = studio.get(world); if (track.endless) this.prepare(track.ahead(Math.max(track.start.x, 1)));
+    this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.grows) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
+    this.kit = studio.get(world); if (track.grows) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
     this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM }); if (bikeById(look.bike).salto) ribbon(c, this.res);
@@ -56,7 +56,7 @@ export class View {
 
   // Before a ride: the whole track for a moment, then the camera comes down to the start, at once if somebody wants to go
   survey() {
-    this.far = null; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.endless || !this.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.far = null; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.grows || !this.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of all) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     const h = Math.max((y1 - y0) * 1.5 + 4, (x1 - x0) * 1.12 * this.h / this.w); if (h < 18) return; const way = new Path2D(); for (const l of [...this.lines.map(q => q.shape || q.line), ...this.rocks.map(q => q.edge)]) l.forEach((p, i) => i ? way.lineTo(p.x, p.y) : way.moveTo(p.x, p.y)); for (const q of t.pegs) { way.moveTo(q.x + q.r, q.y); way.arc(q.x, q.y, q.r, 0, 7); }
     this.far = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - h * 0.04, h, way, t: 0, hold: 1.1, fly: 0.75 };
@@ -74,9 +74,9 @@ export class View {
   follow(x, y, vx, vy, dt, snap) { // camera: glides, looks ahead, opens up with speed
     const under = this.below(x + vx * 0.45, y) ?? this.below(x + vx, y) ?? this.below(x, y), land = under != null && (vy < 7 || y - under > 8) ? under : null, deep = land == null ? 0 : Math.min(30, y - land); // high up it opens so far that the ground stays in the picture, also on the way up
     const wide = Math.min(1.45, Math.hypot(vx, vy) / 20), narrow = Math.max(1, 1.9 / (this.w / this.h));
-    const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = Math.max((9.8 + Math.max(two, wide * 2.2)) * narrow, deep > 6 ? Math.min(this.track.pegs?.length && !this.track.endless ? 20 : 28, deep + 5.5) : 0), // two ways: show both
+    const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = Math.max((9.8 + Math.max(two, wide * 2.2)) * narrow, deep > 6 ? Math.min(this.track.pegs?.length && !this.track.grows ? 20 : 28, deep + 5.5) : 0), // two ways: show both
       look = Math.max(-3, Math.min(7.5, vx * 0.3)); // at 100 PS as it always was, the strong ones see further
-    const tx = x + look + h * this.w / this.h * 0.1, ty = Math.max(this.track?.endless ? -Infinity : h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
+    const tx = x + look + h * this.w / this.h * 0.1, ty = Math.max(this.track?.grows ? -Infinity : h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
     const aim = deep > 6 ? Math.max(y + 2.6 - h / 2, Math.min(ty, land - 1.6 + h / 2)) : ty;
     const k = snap ? 1 : 1 - Math.exp(-dt * 6), ky = snap ? 1 : 1 - Math.exp(-dt * 5);
     this.cam.x = mix(this.cam.x, tx, k); this.cam.y = mix(this.cam.y, aim, ky); this.cam.h = mix(this.cam.h, h, snap ? 1 : 1 - Math.exp(-dt * (h > this.cam.h + 2 ? 3.2 : 1.8)));
@@ -96,7 +96,7 @@ export class View {
     const o = this.old; if (o && (o.k -= dt / 0.9) <= 0) this.old = null; const was = this.old; // two paintings at once for a moment
     this.painting(this.kit, this.world, this.hang, S); if (was) { c.globalAlpha = was.k * was.k * (3 - 2 * was.k); this.painting(was.kit, was.world, was.hang, S); c.globalAlpha = 1; }
     c.setTransform(S, 0, 0, -S, -left * S, H + low * S);
-    if (low < 0 && !this.track.endless && (!far || far.d < 0.25)) { c.globalAlpha = far ? 1 - far.d * 4 : 1; this.edge(left, right, low); c.globalAlpha = 1; } // from far away nothing but the picture. the endless track leads down for ever, its painting has no lower edge
+    if (low < 0 && !this.track.grows && (!far || far.d < 0.25)) { c.globalAlpha = far ? 1 - far.d * 4 : 1; this.edge(left, right, low); c.globalAlpha = 1; } // from far away nothing but the picture. the endless track leads down for ever, its painting has no lower edge
     const kept = this.kept = S < this.res * 1.3 ? this.res : 0; // seen from very near, everything is drawn instead of copied
     if (track.finds) for (const q of track.finds) { const img = this.sky.get(q.id); if (img && seen(q.x, HALF[0])) { c.scale(1, -1); c.drawImage(img, q.x - HALF[0] * AWAY, -q.y - HALF[1] * AWAY, HALF[0] * 2 * AWAY, HALF[1] * 2 * AWAY); c.scale(1, -1); } }
     if (this.world !== WALL && !f.marks && !f.stroke && seen(track.end.x, 4) && !track.endless) this.frame(track.end.x, track.end.y, this.world, 'Ziel'); if (track.endless) for (const q of track.gates) if (seen(q.x, 4)) this.frame(q.x, q.y, q.world); // out of this painting, or into the next one

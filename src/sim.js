@@ -26,13 +26,13 @@ const HULL = [[-0.5, -0.12], [0.25, -0.2], [0.55, 0.1], [0.4, 0.32], [-0.5, 0.24
 
 export class Sim {
   constructor(track, spec) {
-    this.track = track; this.spec = spec; this.solid = spec.ghost ? 0 : BLOCK;
-    this.time = 0; this.state = 'ready'; this.events = [];
+    this.track = track; this.spec = spec = track.fast < spec.top ? { ...spec, top: track.fast } : spec; this.solid = spec.ghost ? 0 : BLOCK;
+    this.time = this.rest = 0; this.state = 'ready'; this.events = [];
     this.bite = this.drag = 0; // how hard the tyres hold on to the ground right now
     this.tyre = { x: 0, y: 0, load: 0 }; this.road = { x: 0, y: 0, load: 0 }; // what the ground does to the wheels: this step, and evened out
     this.clamp = -1; this.flips = 0; this.airSpin = 0; this.air = 0; this.jump = 0; this.aloft = 0; this.came = this.swing = null; this.leap = this.sink = null; this.spun = this.glow = this.tip = this.tips = 0; // how long and how fast it was in the air, and the swing a landing gives back; full turns in this jump, how long the swing they brought still pushes; how fast and how long a hop tips it level
     const w = this.world = new World({ gravity: v(0, -(this.g = track.gravity)) });
-    if (track.endless) this.buildEndless(w, track); else this.buildTrack(w, track);
+    if (track.grows) this.buildEndless(w, track); else this.buildTrack(w, track);
     this.buildBike(w, track.start);
     this.grounds = new Map();
     w.on('begin-contact', c => this.contact(c, 1));
@@ -95,7 +95,7 @@ export class Sim {
     return { body, len: s.len };
   }
 
-  // the endless track: lay what is new, clear away what is far behind
+  // a track that grows while one rides: lay what is new, clear away what is far behind
   buildEndless(w, t) {
     this.parts = new Map(); this.jobs = []; this.turns = 0; this.blocks = []; this.seesaws = []; this.seen = new Set(t.gates.filter(q => q.x < t.start.x)); this.far = t.start.x;
     this.wall = w.createBody(); this.wall.createFixture(new Edge(v(t.start.x - 2.2, t.start.y - 1), v(t.start.x - 2.2, t.start.y + 6)), { friction: 0, userData: 'wall', filterCategoryBits: TRACK });
@@ -116,11 +116,11 @@ export class Sim {
     for (let f = q.ground.getFixtureList(); f; f = q.ground.getFixtureList()) { q.ground.destroyFixture(f); yield; } w.destroyBody(q.ground);
   }
   travel() { // new ground ahead, and the gates into other worlds with their own gravity
-    const t = this.track, p = this.bike.getPosition(); this.far = Math.max(this.far, p.x);
+    const t = this.track, p = this.bike.getPosition(), u = this.bike.getLinearVelocity(); this.far = Math.max(this.far, p.x);
     for (const q of t.gates) if (p.x > q.x && !this.seen.has(q)) { this.seen.add(q); const c = t.chunks.find(c => c.gate === q); this.pull(c.g); t.here = c; this.events.push({ type: 'gate', world: q.world, mode: q.mode, x: q.x }); }
     for (const q of t.finds) if (p.x > q.x - 3 && !q.got) { q.got = true; this.events.push({ type: 'find', id: q.id }); }
     const c = t.chunks.findIndex(c => p.x < c.x1), low = c < 0 ? -Infinity : Math.min(t.chunks[c].low, t.chunks[c + 1]?.low ?? Infinity); if (p.y < low - 9) this.crash('floor'); // no long fall into nothing
-    if (t.advance(p.x, p.y)) this.sync(); if (this.jobs.length && this.jobs[0].next().done) this.jobs.shift();
+    if (t.advance(p.x, p.y, u.x, u.y, STEP)) this.sync(); if (this.jobs.length && this.jobs[0].next().done) this.jobs.shift();
   }
   collect() { // what the frame or the rider touches is taken
     const q = this.bike.getWorldPoint(v(0, 0.35)); for (const h of this.track.hearts) if (!h.got && Math.abs(q.x - h.x) < 1.3 && Math.hypot(q.x - h.x, q.y - h.y) < 0.8) { h.got = true; this.events.push({ type: 'heart' }); }
@@ -207,20 +207,25 @@ export class Sim {
   along() { const u = this.bike.getLinearVelocity(), n = this.bike.getWorldVector(v(1, 0)); return u.x * n.x + u.y * n.y; } // speed towards its own front
   get speed() { return this.bike.getLinearVelocity().length(); }
 
+  home({ x, y }) { const e = this.track.end; return x > e.x - 2.65 && y > e.y - 0.4; } // from the lower left corner of the painting on
+  arrive() { this.state = 'done'; this.events.push({ type: 'done' }); }
+
   // input: { gas: 0..1, brake: 0..1, lean: -1 (back) .. 1 (forward) }
   step(input) {
     this.events.length = 0;
     const live = this.state === 'run';
     if (live) this.time += STEP;
-    if (live) { this.drive(input); this.checkHung(input); }
+    if (live) { this.drive(input); this.checkHung(input); if (this.track.tow && input.gas && !input.brake) this.sway(); }
     else for (const j of [this.jRear, this.jFront]) { j.setMotorSpeed(0); j.setMaxMotorTorque(this.state === 'crashed' ? 0 : this.mass * 2.4); }
     this.bite = 0; this.world.step(DT, 8, 4); this.drag += (this.bite - this.drag) * 0.35; { const q = this.road, t = this.tyre; for (const k of ['x', 'y', 'load']) { q[k] += (t[k] - q[k]) * 0.35; t[k] = 0; } }
+    if (this.pending && this.near) { this.pending = null; this.arrive(); }
     if (this.pending) { const why = this.pending; this.pending = null; this.state = 'crashed'; this.breakUp(); this.events.push({ type: 'crash', why }); }
     this.sortLoops();
     if (this.state === 'run') {
-      this.countFlips(); if (this.track.endless) this.travel(); if (this.track.hearts.length) this.collect();
+      this.countFlips(); if (this.track.grows) this.travel(); if (this.track.hearts.length) this.collect();
       const p = this.bike.getPosition();
-      const e = this.track.end; if (this.track.goal ? Math.abs(p.x - e.x) < 0.8 && p.y > e.y - 0.4 && p.y < e.y + 3.4 : p.x > e.x && p.y > e.y - 1) { this.state = 'done'; this.events.push({ type: 'done' }); }
+      const e = this.track.end, home = this.track.round ? Math.abs(p.x - e.x) < 0.8 && p.y > e.y - 0.4 && p.y < e.y + 3.4 : this.home(p); // the goal is the painting and all that lies above it and to the right of it: whoever flies over it has arrived, whoever falls past below it has not
+      if (home && (this.track.round || p.x > e.x - (this.track.goal ? 0.8 : 0)) || this.near && !home || this.rest > 0.5) this.arrive(); this.near = home; this.rest = home ? this.rest + STEP : 0; // the clock stops in the middle of the picture
     }
   }
 
@@ -261,7 +266,7 @@ export class Sim {
       if (this.track.strips.some(s => [s[0], s[s.length - 1]].some(e => Math.hypot(e.x - w.points[0].x, e.y - w.points[0].y) < 0.1))) break; // lets go at the end of the line, or it would pull the wheel around it
       b.applyForceToCenter(v(x / l * f, y / l * f), true); break;
     }
-    if (this.spec.thrust && !g && gas && this.speed < 26) { const n = this.bike.getWorldVector(v(1, 0)); for (const b of this.bodies) b.applyForceToCenter(v(n.x * b.getMass() * this.spec.thrust, n.y * b.getMass() * this.spec.thrust), true); } // on everything alike, so that it does not turn it
+    if (this.spec.thrust && !g && gas && this.speed < 26 && !(this.track.tow && this.track.lag(this.bike.getPosition().x) < 0.06)) { const n = this.bike.getWorldVector(v(1, 0)); for (const b of this.bodies) b.applyForceToCenter(v(n.x * b.getMass() * this.spec.thrust, n.y * b.getMass() * this.spec.thrust), true); } // on everything alike, so that it does not turn it. To music only while it is behind the beat
     if (this.spec.wing && !g) { // carried across its way towards where the nose points; it never gets faster by that
       const n = this.bike.getWorldVector(v(1, 0)), u = this.bike.getLinearVelocity(), s = u.length(); if (s > 2) { const up = clamp((u.x * n.y - u.y * n.x) / s * 2.5) * this.spec.wing * this.g * Math.min(1, s / 12) * (u.x * n.x + u.y * n.y > 0 ? 1 : 0); for (const b of this.bodies) b.applyForceToCenter(v(-u.y / s * up * b.getMass(), u.x / s * up * b.getMass()), true); }
     }
@@ -292,6 +297,10 @@ export class Sim {
     }
   }
 
+  sway() { // a ride to music: a little help from the beat, so that one comes down when the music says so
+    const p = this.bike.getPosition(), a = this.track.tow(p, this.bike.getLinearVelocity()), n = this.grounded && this.normal(), up = this.grounded ? Math.min(0, a.y) : a.y, x = n ? n.y * a.x - n.x * up * n.y : a.x, y = n ? -n.x * a.x + n.y * up * n.y : up; for (const b of this.bodies) b.applyForceToCenter(v(x * b.getMass(), y * b.getMass()), true);
+  }
+
   // A clean landing turns the fall into speed along the line instead of losing it. Never faster than it came down; whoever comes down crooked gets less.
   glideOn(brake) {
     const u = this.bike.getLinearVelocity();
@@ -304,7 +313,7 @@ export class Sim {
         if (this.spec.salto && this.spun && lean < 0.6 && a < HARD) { this.gain = this.spec.salto * Math.min(2, this.spun) * Math.sign(along); this.glow = GLOW; }
         const keep = FLOW * Math.max(0, Math.min(1, (HARD - a) / (HARD - SOFT))) * Math.max(0.4, Math.min(1, (1.5 - lean) / 0.9));
         this.swing = { v: Math.abs(along) + (fast - Math.abs(along)) * keep, way: Math.sign(along), left: 14, wait: 36 };
-        if (long && this.grounded < 3) this.bounce(n, c);
+        if (long && this.grounded < 3 && !this.track.tow) this.bounce(n, c);
       } this.spun = 0;
     }
     if (this.glow > 0) this.carry(brake);

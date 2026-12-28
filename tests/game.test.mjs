@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { Sim } from '../src/sim.js';
+import { Sim, STEP } from '../src/sim.js';
 import { BIKES, bikeById, powerOf, GRAVITY, PACE } from '../src/bikes.js';
 import { Rainbow } from '../src/rainbow.js';
 import { LOOKS } from '../src/toys.js';
@@ -16,6 +16,9 @@ import { SKILL, HEARTS } from '../src/skill.js';
 import { Trail, lead } from '../src/trail.js';
 import { RATE, pack, unpack, tight, loose } from '../src/store.js';
 import { goalsOf } from '../src/records.js';
+import { SCORE, LENGTH, TITLE, melody } from '../src/scores.js';
+import { Concert } from '../src/concert.js';
+import { play, match } from '../tools/concert.mjs';
 import { GOALS } from '../src/goals.js';
 import { STEEP, HOME, setPace } from '../src/steep.js';
 import { ride, steer } from '../tools/bot.mjs';
@@ -61,10 +64,10 @@ test('a line drawn with the finger becomes a track that is smooth, survives its 
 
 test('every world has a painting that is free to use, a ride for the start screen and music', () => {
   const s = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), rides = / list: \[([\d, ]+)\]/.exec(s)[1].split(',').map(Number), there = f => fs.existsSync(new URL('../public/' + f, import.meta.url));
-  const SCORE = Object.fromEntries([.../export const SCORE = \{(.*?)\};/s.exec(fs.readFileSync(new URL('../src/songs.js', import.meta.url), 'utf8'))[1].matchAll(/(\w+): '([\w-]+)'/g)].map(m => [m[1], m[2]])); // not imported: it starts a clock
   assert.deepEqual(GALLERY.map(g => g.id), WORLDS.map(w => w.id)); assert.deepEqual(rides.map(i => LEVELS[i].world), WORLDS.map((w, i) => i));
   WORLDS.forEach((w, i) => { assert.ok(there(fileOf(i)) && there(smallOf(i)), w.id); assert.match(GALLERY[i].link, /^https:\/\/(www\.metmuseum\.org|www\.si\.edu|archive\.org\/details)\//); assert.ok(there(`songs/${SCORE[w.id]}.ogg`), 'music for ' + w.id); });
   assert.ok(there(`songs/${SCORE.halle}.ogg`)); assert.equal(new Set(Object.values(SCORE)).size, WORLDS.length + 1, 'a piece of its own for each');
+  for (const name of [...Object.values(SCORE), 'chronos', 'specular-city', 'fireworks', 'trance-adventure', 'west-end', 'favorite']) assert.ok(TITLE[name].name && TITLE[name].by, `${name} has a name for the label`);
 });
 
 test('own tracks survive the way through their code', () => {
@@ -433,8 +436,8 @@ test('in Endlos a painting ends together with its piece of music, and the same t
   assert.ok(gates.length >= 3, `${gates.length} paintings`); const off = gates.map(g => Math.round(g.off)); assert.ok(off.every(d => d > -40 && d < 30) && off.filter(d => Math.abs(d) < 12).length * 2 >= off.length, `the next painting comes ${off} s after the end`);
   const turns = JSON.parse(JSON.stringify(t.turns)), again = new Endless(77, 0, 0, false, 15, 0, turns), marks = []; for (let y = 0; y < 6500; y += 40) { again.advance(y, 9e9); again.here = again.chunks.find(c => y < c.x1) || again.here; for (const q of again.gates) if (!marks.includes(q.x)) marks.push(q.x); }
   for (const g of gates) if (g.x < 6400) assert.ok(marks.includes(g.x), `a frame at ${g.x} once more`); const later = new Endless(77, 0, t.here.start.x, false, 15, 0, turns); assert.deepEqual(later.start, t.here.start, 'a ride that waited goes on at its place'); assert.equal(later.first, t.here.world);
-  const src = fs.readFileSync('src/songs.js', 'utf8'), long = Function(`return ${src.match(/LENGTH = ({[^}]*})/)[1]}`)(), score = Function(`return ${src.match(/SCORE = ({[^}]*})/)[1]}`)(); assert.deepEqual(Object.keys(long).sort(), Object.values(score).sort());
-  for (const [name, s] of Object.entries(long)) { const b = fs.readFileSync(`public/songs/${name}.ogg`); let parts = 0, last = 0; for (let i = b.indexOf('OggS'); i >= 0; i = b.indexOf('OggS', i + 4)) { if (b[i + 5] & 2) parts++; const g = Number(b.readBigInt64LE(i + 6)); if (g > 0) last = g; } const real = (parts - 1) * 24 + last / 48000; assert.ok(Math.abs(real - s) < 0.6, `${name}: ${real.toFixed(1)} s, not ${s}`); }
+  assert.deepEqual(Object.keys(LENGTH).sort(), Object.values(SCORE).sort());
+  for (const [name, s] of Object.entries(LENGTH)) { const b = fs.readFileSync(`public/songs/${name}.ogg`); let parts = 0, last = 0; for (let i = b.indexOf('OggS'); i >= 0; i = b.indexOf('OggS', i + 4)) { if (b[i + 5] & 2) parts++; const g = Number(b.readBigInt64LE(i + 6)); if (g > 0) last = g; } const real = (parts - 1) * 24 + last / 48000; assert.ok(Math.abs(real - s) < 0.6, `${name}: ${real.toFixed(1)} s, not ${s}`); }
 });
 test('the way behind leaves out the falls, and on the same track it comes back as the ghost', () => {
   const w = new Trail(), go = (from, n, v) => { for (let i = 0; i < n; i++) w.add([from + i * v, 5, 0], i / RATE); };
@@ -465,4 +468,30 @@ test('ice: little grip, so the brake takes long and the engine lifts nothing', (
   const stop = icy => { const t = new Track(6).straight(20); icy ? t.ice(q => q.straight(200)) : t.straight(200); t.finish(); t.gravity = GRAVITY; const s = settled(t, 'flitzer'); while (s.bike.getPosition().x < 28) s.step({ gas: 1, brake: 0, lean: 0 }); const x = s.bike.getPosition().x; for (let i = 0; i < 1200 && s.along() > 0.2; i++) s.step({ gas: 0, brake: 1, lean: 0 }); return s.bike.getPosition().x - x; };
   const dry = stop(false), ice = stop(true); assert.ok(ice > dry * 3 && ice < 60, `${dry.toFixed(0)} m, on ice ${ice.toFixed(0)} m`);
   const m = decode('LOOP1-2-g1i1h0-90'); assert.ok(m && buildOwn(m.pieces, m.world).strips.flat().some(p => p.ice), 'ice in own tracks');
+});
+
+test('the ride to music is one line without a hole, a new one every time, never too steep, and ends with its piece', () => {
+  for (const [name, world] of [['kueken', 5], ['bergkoenig', 23], ['hoerner', 20]]) {
+    const lay = seed => { const t = new Concert(name, world, bikeById('flitzer'), seed), line = []; let last = null, x = 3; for (; !t.over && x < 4000; x += 5) { t.clock = t.run.log.length ? t.due(x, 1).t : 0; t.advance(x, 9e9); for (const c of t.chunks) if (!last || c.x0 >= last.x1 - 1e-6) { assert.equal(c.strips.length, 1, 'one line'); assert.equal(c.pegs.length + c.blocks.length + c.seesaws.length + c.roofs.length, 0, 'nothing but the line'); line.push(...c.strips[0]); last = c; } } return { t, line }; };
+    const { t, line } = lay(3), other = lay(4).line; assert.ok(t.over && t.end.x < Infinity, name); for (let i = 1; i < line.length; i++) { const dx = line[i].x - line[i - 1].x, dy = line[i].y - line[i - 1].y; assert.ok(dx > -1e-6 && Math.hypot(dx, dy) < 0.9, `${name}: a hole at ${line[i].x.toFixed(0)}`); if (dx > 0.05) assert.ok(dy / dx < Math.tan(52 * Math.PI / 180), `${name}: too steep at ${line[i].x.toFixed(0)}, ${(Math.atan2(dy, dx) * 57.3).toFixed(0)} degrees`); }
+    assert.notDeepEqual(line.slice(60, 90).map(p => p.y), other.slice(60, 90).map(p => p.y), 'never the same twice'); const end = t.run.log.at(-4); assert.ok(Math.abs(end - LENGTH[name]) < 14, `${name}: ends at ${end.toFixed(0)} of ${LENGTH[name]} s`); assert.ok(melody(name).length > 60);
+  }
+});
+
+test('to music one feels the beats, whoever rides and with whatever: far more often than by chance, and one always arrives', () => {
+  for (const [name, world, id, who, least] of [['kueken', 5, 'flitzer', 'gas', 0.8], ['kueken', 5, 'flitzer', 'person', 0.7], ['hoerner', 20, 'super', 'person', 0.65], ['hoerner', 20, 'rakete', 'lazy', 0.6], ['tuilerien', 16, 'holz', 'person', 0.6]]) {
+    const q = play(new Concert(name, world, bikeById(id), 11), bikeById(id), 2, who), m = match(q, name), by = [3.31, -2.7, 7.6].map(s => match(q, name, s)).reduce((a, b) => a + b.hit / b.n / 3, 0);
+    assert.ok(q.done, `${name} ${id} ${who}: arrives`); assert.ok(q.falls <= 1, `${q.falls} falls`); assert.ok(m.hit / m.n > least && m.hit / m.n > by + 0.25, `${name} ${id} ${who}: ${Math.round(m.hit / m.n * 100)} % of the beats, by chance ${Math.round(by * 100)} %`); assert.ok(m.right / m.all > 0.55, `${name}: ${Math.round(m.right / m.all * 100)} % up and down with the melody`);
+  }
+});
+
+test('after a fall the ride to music goes on where the music is by then, also after a long rest', () => {
+  const t = new Concert('hoerner', 20, bikeById('flitzer'), 5), ride = sec => { const s = settled(t, 'flitzer'); s.state = 'run'; for (let i = 0; i < sec / STEP && s.state === 'run'; i++) s.step({ gas: 1, brake: 0, lean: 0 }); return s; };
+  const x = ride(12).bike.getPosition().x; t.hear(t.clock + 9, true); t.again(); assert.ok(t.start.x < x && x - t.start.x < 80, `${(x - t.start.x).toFixed(0)} m back`); const s = ride(5); assert.equal(s.state, 'run'); assert.ok(Math.abs(t.lag(s.bike.getPosition().x)) < 0.3, `${t.lag(s.bike.getPosition().x).toFixed(2)} s beside the beat`); assert.ok(Math.abs(t.clock - 26) < 0.6, `${t.clock.toFixed(1)} s`);
+});
+
+test('the goal is the painting and all above it and to the right of it, but not what lies below', () => {
+  const arrive = (x, y, vx, vy = 0, i = 1) => { const track = trackOf(i), s = settled(track, 'flitzer'), e = track.end; assert.ok(!track.round); s.state = 'run'; const p = s.bike.getPosition(), dx = e.x + x - p.x, dy = e.y + y - p.y; for (const b of s.bodies) { const q = b.getPosition(); b.setPosition({ x: q.x + dx, y: q.y + dy }); b.setLinearVelocity({ x: vx, y: vy }); } for (let n = 0; n < 60 && s.state === 'run'; n++) s.step({ gas: 0, brake: 0, lean: 0 }); return s.state; };
+  assert.equal(arrive(-4, 25, 15), 'done', 'flying over it'); assert.equal(arrive(-1.5, 1, 0), 'run', 'just come in'); assert.notEqual(arrive(-3, -14, 14, -2), 'done', 'falling past below it');
+  assert.ok(LEVELS.filter((l, i) => trackOf(i).round).length === 7, 'where the way itself leads past above the goal, only the painting counts');
 });

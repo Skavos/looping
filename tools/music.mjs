@@ -4,9 +4,9 @@ import { Endless } from '../src/endless.js';
 import { STEP } from '../src/sim.js';
 import { bikeById } from '../src/bikes.js';
 import { WORLDS } from '../src/levels.js';
+import { SCORE, LENGTH } from '../src/scores.js';
 import { person } from './flow.mjs';
-const [n = 4, a = 1, id = 'flitzer', off] = process.argv.slice(2), spec = bikeById(id), src = (await import('node:fs')).readFileSync(new URL('../src/songs.js', import.meta.url), 'utf8');
-const LENGTH = Function(`return ${src.match(/LENGTH = ({[^}]*})/)[1]}`)(), SCORE = Function(`return ${src.match(/SCORE = ({[^}]*})/)[1]}`)(), late = [], long = [], metres = [];
+const [n = 4, a = 1, id = 'flitzer', off] = process.argv.slice(2), spec = bikeById(id); const late = [], long = [], metres = [];
 for (let k = 0; k < +n; k++) {
   const seed = +a + k, t = new Endless(seed, 0, 0, !!spec.ghost, spec.top); let clock = 0, came = 0, from = 0, world = t.first, quick = spec.top * 0.7, was = 0, ear = 0, tries = 0, last = -99;
   const song = () => LENGTH[SCORE[WORLDS[world].id]], left = () => { let r = came + song() - clock; while (clock + r - came < 140) r += song() + 1.5; return r; };

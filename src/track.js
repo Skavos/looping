@@ -185,7 +185,7 @@ export class Track {
     this.low = floor; this.right = Math.max(...this.strips.flat().map(p => p.x));
     return this;
   }
-  flag() { // the goal is right here, from whichever side one comes
-    this.goal = true; this.end = { x: this.x, y: this.y }; this.low = Math.min(...this.strips.flat().map(p => p.y)); this.right = Math.max(...this.strips.flat().map(p => p.x)); return this;
+  flag() { // the goal is right here, from whichever side one comes. round: the way itself leads past above it first
+    this.goal = true; this.end = { x: this.x, y: this.y }; this.round = this.strips.flat().some(p => p.x > this.x - 0.8 && p.y > this.y - 0.4 && Math.hypot(p.x - this.x, p.y - this.y) > 6); this.low = Math.min(...this.strips.flat().map(p => p.y)); this.right = Math.max(...this.strips.flat().map(p => p.x)); return this;
   }
 }

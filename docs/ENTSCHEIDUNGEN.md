@@ -31,6 +31,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Bestzeiten langsamer gewordener Fahrzeuge beginnen neu | Sie wären kaum noch zu schlagen gewesen. Sterne bleiben. |
 | Ziele: 60 Strecken, deren Form gleich geblieben ist, haben kein strengeres Ziel als vor dem Umbau | nachgerechnet beim Neulernen. Umgebaute Strecken haben neue Ziele. |
 | Fertige Designs statt Farbkasten | weniger Einstellungen, und jedes passt |
+| Über dem Ziel zählt als angekommen | Der Nutzer flog manchmal darüber hinweg und kam nicht an. Bei sieben Strecken (Kehren, die über dem Ziel vorbeiführen) wäre das eine Abkürzung, dort zählt weiter nur das Gemälde. |
 | Zwei Zeiten je Strecke, eine für 100 PS und eine für 300 | Der Nutzer: lieber jeweils mit einem Fahrzeug an einer Zeit arbeiten. Vorher hatte jedes der 22 Fahrzeuge eigene Ziele, Sterne und Gegner, das war zu viel auf einmal. Der Super fährt also gegen dasselbe Ziel wie der Blitz. Gespeichert wird weiter je Fahrzeug, zurück ginge es also jederzeit. |
 | Freischalten mit den besten Sternen, egal womit | Sonst wäre die Garage nach dem Umbau wieder zu gewesen. |
 | Einmal alles auf Anfang | Ausdrücklicher Wunsch, „wirklich alles“. Der alte Stand liegt als `looping-vorher` im Speicher des Browsers, falls er doch fehlt. Ist dafür kein Platz, wird nichts gelöscht. |
@@ -86,6 +87,20 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Jedes Gemälde hat eigene Formen | Sonst sehen die Welten nur verschieden aus und fahren sich gleich. |
 | Entdeckungen ohne Hinweis, was fehlt | Neugier statt Liste zum Abarbeiten. |
 
+## Zur Musik
+
+| Entscheidung | Grund |
+|---|---|
+| Ein eigener Modus statt Endlos | Der Nutzer wollte zuerst Endlos zur Musik und fragte dann selbst, ob es Endlos verdirbt. Ja: Dort zählen freie Linien, große Stellen und Meter. Hier zählt nur der Takt. |
+| Man fährt selbst, statt nur zuzusehen | Ein erster Entwurf war eine fertige Fahrt, die nur mit Gas aufgeht. Sie sah gut aus, nachfahren konnte sie aber niemand. |
+| Eine Linie statt einzelner Leisten | Wunsch des Nutzers. Aus einzelnen Stücken wurde sie außerdem unfahrbar, sobald jemand etwas früher oder später kam. |
+| Karte beim Gemälde statt Knopf auf dem Start | Der Start soll leer bleiben, und jedes Gemälde hat genau ein Stück. |
+| Höchstens 15 m/s, die Linie hilft etwas nach | Strecke und Zeit hängen am Tempo. Ohne Grenze war die Rakete nach einer Minute weit vor der Musik. |
+| Wer mehr als 0,7 s daneben liegt, bekommt die Strecke außerhalb des Bildes neu | So passt es auch nach Bremsen, Pause oder Sturz gleich wieder. Vor den Augen ändert sich nichts. |
+| Gemessen, nicht geschätzt | `tools/concert.mjs` zählt, wie viele Schläge man als Stoß oder Absprung spürt. Nur mit Gas 94 bis 96 %, mit menschlicher Hand 83 bis 88 %, nachlässig 73 bis 80 %, durch Zufall etwa 30 %. |
+| Keine Sterne, keine Bestzeit | Wer im Takt bleibt, ist immer gleich schnell. Eine Note für den Takt wäre eine Prüfung, gewollt war Spaß. |
+| Die modernen Songs gehören nicht dazu | Zu jedem Gemälde gehört ein Stück, die modernen gehören zu keinem. |
+
 ## Aussehen und Ton
 
 | Entscheidung | Grund |
@@ -96,6 +111,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Orchester, zu jedem Gemälde ein Stück | Der Nutzer mag es sehr. Die alten Songs bleiben unter „Modern“. |
 | Motor rau, aber nicht laut | mehrmals nachgestellt |
 | „Gefallener Engel“ (Cabanel), „Toledo“ (El Greco), „Stierkampf“ (Goya) | Der Nutzer hat sich den Engel mit der Träne gewünscht, dazu ein, zwei andere und drei berühmte Stücke. Jede Strecke nimmt eine Form aus dem Bild auf: Flügel und Federn, Dächer und Stadtmauer, Hörner und rotes Tuch. Vom Engel ist der obere Teil zu sehen, damit das Auge in der Mitte liegt. |
+| Bildunterschrift unten links beim Fahren | Wunsch des Nutzers: Man will wissen, was man sieht und hört. Der erste Entwurf war ein cremefarbenes Schild und verdeckte die Knöpfe zum Lehnen, jetzt ist es eine schmale Zeile darunter. |
 | Gemälde „Regenbogen“ mit fünf kurzen, sehr schweren Strecken | Als Einziges aus der letzten Erweiterung behalten: Es bringt keinen neuen Knopf mit. Die Wand im „Doppelbogen“ ist so hoch, weil schnelle Fahrzeuge sonst darüberflogen und den inneren Bogen ausließen. |
 | Aufgeräumt: Start mit vier Zielen, Streckenkarten nur mit Name und Sternen, „Mehr“ und „Rekorde“ | Der Nutzer fand das Spiel zu überladen. Entfallen ist auf den Karten nur, was beim Fahren oben steht (Ziel, Bestzeit), und der kleine Umriss der Strecke. Alles andere liegt eine Seite tiefer. |
 

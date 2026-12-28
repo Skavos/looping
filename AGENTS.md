@@ -73,6 +73,7 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 - **Gezeichnete Welten** (`drawn.js`, wie die Community-Strecken des Vorbilds): Kehren, Rückwärtsrollen, Türme, Stürze durch Kreise ohne richtigen Weg, knappe Lücken, Spitzen. Sie dürfen richtig schwer sein. Am schwersten ist **Regenbogen** (`bow.js`, auf Wunsch): fünf kurze Strecken, die Leiste in sechs Farben (`bow` in `track.js`).
 - **Kurze Welten** (`short.js`, `opus.js`, auf Wunsch): „Bergsee“, „Venedig“, „Gefallener Engel“, „Toledo“ und „Stierkampf“, je fünf Strecken von gut 10 Sekunden mit einer klaren Idee, die sich einmal steigert, von leicht bis knifflig, zum schnellen Nochmal. Umgebaute ältere Strecken stehen in `ways.js`. Alle Formen sind eigene, von Bike Race kommt nur das Fahrgefühl.
 - **Tiefster Punkt** jeder festen Strecke mindestens 3 m: Bei null liegt der Rahmen, wer ihn berührt, stürzt.
+- **Im Ziel** (auf Wunsch, `home` in `sim.js`): Von der linken unteren Ecke des Gemäldes aus zählt alles rechts davon und darüber, auch hoch darüber hinweg. Wer darunter vorbeifällt, ist nicht im Ziel. Nur wo der Weg selbst über dem Ziel vorbeiführt (`round` in `track.js`, sieben Strecken), zählt allein das Gemälde.
 - **Überblick vor dem Start** (`survey` in `view.js`): Wer eine feste Strecke öffnet, sieht sie gut eine Sekunde ganz, dann fährt die Kamera zum Fahrzeug. Gas geben kürzt ab. Nicht bei „Nochmal“, nicht in Endlos.
 - **Editor:** Die Strecke zeichnet man mit dem Finger (Teil `z`, `drawn` in `levels.js`), geglättet, immer nach rechts. Loopings und alles Besondere bleiben fertige Teile.
 
@@ -98,30 +99,37 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 - **Nichts geht verloren:** Die Fahrt bleibt gespeichert (`store.waits`, für jedes Fahrzeug eine: Nummer, Stelle, Leben), bis das letzte Leben weg ist. Es zählen nur Meter, keine Sterne.
 - Die Kamera zieht bei hohen Flügen auf (`below`, `follow` in `view.js`), damit man sieht, wo man landet, auch schon beim Steigen, und zeigt bei zwei Wegen beide.
 
+## Zur Musik (`concert.js`, `sing.js`, `scores.js`)
+- **Ein eigener Modus, Endlos bleibt davon unberührt** (auf Wunsch): letzte Karte bei jedem Gemälde unter „Strecken“. Die Linie folgt dem Stück: höher heißt bergauf, ein Schlag ist ein Knick, bei lauten Tönen springt man. Jedes Mal neu gewürfelt, immer dieselben Schläge.
+- **Eine durchgehende Linie** ohne Lücken und Klötze, bergauf wie überall höchstens 52 Grad. Man fährt selbst. Keine Sterne, keine Leben: Nach einem Sturz geht es dort weiter, wo die Musik gerade ist.
+- **Das Stück beginnt mit dem Gas und endet im Ziel.** Es läuft auch, wenn die Musik aus ist, sonst hätte der Modus keinen Sinn. Pause hält es an.
+- **Im Takt bleiben:** Niemand fährt schneller als `FAST`, die Linie hilft ein wenig nach (`sway`), und wer weit daneben liegt, bekommt die Strecke außerhalb des Bildes neu gezeichnet (`meet`). Gemessen mit `tools/concert.mjs`: Auch wer nicht genau fährt, muss deutlich mehr Schläge treffen als durch Zufall (Test).
+- **Neues Stück:** Melodie mit `tools/melody.py` auslesen, Länge, Name und Komponist in `scores.js`.
+
 ## Gestaltung „Museum“
 Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst dort einordnen.
 - Jede Welt ist ein echtes, frei nutzbares Gemälde (`gallery.js`), die Strecke eine Goldleiste, die Fahrzeuge Blechspielzeug mit echten Vorbildern (`toys.js`). Nichts Erzeugtes, nichts nachgemalt. Vorher wirkte es künstlich und ohne Charakter.
 - **Klare Trennung:** Strecke, Fahrzeug und alles, was man berühren kann, haben eine dunkle Kontur und eine cremefarbene Kante, die Gemälde liegen unter leichtem Dunst. In Graustufen prüfen.
 - **Ruhig beim Fahren:** Nur die Räder drehen sich. Ausnahmen, auf Wunsch: der nachgebende Reifen bei harter Landung, das Rauchwölkchen der Kanone und der Regenbogen hinter dem Einhorn (`rainbow.js`), nur im Flug, hinter der Strecke und aus einem fertigen Bild. Animationen nur in der Oberfläche, wenn man etwas geschafft hat.
-- **Aufgeräumt** (auf Wunsch, „nicht zu überladen“): Auf dem Start stehen nur Fahren, Endlos, Strecken und Garage rechts beim Daumen, oben rechts Sterne und Einstellungen. Auf einer Streckenkarte stehen nur Name und Sterne, Ziel und Bestzeit erst beim Fahren. Seltenes liegt eine Seite tiefer („Mehr“, „Rekorde“), der Editor unter „Eigene“ bei den Strecken. Neues ersetzt etwas oder ordnet sich ein, es bringt keinen weiteren Knopf mit. Eine gelbe Hauptaktion je Seite.
+- **Aufgeräumt** (auf Wunsch, „nicht zu überladen“): Auf dem Start stehen nur Fahren, Endlos, Strecken und Garage rechts beim Daumen, oben rechts Sterne und Einstellungen. Auf einer Streckenkarte stehen nur Name und Sterne, Ziel und Bestzeit erst beim Fahren. Seltenes liegt eine Seite tiefer („Mehr“, „Rekorde“), der Editor unter „Eigene“ bei den Strecken. Neues ersetzt etwas oder ordnet sich ein, es bringt keinen weiteren Knopf mit. Beim Fahren steht unten links klein, welches Gemälde man sieht und welches Stück läuft (auf Wunsch, `label` in `main.js`). Eine gelbe Hauptaktion je Seite.
 - **Pause und Zurück:** Pfeil, Escape und Zurück-Geste gehen überall genau einen Schritt zurück. Pause hält alles an, danach drei, zwei, eins. Einstellungen gibt es auf dem Start und in der Pause.
 - **Fortschritt erleben:** in Endlos ein dünner Balken bis zur nächsten Marke (250 m, 500 m, dann jeder Kilometer), am Ende Zeit, Welten, Saltos, weitester Sprung, Rekorde in Gelb, sonst „Noch 305 m bis zur Bestweite“. Alles zusammen hinter dem Sternezähler (`progress`, `records`).
 - **Wörter:** Ziel = Zeit für 3 Sterne, Beste = eigene Bestzeit, Gegner = frühere Fahrt auf der Strecke, immer aus hellem Papier mit dunklem Rand (`pale`). Nochmal = dieselbe feste Strecke, in Endlos „Neue Strecke“ und „Gleiche Strecke“. Spielstand statt Sicherung.
 
 ## Ton
-- Klassisches Orchester, zu jedem Gemälde ein eigenes Stück (`SCORE` in `songs.js`), in den Menüs die Promenade aus „Bilder einer Ausstellung“. Der Nutzer mag das sehr. Am Tor blendet die Musik über, wer zurückkommt, hört das Stück weiter. „Modern“ sind die sechs alten Songs.
+- Klassisches Orchester, zu jedem Gemälde ein eigenes Stück (`SCORE` in `scores.js`), in den Menüs die Promenade aus „Bilder einer Ausstellung“. Der Nutzer mag das sehr. Am Tor blendet die Musik über, wer zurückkommt, hört das Stück weiter. „Modern“ sind die sechs alten Songs.
 - Der Motor ist eine Aufnahme in vier Drehzahlen mit Gängen (`motor.js`), einzeln abschaltbar: rau, aber nicht laut, nichts Scharfes in den Höhen.
 - Musik und Motor werden vor dem ersten Tippen geladen. Ton erlaubt der Browser erst beim Loslassen des Fingers, deshalb hört `sound.js` auch auf `pointerup`.
 
 ## Technik
-- Reines JavaScript, planck.js, Canvas, esbuild. Keine weiteren Abhängigkeiten ohne Grund. Physik fest mit 120 Schritten je Sekunde, unabhängig vom Bild. In Endlos wird Boden stückweise gelegt und geräumt (`sync` in `sim.js`).
+- Reines JavaScript, planck.js, Canvas, esbuild. Keine weiteren Abhängigkeiten ohne Grund. Physik fest mit 120 Schritten je Sekunde, unabhängig vom Bild. In Endlos und zur Musik (`grows`) wird Boden stückweise gelegt und geräumt (`sync` in `sim.js`).
 - **Flüssig fahren:** Beim Fahren werden nur fertige Bilder kopiert, keine Linie gezogen. Strecke in Quadraten von 512 Punkten (`cells.js`, `trace.js`), von einem Worker vorausgemalt, höchstens 56 MB. Fahrzeuge sind Stempel (`stamp` in `bikeart.js`), Kleines `put` in `view.js`. Neues immer vorab malen. Die Worker malen mit dem Prozessor (`willReadFrequently`). Kommt das Handy nicht mit, wird das Bild etwas gröber (`ease`).
 - **Flüssig laden:** `studio.js` hält gemalte Welten bereit, `painter.js` malt vor, was als Nächstes kommen kann. Darf die Seite keinen Worker starten, malt sie selbst, ein Bild je Einzelbild. Jedes Bild wird sofort einmal mit einem Punkt gezeigt, sonst lädt es der Browser erst beim Ansehen. Am Tor blenden beide Welten ineinander über, ohne Blitz.
 - In der Pause wird nichts gezeichnet, gespeichert wird erst, wenn das Menü steht. Pause und Neustart reagieren schon auf die Berührung (`quick`), ein `click` kommt nicht, solange der andere Daumen auf Gas liegt.
 - **Listen:** Hochkant ist das Bild gedreht, dann rollt der Browser keine Listen. Das macht `slide.js`; neue Listen und Fenster dort anmelden.
 - **Sicherung:** Klarheits eingebettete Seite liest `looping` und legt es in die eigene Nextcloud (`cloud.js`), nur in eine Richtung. Aufgezeichnete Fahrten liegen je Fahrzeug unter `looping-fahrten-<Fahrzeug>` in Kurzform (`tight`, `loose`) und gehören nicht dazu, Zeiten und Sterne schon.
 - **Nie ändern:** `localStorage`-Schlüssel `looping`, die Codes `LOOP1` und `LOOPING1`, `id`, Form und Höhe fertiger Strecken (daran hängen Bestzeiten und Fahrten). Muss es doch sein, bekommt die Strecke `rev`: Die Bestzeit beginnt neu, die Sterne bleiben.
-- **Neue Welten nur hinten anfügen.** Jede braucht eine Zeile in `GALLERY` (`gallery.js`), ein Bild in `public/art/` und `public/art/klein/` und ein Stück in `SCORE`.
+- **Neue Welten nur hinten anfügen.** Jede braucht eine Zeile in `GALLERY` (`gallery.js`), ein Bild in `public/art/` und `public/art/klein/` und ein Stück in `SCORE` mit Länge, Name und Melodie (`scores.js`).
 - Alle Apps unter `skavos.github.io` teilen sich Speicher und Cache: nur Eigenes anfassen.
 
 ## Prüfen

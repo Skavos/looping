@@ -1,22 +1,15 @@
 // Music: real recordings, free for anyone to use (public domain, see README). An orchestra plays one piece for every painting and the
 // promenade in the halls between them, as in Mussorgsky's "Pictures at an Exhibition"; or modern songs come one after the other.
 // Each file is a row of pieces of 24 seconds that overlap a little. Only two are unpacked at a time, a whole song would fill the memory.
-export const SCORE = {
-  halle: 'promenade', canyon: 'tor', dschungel: 'gnom', antarktis: 'wanderung', hoehle: 'katakomben', all: 'air', zimmer: 'kueken', kueche: 'markt', nacht: 'schloss', neon: 'plauderei', jahrmarkt: 'figaro',
-  wasser: 'sinfonie', wolken: 'sinfonie-zwei', spuk: 'schatten', zucker: 'ochsenkarren', bau: 'huette', suedsee: 'figaro-zwei', block: 'tuilerien', flipper: 'tor-finale', tafel: 'schloss-zwei',
-  regenbogen: 'wassermusik', bergsee: 'hoerner', lagune: 'floeten', engel: 'mondschein', toledo: 'bergkoenig', stier: 'carmen',
-};
-// How long they are, in seconds: in Endlos a painting ends together with its piece. A short one is played twice before the next painting comes.
-export const LENGTH = {
-  promenade: 100.5, tor: 132.7, gnom: 162.4, wanderung: 99.1, katakomben: 113.2, air: 177.2, kueken: 78.9, markt: 99.9, schloss: 143.6, plauderei: 129.1, figaro: 107.7, sinfonie: 116.4, 'sinfonie-zwei': 242.1, schatten: 111.2,
-  ochsenkarren: 139.4, huette: 212, 'figaro-zwei': 133.2, tuilerien: 94.1, 'tor-finale': 196.6, 'schloss-zwei': 141.7, wassermusik: 107.3, hoerner: 92.3, floeten: 259.5, mondschein: 288.9, bergkoenig: 153.5, carmen: 124.7,
-};
+import { SCORE, LENGTH } from './scores.js';
+export { SCORE, LENGTH };
 const LIFT = { bergkoenig: [[0, 3.5], [45, 3], [66, 2.4], [88, 1.5], [102, 1]] }; // it begins so softly that one would think there is no music: up to this second so many times as loud, and it still grows all the way
 const STAY = 140, PAUSE = 1.5, WALK = 5; // seconds
 const MODERN = ['chronos', 'specular-city', 'fireworks', 'trance-adventure', 'west-end', 'favorite'], LONG = 24, SEAM = 0.04;
 export const LOUD = 0.5;
 let ac, out, on = false, modern = false, place = 'halle', turn = Math.floor(Math.random() * MODERN.length);
 let song = null, piece = 0, at = 0, bus = null, playing = [], busy = false, wait = 0, fails = 0, opening = null, came = 0, since = 0, final = false, walk = false; // came: when this piece took over, since: when it was at its beginning, final: it does not begin again, walk: it is over, and until the next painting the promenade plays, as between the pictures of the exhibition
+const louder = (name, sec) => { const l = LIFT[name], i = l.findIndex(p => p[0] > sec); return i < 0 ? 1 : l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (sec - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); };
 const files = {}, kept = {}; // the files at hand, and where each piece was left: who comes back hears how it goes on
 const tune = () => modern ? MODERN[turn] : !walk && SCORE[place] || SCORE.halle;
 
@@ -47,13 +40,40 @@ async function feed() { // the next piece is ready well before the last one ends
     const early = piece ? null : await opening; opening = null; const buffer = early?.name === name ? early.buffer : await ac.decodeAudioData(parts[piece].slice(0)); if (!still()) return;
     if (!bus) { bus = ac.createGain(); bus.connect(out); if (piece) { bus.gain.value = 0; bus.gain.setTargetAtTime(1, ac.currentTime, 0.25); } } // in the middle of a piece it comes in softly
     const first = !piece, last = piece === parts.length - 1, t = Math.max(at, ac.currentTime + 0.05), s = ac.createBufferSource(), g = ac.createGain(), end = t + buffer.duration; if (!at) came = t; since = t - piece * LONG;
-    s.buffer = buffer; s.connect(g).connect(bus); if (LIFT[name]) { const h = ac.createGain(), up = q => { const l = LIFT[name], i = l.findIndex(p => p[0] > q); return i < 0 ? 1 : l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (q - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); }; g.disconnect(); g.connect(h).connect(bus); h.gain.setValueAtTime(up(piece * LONG), t); h.gain.linearRampToValueAtTime(up(piece * LONG + LONG), t + LONG); } g.gain.setValueAtTime(first ? 1 : 0, t); if (!first) g.gain.linearRampToValueAtTime(1, t + SEAM); if (!last) { g.gain.setValueAtTime(1, t + LONG); g.gain.linearRampToValueAtTime(0, t + LONG + SEAM); }
+    s.buffer = buffer; s.connect(g).connect(bus); if (LIFT[name]) { const h = ac.createGain(); g.disconnect(); g.connect(h).connect(bus); h.gain.setValueAtTime(louder(name, piece * LONG), t); h.gain.linearRampToValueAtTime(louder(name, piece * LONG + LONG), t + LONG); } g.gain.setValueAtTime(first ? 1 : 0, t); if (!first) g.gain.linearRampToValueAtTime(1, t + SEAM); if (!last) { g.gain.setValueAtTime(1, t + LONG); g.gain.linearRampToValueAtTime(0, t + LONG + SEAM); }
     s.start(t); playing.push(s); s.onended = () => { playing = playing.filter(q => q !== s); g.disconnect(); };
     at = last ? end + (modern ? 0.6 : PAUSE) : t + LONG; piece = last ? 0 : piece + 1; if (last && modern) { delete files[name]; turn = (turn + 1) % MODERN.length; song = tune(); fetchSong(song); }
   } catch { wait = ac.currentTime + 5; } finally { busy = false; if (on && !still()) feed(); }
 }
-export function startSongs(context, bus0) { if (ac !== context) context.addEventListener('statechange', () => feed()); ac = context; out = bus0; // the moment sound is allowed, it begins
+const use = (context, bus0) => { if (ac !== context) context.addEventListener('statechange', () => { feed(); recital(); }); ac = context; out = bus0; };
+export function startSongs(context, bus0) { use(context, bus0); hush(1.6); // the moment sound is allowed, it begins
   if (!on) { on = true; at = 0; out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(LOUD, ac.currentTime, 0.12); } feed(); }
-export function stopSongs() { if (!on) return; on = false; fade(0.5); }
-export const nowPlaying = () => on ? song : null;
-setInterval(() => ac && feed(), 1000);
+export function stopSongs() { hush(0.5); if (!on) return; on = false; fade(0.5); }
+export const nowPlaying = () => alone ? alone.name : on && bus ? song : null;
+
+// A ride to music has the stage for itself: its piece begins the moment one gives gas, stands still with the pause, and is over when it is over
+let alone = null; // zero: when its first note sounded, by the clock of the sound card; null: it waits. next: which part comes next. then: what comes after it
+export function solo(context, bus0, name, then) {
+  use(context, bus0); hush(0.8); if (on) { on = false; fade(0.8); } out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(LOUD, ac.currentTime, 0.12); for (const k in files) if (k !== name && k !== SCORE.halle) delete files[k];
+  const q = alone = { name, then, zero: null, next: 0, bus: null, ready: {}, playing: [] }; unpack(q, 0).catch(() => {});
+}
+const unpack = async (q, i) => { const parts = await fetchSong(q.name); if (!parts) return null; q.count = parts.length; return q.ready[i] ||= i < parts.length ? await ac.decodeAudioData(parts[i].slice(0)) : null; };
+export function soloGo(sec) { const q = alone; if (!q || q.zero != null) return; q.zero = ac.currentTime + 0.02 - sec; q.next = Math.max(0, Math.floor(sec / LONG)); recital(); } // this second of it is heard now
+export function soloHold() { const q = alone; if (!q || q.zero == null) return; q.next = Math.max(0, Math.floor((ac.currentTime - q.zero) / LONG)); q.zero = null; silence(q, 0.25); unpack(q, q.next).catch(() => {}); }
+export const soloAt = () => alone?.zero == null || ac.state !== 'running' ? null : ac.currentTime - alone.zero - (ac.outputLatency || ac.baseLatency || 0); // which second is heard right now; null: nobody knows
+export const soloOn = () => !!alone, soloMute = v => { if (alone) { alone.mute = v; alone.bus?.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, 0.1); } };
+function silence(q, s) { const t = ac.currentTime, old = q.bus; for (const p of q.playing) { p.onended = null; try { p.stop(t + s); } catch { /* over already */ } } q.playing = []; q.bus = null; if (old) { old.gain.cancelScheduledValues(0); old.gain.setTargetAtTime(0, t, s / 4); setTimeout(() => old.disconnect(), s * 1000 + 300); } }
+function hush(s) { const q = alone; alone = null; if (q) silence(q, s); }
+async function recital() { // the next part is ready well before the last one ends. Whatever comes late joins in at the right place
+  const q = alone, zero = q?.zero; if (zero == null || q.busy || ac.state !== 'running') return; const i = Math.max(q.next, Math.floor((ac.currentTime - zero) / LONG)); if (i >= q.count || zero + i * LONG > ac.currentTime + 9) return; q.busy = true;
+  try {
+    const buffer = await unpack(q, i); if (!buffer || alone !== q || q.zero !== zero) return; for (const k in q.ready) if (+k < i) delete q.ready[k];
+    if (!q.bus) { q.bus = ac.createGain(); q.bus.connect(out); if (q.mute) q.bus.gain.value = 0; }
+    const from = zero + i * LONG, t = Math.max(from, ac.currentTime + 0.01), skip = t - from, last = i === q.count - 1, s = ac.createBufferSource(), g = ac.createGain(), soft = i || skip > 0.1; if (skip < buffer.duration) {
+      s.buffer = buffer; s.connect(g); if (LIFT[q.name]) { const h = ac.createGain(); g.connect(h).connect(q.bus); h.gain.setValueAtTime(louder(q.name, i * LONG + skip), t); h.gain.linearRampToValueAtTime(louder(q.name, (i + 1) * LONG), from + LONG); } else g.connect(q.bus);
+      g.gain.setValueAtTime(soft ? 0 : 1, t); if (soft) g.gain.linearRampToValueAtTime(1, t + (skip > 0.1 ? 0.2 : SEAM)); if (!last && from + LONG > t + 0.2) { g.gain.setValueAtTime(1, from + LONG); g.gain.linearRampToValueAtTime(0, from + LONG + SEAM); }
+      s.start(t, skip); q.playing.push(s); s.onended = () => { q.playing = q.playing.filter(p => p !== s); g.disconnect(); if (last) setTimeout(() => alone === q && q.then?.(), 2500); };
+    } q.next = i + 1;
+  } catch { /* the next try in a second */ } finally { q.busy = false; if (alone === q && q.zero != null && q.zero !== zero) recital(); }
+}
+setInterval(() => { if (ac) { feed(); recital(); } }, 1000);

@@ -58,6 +58,7 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 .list{flex:1;align-items:stretch;padding-bottom:3px}
 .track{flex:1 0 108px;max-width:220px;min-height:82px;max-height:28vh;border:0;border-radius:3px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:700;line-height:1.1}
 .track .row{display:flex;gap:4px;font-size:20px}.track[data-now]{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade)}.track[data-now] .star:not(.off):not(.gold){background:var(--ink)}.track[data-now] .star.gold{--lit:#fff8e2;--dim:#7a4508}
+.track.song .row{font-size:16px;font-weight:600;gap:6px;align-items:center;line-height:1}.track.song svg{width:20px;height:20px;flex:none}
 .track.shut{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.track.shut>*{opacity:.72}.track.plus{justify-content:center;align-items:center;text-align:center;font-weight:600}
 
 /* garage: the toy cabinet */
@@ -82,18 +83,20 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 #clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--cream);border-radius:3px;box-shadow:0 0 0 1.5px var(--cream);padding:5px 15px 6px;text-align:center;min-width:118px;pointer-events:none;will-change:transform;contain:layout paint}/* a layer of its own: only this small plate is painted anew when the time runs */
 #aim .life{display:inline-block;width:17px;height:14px;margin:0 2px -1px;background:#e8573d;clip-path:path('M8.5 14 1.4 7.2A4.1 4.1 0 0 1 8.5 2.4 4.1 4.1 0 0 1 15.6 7.2Z')}#aim .life.off{background:rgba(253,246,228,.26)}#play.endless #again{display:none}
 #clock b{display:block;font-size:26px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}#aim{display:block;font-size:15px;font-weight:600;margin-top:3px;white-space:pre}
+/* what hangs here and what is being played: the caption below the picture. In the lower left lies only what one has passed already, and the pads stand above it */
+#label{position:absolute;left:var(--l);bottom:var(--b);max-width:calc(100% - var(--l) - var(--r));height:26px;display:flex;align-items:center;gap:7px;background:var(--ink);color:var(--cream);border-radius:3px;padding:0 11px;font-size:15px;white-space:nowrap;pointer-events:none;contain:layout paint}#label svg{width:16px;height:16px;margin-left:10px;flex:none}#label b{font-weight:700}
 #hint{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);background:var(--ink);color:var(--cream);box-shadow:0 0 0 1.5px var(--cream);border-radius:3px;padding:9px 16px;font-weight:600;text-align:center;pointer-events:none;width:max-content;max-width:88%;text-wrap:balance}#hint:empty{display:none}
 #pop{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 40px/1 "Bowlby One",sans-serif;color:var(--cream);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
 #pop.go{animation:pop .9s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{0%{opacity:0;transform:scale(.5) rotate(-5deg)}20%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
 #pad{display:none;position:absolute;inset:0;pointer-events:none}body[data-screen=play] #pad.on{display:block}
-#pad i{position:absolute;bottom:var(--b);width:92px;height:62px;border-radius:3px;background:rgba(253,246,228,.72);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;text-align:center;line-height:1.05;padding:6px;transform:translateX(-50%);transition:opacity .25s}#pad i.down{background:var(--yellow)}
+#pad i{position:absolute;bottom:calc(var(--b) + 34px);width:92px;height:62px;border-radius:3px;background:rgba(253,246,228,.72);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;text-align:center;line-height:1.05;padding:6px;transform:translateX(-50%);transition:opacity .25s}#pad i.down{background:var(--yellow)}
 #pad [data-z=back]{left:max(8%,60px)}#pad [data-z=front]{left:26%}#pad [data-z=brake]{left:70%}#pad [data-z=gas]{left:90%}
 /* tilting: brake left, gas right, whole halves count; the plates fade once the ride starts */
 #pad.tilt :is([data-z=back],[data-z=front]){display:none}#pad.tilt [data-z=brake]{left:max(8%,60px)}#pad.tilt.away i{opacity:0}
 
 /* progress: the same bar everywhere */
 .bar-line{display:block;height:8px;border-radius:2px;background:rgba(30,23,18,.2);overflow:hidden}.bar-line i{display:block;height:100%;background:var(--yellow);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:2px;transform-origin:0 0}.bar-line.grow i{animation:grow .9s cubic-bezier(.2,.7,.2,1) backwards .25s}@keyframes grow{from{transform:scaleX(0)}}
-#way{display:none}#play.endless #way{display:block;height:4px;margin-top:5px;background:linear-gradient(var(--yellow),var(--yellow)) 0 0/var(--k,0%) 100% no-repeat rgba(253,246,228,.24)}
+#way{display:none}#play:is(.endless,.song) #way{display:block;height:4px;margin-top:5px;background:linear-gradient(var(--yellow),var(--yellow)) 0 0/var(--k,0%) 100% no-repeat rgba(253,246,228,.24)}
 #facts{margin:2px 0;display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}#facts:empty,#reach:empty{display:none}#facts dt{font-size:15px;line-height:1.15}#facts dd{margin:0;font-weight:700;font-size:17px;line-height:1.15}#facts .new{color:var(--yellow)}#reach{display:grid;gap:5px;font-weight:600}#reach .bar-line{background:rgba(253,246,228,.24)}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:0 34px}.goal{align-content:start;display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-weight:600;padding:4px 0}.goal .bar-line{grid-column:1/-1}.goal small{grid-column:1/-1;font-size:15px}
 .told{display:grid;grid-template-columns:1fr 1fr;gap:2px 34px}.told h3{margin:0 0 3px;font-size:17px}.told p{display:flex;justify-content:space-between;gap:10px;font-weight:500;padding:2px 0}.told b{font-variant-numeric:tabular-nums}@media(max-width:560px){#stage:not(.turned) :is(.told,.goals,.pair){grid-template-columns:1fr}#stage:not(.turned) .found{grid-template-columns:repeat(5,1fr)}}
@@ -125,4 +128,5 @@ dialog input{width:100%;border:0;border-radius:3px;min-height:48px;padding:4px 1
 @media(max-height:330px){.piece svg{height:22px}.card{width:140px}.track{min-height:92px}dialog .menu .plate{min-height:48px}}
 @media(max-aspect-ratio:1/1){#stage:not(.turned) #result{flex-direction:column}#photo{width:min(80%,430px)}.sum{width:min(80%,300px)}#garage header,#bike-note,#traits{max-width:60%}#editor header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media(max-width:800px){#label span{display:none}}
 @media(max-width:700px){dialog .set .plate{min-width:44px}#stage:not(.turned) .plate{padding-inline:8px}#stage:not(.turned) .track{padding-inline:9px}}

@@ -14,6 +14,8 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Schild, verblasst | graubraun, blass | noch gesperrt: Strecke oder Fahrzeug |
 | Dunkle Tafel ohne Linie innen | dunkel, helle Schrift | sagt nur etwas: Zeit, Werte, Hinweis |
 | Goldene Sterne | gefaltetes Messing, halb hell, halb dunkel | die Meisterzeit ist geschafft, sonst sind Sterne glatt und gelb |
+| Dunkle Zeile unten links | eine Zeile, klein, beim Fahren | Bildunterschrift: welches Gemälde, welches Stück. Steht dort, wo im Museum das Schild hängt |
+| Note | vor dem Namen eines Stücks | hier geht es um die Musik: Karte „Zur Musik“, Bildunterschrift |
 | Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
 | Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
@@ -49,6 +51,7 @@ Der Blick geht dorthin, wo etwas auffällt, wo der Weg kurz ist, wo man etwas er
 | Spitzen, Kreise | hoch | selten | so hell und so umrandet wie jede Strecke, die Form allein sagt es |
 | Zeit, Meter, Leben | mittel | oft | eine dunkle Tafel oben in der Mitte, groß genug für einen Seitenblick |
 | Pause, Neustart | gering | nie | klein, in der Ecke, trotzdem 48 hoch |
+| Bildunterschrift | gering | selten | eine schmale Zeile ganz unten links, über der niemand fährt |
 | Gemälde | keiner | nie | mit seiner mittleren Farbe überzogen (Dunst), steht fast still |
 
 Beim Fahren bewegt sich nichts, was nichts bedeutet.
@@ -64,6 +67,7 @@ Der Platz ändert sich nie von selbst. Wie oft etwas gebraucht wird, ist geschä
 | Strecken, Garage | 10 | direkt darunter |
 | Pause | 5 | oben links |
 | Fortschritt, Einstellungen | 1 | oben rechts, klein |
+| Zur Musik | 2 | Strecken, letzte Karte jedes Gemäldes |
 | Editor | 1 | Strecken, letztes Bild „Eigene“ |
 | Rekorde | selten | in Fortschritt |
 | Gegner, Motor, Bilder und Musik, Spielstand | selten | Einstellungen, „Mehr“ |
@@ -83,6 +87,7 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 |---|---|---|
 | Strecke | einmal von Start bis Ziel | Level, Map |
 | Welt | ein Gemälde mit seinen Strecken | |
+| Zur Musik | Fahrt, deren Linie dem Stück folgt | Musiklevel, Konzert |
 | Ziel | Zeit für drei Sterne | Rekord |
 | Meisterzeit, beim Fahren kurz „Meister“ | Zeit des Testfahrers, sichtbar erst mit drei Sternen | Goldzeit, Entwicklerzeit |
 | Beste | eigene Bestzeit | |
