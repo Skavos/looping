@@ -74,7 +74,8 @@ export function paintTrack(c, g) { // metres, y up
   }
   if (g.thin.length) { const p = path(g.thin); go(p, 'rgba(253,246,228,.45)', 0.17); go(p, '#4a2d14', 0.085); } // picture wire
   const line = g.line.length && path(g.line), under = g.under.length && path(g.under), slim = g.slim.length && path(g.slim);
-  c.save(); c.translate(0.05, -0.12); if (line) go(line, 'rgba(20,10,0,.26)', THICK + 0.12); if (under) go(under, 'rgba(20,10,0,.26)', THICK + 0.12); if (slim) go(slim, 'rgba(20,10,0,.26)', 0.36); c.restore(); // it hangs a little in front of the painting
+  if (g.edge && line) go(line, g.edge, THICK + 0.2); // stands alone and moves: its light edge comes with it, and no shadow
+  c.save(); c.translate(0.05, -0.12); if (line && !g.edge) go(line, 'rgba(20,10,0,.26)', THICK + 0.12); if (under) go(under, 'rgba(20,10,0,.26)', THICK + 0.12); if (slim) go(slim, 'rgba(20,10,0,.26)', 0.36); c.restore(); // it hangs a little in front of the painting
   if (slim) { go(slim, DARK, 0.36); go(slim, GOLD, 0.25); go(slim, BEAD, 0.13); go(slim, SHINE, 0.04); }
   if (under) { go(under, DARK, THICK + 0.1); g.bands.forEach((l, i) => go(path(l), BOW[i], BAND + 0.012)); go(path(g.bands[0]), '#e8705a', 0.02); } // seven colours, as a painter sees them: six and the dark edge
   if (line) {

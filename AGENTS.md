@@ -99,12 +99,14 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 - **Nichts geht verloren:** Die Fahrt bleibt gespeichert (`store.waits`, für jedes Fahrzeug eine: Nummer, Stelle, Leben), bis das letzte Leben weg ist. Es zählen nur Meter, keine Sterne.
 - Die Kamera zieht bei hohen Flügen auf (`below`, `follow` in `view.js`), damit man sieht, wo man landet, auch schon beim Steigen, und zeigt bei zwei Wegen beide.
 
-## Zur Musik (`concert.js`, `sing.js`, `scores.js`)
-- **Ein eigener Modus, Endlos bleibt davon unberührt** (auf Wunsch): letzte Karte bei jedem Gemälde unter „Strecken“. Die Linie folgt dem Stück: höher heißt bergauf, ein Schlag ist ein Knick, bei lauten Tönen springt man. Jedes Mal neu gewürfelt, immer dieselben Schläge.
-- **Eine durchgehende Linie** ohne Lücken und Klötze, bergauf wie überall höchstens 52 Grad. Man fährt selbst. Keine Sterne, keine Leben: Nach einem Sturz geht es dort weiter, wo die Musik gerade ist.
+## Zur Musik (`bars.js`, `notes.js`, `concert.js`, `sing.js`, `scores.js`)
+- **Ein eigener Modus, Endlos bleibt davon unberührt** (auf Wunsch): letzte Karte bei jedem Gemälde unter „Strecken“.
+- **Zuerst die goldenen Leisten** (auf Wunsch, der Nutzer mag das sehr, `bars.js`): Einmal tippen, dann fährt es von selbst. Jeder Ton ist eine Leiste und wird genau auf den Schlag getroffen, dazwischen fliegt man, mit Loopings, Schächten und Saltos. Nichts wird simuliert: Jeder Flug ist ein echter Wurf, ausgerechnet vor dem Start.
+- Die Fahrt zum Bergkönig ist von Hand gesetzt (`forms` in `notes.js`). Bei allen anderen würfelt `invent` die Figuren, und in `LEDGER` stehen nur die sechs besten von 200 Würfen, darum sind sie jedes Mal anders und immer gut. Ändert sich etwas an `bars.js`, neu suchen: `tools/bars.mjs find`.
+- **„Selbst fahren“** steht am Ende und in der Pause: eine durchgehende Linie ohne Lücken und Klötze, bergauf wie überall höchstens 52 Grad (`concert.js`). Höher heißt bergauf, ein Schlag ist ein Knick, bei lauten Tönen springt man. Keine Sterne, keine Leben: Nach einem Sturz geht es dort weiter, wo die Musik gerade ist.
 - **Das Stück beginnt mit dem Gas und endet im Ziel.** Es läuft auch, wenn die Musik aus ist, sonst hätte der Modus keinen Sinn. Pause hält es an.
-- **Im Takt bleiben:** Niemand fährt schneller als `FAST`, die Linie hilft ein wenig nach (`sway`), und wer weit daneben liegt, bekommt die Strecke außerhalb des Bildes neu gezeichnet (`meet`). Gemessen mit `tools/concert.mjs`: Auch wer nicht genau fährt, muss deutlich mehr Schläge treffen als durch Zufall (Test).
-- **Neues Stück:** Melodie mit `tools/melody.py` auslesen, Länge, Name und Komponist in `scores.js`.
+- **Im Takt bleiben, wenn man selbst fährt:** Niemand fährt schneller als `FAST`, die Linie hilft ein wenig nach (`sway`), und wer weit daneben liegt, bekommt die Strecke außerhalb des Bildes neu gezeichnet (`meet`). Gemessen mit `tools/concert.mjs`: Auch wer nicht genau fährt, muss deutlich mehr Schläge treffen als durch Zufall (Test).
+- **Neues Stück:** Melodie mit `tools/melody.py`, Töne für die Leisten mit `tools/beats.py` auslesen, Länge, Name und Komponist in `scores.js`.
 
 ## Gestaltung „Museum“
 Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst dort einordnen.

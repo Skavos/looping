@@ -92,13 +92,17 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Entscheidung | Grund |
 |---|---|
 | Ein eigener Modus statt Endlos | Der Nutzer wollte zuerst Endlos zur Musik und fragte dann selbst, ob es Endlos verdirbt. Ja: Dort zählen freie Linien, große Stellen und Meter. Hier zählt nur der Takt. |
-| Man fährt selbst, statt nur zuzusehen | Ein erster Entwurf war eine fertige Fahrt, die nur mit Gas aufgeht. Sie sah gut aus, nachfahren konnte sie aber niemand. |
-| Eine Linie statt einzelner Leisten | Wunsch des Nutzers. Aus einzelnen Stücken wurde sie außerdem unfahrbar, sobald jemand etwas früher oder später kam. |
+| Zuerst die Fahrt über goldene Leisten, bei der man nur zusieht | Der Nutzer fand die Linie zum Selbstfahren etwas langweilig und das Video vom Bergkönig über einzelne Leisten großartig. Nachfahren kann so etwas niemand, darum fährt es von selbst. |
+| „Selbst fahren“ bleibt, aber eine Seite tiefer | Nichts ungefragt entfernen, und es bringt keine zweite Karte bei jedem Gemälde. |
+| Beim Selbstfahren eine Linie statt einzelner Leisten | Wunsch des Nutzers. Aus einzelnen Stücken wurde sie außerdem unfahrbar, sobald jemand etwas früher oder später kam. |
+| Nicht jeder Ton bekommt eine Leiste, sondern die, die man als Takt spürt | Im Mittel drei bis vier je Sekunde, wie beim Bergkönig. Alle Töne wären sechs, dann zittert es nur. |
+| Sechs ausgesuchte Fahrten je Stück statt freiem Würfeln | Gemessen (`tools/bars.mjs`): Von 200 Würfen ist der mittlere etwa halb so sauber wie die besten. Die Handarbeit beim Bergkönig liegt bei 5,3, die ausgesuchten bei 1,3 bis 5,5, wenig ist gut. |
 | Karte beim Gemälde statt Knopf auf dem Start | Der Start soll leer bleiben, und jedes Gemälde hat genau ein Stück. |
 | Höchstens 15 m/s, die Linie hilft etwas nach | Strecke und Zeit hängen am Tempo. Ohne Grenze war die Rakete nach einer Minute weit vor der Musik. |
 | Wer mehr als 0,7 s daneben liegt, bekommt die Strecke außerhalb des Bildes neu | So passt es auch nach Bremsen, Pause oder Sturz gleich wieder. Vor den Augen ändert sich nichts. |
 | Gemessen, nicht geschätzt | `tools/concert.mjs` zählt, wie viele Schläge man als Stoß oder Absprung spürt. Nur mit Gas 94 bis 96 %, mit menschlicher Hand 83 bis 88 %, nachlässig 73 bis 80 %, durch Zufall etwa 30 %. |
 | Keine Sterne, keine Bestzeit | Wer im Takt bleibt, ist immer gleich schnell. Eine Note für den Takt wäre eine Prüfung, gewollt war Spaß. |
+| Beim Stierkampf bleibt das Vorspiel zu Carmen | Gewünscht war die Habanera. Freie Aufnahmen davon sind rund 100 Jahre alt und rauschen, der Nutzer wollte dafür keinen großen Aufwand. |
 | Die modernen Songs gehören nicht dazu | Zu jedem Gemälde gehört ein Stück, die modernen gehören zu keinem. |
 
 ## Aussehen und Ton

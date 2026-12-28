@@ -18,6 +18,9 @@ import { RATE, pack, unpack, tight, loose } from '../src/store.js';
 import { goalsOf } from '../src/records.js';
 import { SCORE, LENGTH, TITLE, melody } from '../src/scores.js';
 import { Concert } from '../src/concert.js';
+import { Bars } from '../src/bars.js';
+import { hits, LEDGER } from '../src/notes.js';
+import { judge } from '../tools/bars.mjs';
 import { play, match } from '../tools/concert.mjs';
 import { GOALS } from '../src/goals.js';
 import { STEEP, HOME, setPace } from '../src/steep.js';
@@ -488,6 +491,17 @@ test('to music one feels the beats, whoever rides and with whatever: far more of
 test('after a fall the ride to music goes on where the music is by then, also after a long rest', () => {
   const t = new Concert('hoerner', 20, bikeById('flitzer'), 5), ride = sec => { const s = settled(t, 'flitzer'); s.state = 'run'; for (let i = 0; i < sec / STEP && s.state === 'run'; i++) s.step({ gas: 1, brake: 0, lean: 0 }); return s; };
   const x = ride(12).bike.getPosition().x; t.hear(t.clock + 9, true); t.again(); assert.ok(t.start.x < x && x - t.start.x < 80, `${(x - t.start.x).toFixed(0)} m back`); const s = ride(5); assert.equal(s.state, 'run'); assert.ok(Math.abs(t.lag(s.bike.getPosition().x)) < 0.3, `${t.lag(s.bike.getPosition().x).toFixed(2)} s beside the beat`); assert.ok(Math.abs(t.clock - 26) < 0.6, `${t.clock.toFixed(1)} s`);
+});
+
+test('over the golden bars every note is hit on its moment, from the right side, and ends with the piece', () => {
+  for (const name of new Set(Object.values(SCORE))) {
+    const l = hits(name), own = LEDGER[name]; assert.ok(l.length > 150, `${name}: ${l.length} notes`); assert.ok(l.at(-1).t < LENGTH[name] && l.at(-1).t > LENGTH[name] - 14, `${name}: the last note at ${l.at(-1).t} of ${LENGTH[name]} s`); assert.ok(own.forms || new Set(own.seeds).size >= 6, `${name}: more than one ride`);
+    for (const [seed, id] of (own.seeds || [0]).slice(0, 2).map((s, i) => [s, ['flitzer', 'mond'][i]])) {
+      const spec = bikeById(id), b = new Bars(name, 0, spec, seed), set = [...b.set].sort((a, c) => a.t - c.t), q = judge(b); assert.equal(set.length, l.length - 1, `${name}: a bar for every note, the last one is the line it comes to rest on`);
+      for (const [i, s] of set.entries()) { assert.ok(Math.abs(s.t - l[i].t) < 1e-9, `${name}: bar ${i} on its note`); const p = b.pose(s.t), v = -(p.x - s.x) * Math.sin(s.a) + (p.y - s.y) * Math.cos(s.a); assert.ok(Math.abs(v - (spec.r - spec.ay)) < 0.02, `${name}: ${v.toFixed(2)} m above bar ${i}`); }
+      assert.ok(q.bad < (id === 'flitzer' ? 7 : 12), `${name} ${id} ${seed}: ${q.bad.toFixed(1)}`); assert.ok(b.stop <= LENGTH[name] + 1.5 && b.stop > l.at(-1).t, `${name}: over at ${b.stop.toFixed(1)} of ${LENGTH[name]} s`); assert.ok(b.forms.some(f => f.k === 'loop'), `${name}: loops`);
+    }
+  }
 });
 
 test('the goal is the painting and all above it and to the right of it, but not what lies below', () => {

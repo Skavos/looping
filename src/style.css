@@ -89,6 +89,7 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 #pop{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 40px/1 "Bowlby One",sans-serif;color:var(--cream);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
 #pop.go{animation:pop .9s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{0%{opacity:0;transform:scale(.5) rotate(-5deg)}20%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
 #pad{display:none;position:absolute;inset:0;pointer-events:none}body[data-screen=play] #pad.on{display:block}
+#pad[hidden]{visibility:hidden}
 #pad i{position:absolute;bottom:calc(var(--b) + 34px);width:92px;height:62px;border-radius:3px;background:rgba(253,246,228,.72);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;text-align:center;line-height:1.05;padding:6px;transform:translateX(-50%);transition:opacity .25s}#pad i.down{background:var(--yellow)}
 #pad [data-z=back]{left:max(8%,60px)}#pad [data-z=front]{left:26%}#pad [data-z=brake]{left:70%}#pad [data-z=gas]{left:90%}
 /* tilting: brake left, gas right, whole halves count; the plates fade once the ride starts */

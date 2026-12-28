@@ -18,6 +18,7 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Note | vor dem Namen eines Stücks | hier geht es um die Musik: Karte „Zur Musik“, Bildunterschrift |
 | Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
 | Goldleiste | gold, dunkle Kontur | hier fährt man |
+| Kurze Goldleiste, einzeln | gold mit cremefarbenem Rand, leuchtet beim Treffen auf und gibt kurz nach | ein Ton, nur „Zur Musik“ |
 | Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
 | Goldleiste, die spitz zuläuft | gewöhnliche Strecke, nur spitz: Der Fahrer darf nicht darauf fallen |
 | Goldleiste als Kreis | gewöhnliche Strecke, nur rund: Man rollt darauf und daran vorbei |
@@ -87,7 +88,8 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 |---|---|---|
 | Strecke | einmal von Start bis Ziel | Level, Map |
 | Welt | ein Gemälde mit seinen Strecken | |
-| Zur Musik | Fahrt, deren Linie dem Stück folgt | Musiklevel, Konzert |
+| Zur Musik | Fahrt, die dem Stück folgt | Musiklevel, Konzert |
+| Selbst fahren | dasselbe Stück, aber man fährt selbst | Spielmodus |
 | Ziel | Zeit für drei Sterne | Rekord |
 | Meisterzeit, beim Fahren kurz „Meister“ | Zeit des Testfahrers, sichtbar erst mit drei Sternen | Goldzeit, Entwicklerzeit |
 | Beste | eigene Bestzeit | |

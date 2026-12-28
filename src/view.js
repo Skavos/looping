@@ -12,7 +12,7 @@ const AWAY = 0.6; // discoveries are drawn a little smaller, they fly further ba
 const WALL = -1;  // no painting but the wall of the museum (garage)
 
 const puff = c => { for (const [x, y, r, col] of [[-0.62, 0.12, 0.24, '#d8cfb8'], [-0.6, -0.16, 0.2, '#d8cfb8'], [-0.05, 0, 0.17, '#e9b53c'], [-0.3, 0, 0.27, CREAM]]) part(c, round(x, y, r), col, { d1: 0.03, key: 0.035 }); }; // smoke out of tin
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, NOTHING = { pegs: [], tips: [], seesaws: [] };
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class View {
@@ -33,7 +33,7 @@ export class View {
     this.track = track; this.world = world; this.bits = []; this.puffs = []; this.bow.way = []; this.old = null; this.known = new Map(); this.version = track.version; this.best = null;
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q), track.bow); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
-    this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.grows) Object.assign(this.hang, track.here.room); if (world === WALL) { this.kit = null; return; }
+    this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.grows || track.hang) Object.assign(this.hang, track.hang || track.here.room); if (world === WALL) { this.kit = null; return; }
     this.kit = studio.get(world); if (track.grows) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
@@ -56,7 +56,7 @@ export class View {
 
   // Before a ride: the whole track for a moment, then the camera comes down to the start, at once if somebody wants to go
   survey() {
-    this.far = null; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.grows || !this.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.far = null; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.grows || t.bars || !this.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of all) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     const h = Math.max((y1 - y0) * 1.5 + 4, (x1 - x0) * 1.12 * this.h / this.w); if (h < 18) return; const way = new Path2D(); for (const l of [...this.lines.map(q => q.shape || q.line), ...this.rocks.map(q => q.edge)]) l.forEach((p, i) => i ? way.lineTo(p.x, p.y) : way.moveTo(p.x, p.y)); for (const q of t.pegs) { way.moveTo(q.x + q.r, q.y); way.arc(q.x, q.y, q.r, 0, 7); }
     this.far = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - h * 0.04, h, way, t: 0, hold: 1.1, fly: 0.75 };
@@ -105,6 +105,7 @@ export class View {
     for (let i = this.puffs.length - 1; i >= 0; i--) { const q = this.puffs[i], k = (q.age += dt) / 0.7; if (k >= 1) { this.puffs.splice(i, 1); continue; } c.save(); c.translate(q.x, q.y); c.rotate(q.a); const s = 0.7 + 0.5 * Math.sqrt(k); c.scale(s, s); c.globalAlpha = Math.min(1, (1 - k) * 2); this.put('puff', [-1, -0.45, 0.35, 0.5], puff, CREAM); c.restore(); } // where the cannon fired
     if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, left, low, S, W, H); c.restore(); }
     else if (far) this.outline(far.way, S); else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
+    if (track.bars) for (const b of track.bars(left - 2, right + 2, f.t)) this.bar(b);
     for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);
     for (const s of f.seesaws || track.seesaws.map(q => ({ x: q.x, y: q.y - 0.06, a: 0.3, len: q.len }))) if (seen(s.x, s.len)) this.seesaw(s);
     for (const b of f.blocks || track.blocks.map(q => ({ ...q, a: 0 }))) if (seen(b.x, 1)) this.block(b);
@@ -141,6 +142,11 @@ export class View {
     if (ok) this.put(`frame ${world} ${plate}`, [-w / 2 - 0.05, -0.05, w / 2 + 0.05, h + 0.4], go); else go(c); c.restore();
   }
   put(key, box, paint, edge) { this.kept ? stamp(this.c, `${key} ${this.kept}`, this.kept, box, paint, edge) : paint(this.c); } // a ready-made picture of a small thing
+  bar(b) { // one note of a ride made of music: a short piece of moulding. Hit, it gives way for a moment and shines
+    const c = this.c, h = b.long / 2, box = [-h - 0.4, -0.75, h + 0.4, 0.35], line = () => trace([{ x: -h, y: 0 }, { x: h, y: 0 }], false); c.save(); c.globalAlpha = b.seen ?? 1; c.translate(b.x, b.y); c.rotate(b.a); c.translate(0, -(b.down || 0));
+    this.put(`bar ${b.long}`, box, c => paintTrack(c, { ...within({ x0: -9, y0: -9, x1: 9, y1: 9 }, { lines: [line()], rocks: [], thins: [], track: NOTHING }), edge: CREAM }));
+    if (b.lit > 0.02) { c.globalAlpha *= b.lit; this.put(`bar ${b.long} lit`, box, c => { const y = -THICK / 2; c.lineCap = 'round'; for (const [w, col, d] of [[THICK + 0.2, '#fffbe6', 0], [THICK + 0.1, '#7a4a10', 0], [THICK, '#ffd867', 0], [0.2, '#fff3c4', 0.07], [0.08, '#ffffff', 0.11]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(-h, y + d); c.lineTo(h, y + d); c.stroke(); } }); } c.restore();
+  }
   seesaw(s) { // what it stands on belongs to the track
     const c = this.c, h = s.len / 2; c.save(); c.translate(s.x, s.y); c.rotate(s.a);
     this.put(`beam ${h}`, [-h - 0.2, -0.3, h + 0.2, 0.3], c => {
