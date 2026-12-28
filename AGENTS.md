@@ -136,6 +136,14 @@ Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst 
 - Der Motor ist eine Aufnahme in vier Drehzahlen mit Gängen (`motor.js`), einzeln abschaltbar: rau, aber nicht laut, nichts Scharfes in den Höhen.
 - Musik und Motor werden vor dem ersten Tippen geladen. Ton erlaubt der Browser erst beim Loslassen des Fingers, deshalb hört `sound.js` auch auf `pointerup`.
 
+## Programmieren mit Claude Code und Codex
+- **Einstieg.** Zweig, lokale Änderungen, betroffene Aufrufer und Tests prüfen. Fremde Arbeit erhalten. Bei größeren Änderungen vorab knapp festlegen, woran Erfolg und ein möglicher Irrtum erkennbar sind.
+- **Umsetzung.** Bestehende Muster nutzen. Die Ursache mit einer überschaubaren Änderung beheben, einschließlich Fehlerpfad. Umbauten und neue Abhängigkeiten nur mit konkretem Nutzen für die Aufgabe.
+- **Gegenprobe.** Fehler möglichst vorab nachstellen. Sollwert unabhängig bestimmen, gezielt testen, dann die Projektprüfungen ausführen. Tests nie für ein grünes Ergebnis abschwächen. Abschließend den gesamten Diff auf Nebenwirkungen, fremde Dateien und vertrauliche Daten prüfen.
+- **Früh hinweisen.** Bei erheblichen Risiken, widersprüchlichen Anforderungen oder fehlenden Belegen kurz Auswirkung und Empfehlung nennen. Bestehende Fehler von neuen trennen. Nur bei relevanten offenen Entscheidungen oder nötiger Freigabe nachfragen.
+- **Kontext.** Nur relevante Ausschnitte laden. Nach zwei Fehlversuchen am selben Problem die Annahmen neu prüfen und bei Bedarf einen frischen Chat anbieten. Übergabe mit Ziel, Zweig und Commit, lokalen Änderungen, kleinstem Beispiel, Prüfstand und nächstem Schritt. Den Chat nie eigenmächtig leeren.
+- **Beispiel.** Bei abweichenden Fahrten Strecke, Fahrzeug, Eingabefolge und Node-Version festhalten. Zuerst mit der Node-Version aus `.github/workflows/deploy.yml` vergleichen. Bei `tafel5` fiel der Streckentest lokal unter Node 24 durch und bestand unter Node 22. Keine Zielzeit an einen unerklärten Unterschied anpassen.
+
 ## Technik
 - Reines JavaScript, planck.js, Canvas, esbuild. Keine weiteren Abhängigkeiten ohne Grund. Physik fest mit 120 Schritten je Sekunde, unabhängig vom Bild. In Endlos und zur Musik (`grows`) wird Boden stückweise gelegt und geräumt (`sync` in `sim.js`).
 - **Flüssig fahren:** Beim Fahren werden nur fertige Bilder kopiert, keine Linie gezogen. Strecke in Quadraten von 512 Punkten (`cells.js`, `trace.js`), von einem Worker vorausgemalt, höchstens 56 MB. Fahrzeuge sind Stempel (`stamp` in `bikeart.js`), Kleines `put` in `view.js`. Neues immer vorab malen. Die Worker malen mit dem Prozessor (`willReadFrequently`). Kommt das Handy nicht mit, wird das Bild etwas gröber (`ease`).
