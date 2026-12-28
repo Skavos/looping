@@ -80,10 +80,12 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 - **Editor:** Die Strecke zeichnet man mit dem Finger (Teil `z`, `drawn` in `levels.js`), geglättet, immer nach rechts. Loopings und alles Besondere bleiben fertige Teile.
 
 ## Rennen (`cup.js`, `pairs.js`)
-- **Jedes Mal ein anderes** (auf Wunsch): fünf Strecken aus fünf Gemälden, von leicht nach schwer, je mit einem vorgegebenen, anderen Fahrzeug aus der Garage, nie die vom letzten Mal. Gewürfelt wird nur, was das Fahrzeug auf der Strecke schafft (`PAIRS`, gemessen mit `tools/pairs.mjs`).
-- **Drei Gegner** (Direktorin, Maler, Wärter) fahren dasselbe Fahrzeug als Schatten: die gelernte Fahrt von Flitzer oder Blitz, gestreckt auf eine Zeit zwischen drei und zwei Sternen. Sie stürzen auch einmal. Nach den letzten fünf Rennen werden sie etwas schneller oder langsamer, nie mitten in einem Rennen.
-- **Punkte** 5, 3, 2, 1 je Strecke, bei Gleichstand zählt die Zeit. **Ein Sturz kostet Sekunden** (`mend`, `getUp` in `sim.js`): Man steht ein Stück davor wieder auf, die Uhr läuft weiter. Das gibt es nur hier.
-- Ohne Sturz zählt die Fahrt auch als gewöhnliche Fahrt (Sterne, Bestzeit). Ein angefangenes Rennen wartet (`store.cup`). „Gleiches Rennen“ fährt auch gegen den eigenen letzten Lauf.
+- **Jedes Mal ein anderes** (auf Wunsch): fünf Strecken aus fünf Gemälden, von leicht nach schwer. Gewürfelt wird nur, was die Fahrzeuge auf der Strecke schaffen (`PAIRS`, gemessen mit `tools/pairs.mjs`).
+- **Fahrzeug wählen** (auf Wunsch): vor jeder Strecke zwei zur Wahl, immer mit gleich viel PS (`offers`), jedes nur einmal je Rennen (`free`). Darüber sieht man die ganze Strecke (`openPick`). Die Gegner fahren immer dasselbe wie man selbst, darum bringt ein starkes keinen Vorteil.
+- **Drei Versuche je Strecke, die beste Zeit zählt** (auf Wunsch, `tried`): Die Uhr beginnt jedes Mal bei null. Sobald eine Zeit da ist, darf man weitergehen oder noch einmal fahren. Ohne Zeit nach drei Versuchen ist man dort Letzter. „Neu starten“ kostet einen Versuch, das Spiel zu verlassen keinen.
+- **Drei Gegner mit Charakter** (auf Wunsch, `WHO`): Die Direktorin ist schnell und stürzt am häufigsten, der Maler ist mal großartig, mal schlecht, der Wärter gleichmäßig und fast immer sicher. Sie fahren als Schatten die gelernte Fahrt von Flitzer oder Blitz, gestreckt auf ihre Zeit. Nach den letzten fünf Rennen werden sie etwas schneller oder langsamer, nie mitten in einem Rennen.
+- **Punkte** 5, 3, 2, 1 je Strecke, im Finale doppelt (auf Wunsch). Bei Gleichstand zählt das Finale.
+- Jede Ankunft zählt auch als gewöhnliche Fahrt (Sterne, Bestzeit). Ein angefangenes Rennen wartet (`store.cup`), auch zwischen den Versuchen. „Gleiches Rennen“ fährt auch gegen den eigenen letzten Lauf.
 - Karte ganz links unter „Strecken“, beim Rollen immer sichtbar. Kein Knopf auf dem Start, keine Belohnung, die verfällt.
 
 ## Endlos (`endless.js`, `steep.js`, `skill.js`, `trail.js`, `rare.js`)

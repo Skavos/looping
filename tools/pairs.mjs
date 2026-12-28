@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { LEVELS, trackOf } from '../src/levels.js';
 import { BIKES, leadOf } from '../src/bikes.js';
 import { person } from './flow.mjs';
-import { draw, table, placeIn, over, orderOf } from '../src/cup.js';
+import { draw, table, placeIn, orderOf, choose, tried, count, free, LEGS, TRIES, MOST } from '../src/cup.js';
 const [job, ...rest] = process.argv.slice(2), RIDES = 12, HAND = { late: 7, shaky: 0.2, top: 0.95 };
 if (job === 'ride') {
   const [part, parts, file, only] = rest;
@@ -17,10 +17,12 @@ if (job === 'write') {
   const rows = LEVELS.filter(l => all[l.id]).map(l => { const q = all[l.id], fit = BIKES.filter(b => q[b.id]?.[0] >= RIDES / 3).map(b => { const lead = q[leadOf(b.id)], k = lead[0] ? q[b.id][1] / lead[1] : 1; return `${b.id}: [${Math.round((1 - q[b.id][0] / RIDES) * 100)}, ${Math.round(Math.max(0.9, Math.min(1.5, k)) * 100)}]`; }); return `  ${l.id}: { ${fit.join(', ')} },`; });
   fs.writeFileSync('src/pairs.js', `// Written by tools/pairs.mjs: who may ride which track in a race: [falls in percent, time in percent of the Flitzer's or the Blitz's]\nexport const PAIRS = {\n${rows.join('\n')}\n};\n`); console.log(rows.length, 'tracks');
 }
-if (job === 'race') { // one after the other, so that the rivals follow the results; the first five do not count
-  const [n = 20, who = 'geübt', count = 23] = rest, hand = { neu: { late: 14, shaky: 0.4, top: 0.85 }, geübt: HAND, gut: { late: 4, shaky: 0.1, top: 1 } }[who], own = BIKES.slice(0, +count).map(b => b.id), open = LEVELS.map((_, i) => i).filter(i => +count > 9 || i % 5 === 0), last = [], places = [0, 0, 0, 0], legs = [0, 0, 0, 0]; let old = null, sum = 0;
+if (job === 'race') { // one after the other, so that the rivals follow the results; the first five do not count. He takes either vehicle, and tries again until he leads or has no try left
+  const [n = 20, who = 'geübt', count_ = 23] = rest, hand = { neu: { late: 14, shaky: 0.4, top: 0.85 }, geübt: HAND, gut: { late: 4, shaky: 0.1, top: 1 } }[who], own = BIKES.slice(0, +count_).map(b => b.id), open = LEVELS.map((_, i) => i).filter(i => +count_ > 9 || i % 5 === 0), last = [], places = [0, 0, 0, 0], legs = [0, 0, 0, 0], tries = [0, 0, 0], wins = [0, 0, 0]; let old = null, sum = 0, open5 = 0, none = 0;
   for (let k = 0; k < +n + 5; k++) { const c = draw(k * 31 + 7, open, own, old, last.slice(-5));
-    c.legs.forEach(({ id, bike }, j) => { let t = 0; for (let a = 0; a < 5; a++) { const q = person(trackOf(LEVELS.findIndex(l => l.id === id)), BIKES.find(b => b.id === bike), hand, k * 100 + j * 10 + a, { pace: [1, 0.9, 0.8][a % 3], max: 50, mend: true }); t += q.time; if (q.done) break; } c.mine.push(t); if (k > 4) legs[orderOf(c, j).findIndex(q => q.who === null)]++; });
-    old = c; const all = table(c), p = all.find(q => q.who === null).p; last.push(p); if (k > 4) { places[placeIn(all) - 1]++; sum += p; } }
-  console.log(who, `${count} vehicles`, 'places', places.join(' '), 'on the tracks', legs.join(' '), 'points', (sum / n).toFixed(1));
+    for (let j = 0; j < LEGS; j++) { const { id, bikes } = c.legs[j], may = bikes.filter(b => free(c, b)), bike = may[k % may.length], first = table(c); if (j === LEGS - 1 && k > 4 && Math.abs(first.find(q => q.who === null).p - (first[0].who === null ? first[1] : first[0]).p) <= 8) open5++;
+      choose(c, bike); let used = 0; while (c.now) { const q = person(trackOf(LEVELS.findIndex(l => l.id === id)), BIKES.find(b => b.id === bike), hand, k * 100 + j * 10 + used, { pace: [1, 0.9, 1][used], max: 50 }); used++; tried(c, q.done ? q.time : 0); if (c.now?.t && orderOf({ ...c, mine: [...c.mine, c.now.t], rode: [...c.rode, bike] }, j)[0].who === null) count(c); }
+      if (k > 4) { tries[used - 1]++; if (!c.mine[j]) none++; legs[orderOf(c, j).findIndex(q => q.who === null)]++; } }
+    old = c; const all = table(c), p = all.find(q => q.who === null).p; last.push(p / MOST); if (k > 4) { places[placeIn(all) - 1]++; if (all[0].who !== null) wins[all[0].who]++; sum += p; } }
+  console.log(who, `${count_} vehicles`, 'places', places.join(' '), 'on the tracks', legs.join(' '), 'points', (sum / n).toFixed(1), 'tries', tries.join(' '), 'no time', none, 'won by the rivals', wins.join(' '), 'still open before the finale', open5);
 }

@@ -100,6 +100,8 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 | Direktorin, Maler, Wärter | die drei Gegner im Rennen, aus dem Museum | |
 | Rennen | fünf Strecken hintereinander gegen drei Gegner | Turnier, Großer Preis |
 | Neues Rennen, Gleiches Rennen | wie „Neue Strecke“ und „Gleiche Strecke“ in Endlos | |
+| Versuch | eine von drei Fahrten auf einer Strecke im Rennen | Leben (die gibt es in Endlos) |
+| Finale, Siegerehrung | die fünfte Strecke, danach das Podest | |
 | Fahrzeug | alles aus der Garage | Bike |
 | Spielstand | alles Gespeicherte | Sicherung |
 

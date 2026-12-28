@@ -63,13 +63,15 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Rennen über fünf Strecken, jedes Mal neu gewürfelt, mit vorgegebenen Fahrzeugen | Wunsch des Nutzers: viel Abwechslung, jedes Mal etwas anderes, gegen eine Zeit oder einen Geist, mit Punkten. Der frühere „Große Preis“ hatte feste Strecken je Gemälde und das eigene Fahrzeug, darum war er bald bekannt. |
+| Rennen über fünf Strecken, jedes Mal neu gewürfelt | Wunsch des Nutzers: viel Abwechslung, jedes Mal etwas anderes, gegen eine Zeit oder einen Geist, mit Punkten. Der frühere „Große Preis“ hatte feste Strecken je Gemälde und das eigene Fahrzeug, darum war er bald bekannt. |
 | Karte links unter „Strecken“, kein Knopf auf dem Start | Das Spiel soll nicht wieder zu voll werden. Die Karte bleibt beim Rollen stehen, sonst sähe man sie bei den hinteren Gemälden nicht. |
-| Punkte für Plätze statt einer Gesamtzeit | Ein verpatzter Lauf kostet höchstens vier Punkte, nicht das ganze Rennen. |
-| Ein Sturz setzt zurück, die Uhr läuft weiter | Von vorn beginnen hieße immer Platz vier. Erst ein kurzer Anlauf, an derselben Stelle jedes Mal ein längerer, nach vier Versuchen beginnt die Strecke neu. |
-| Gegner stürzen etwa so oft wie ein geübter Fahrer | Ohne das war man mit einem Sturz fast immer Letzter. |
-| Die drei liegen nah beieinander, und ihre Reihenfolge wechselt | Zuerst war die Direktorin fast immer vorn, und ein geübter Testfahrer gewann eins von zwölf Rennen. Jetzt gewinnt er etwa jedes fünfte, ein guter gut zwei von fünf, ein Anfänger etwa jedes siebte. Es sind nur je 14 Rennen gemessen, ohne Übung auf den Strecken. |
+| Drei Versuche je Strecke, die beste Zeit zählt | Wunsch des Nutzers. Vorher setzte ein Sturz zurück und die Uhr lief weiter: Mit einem Sturz war man fast immer Letzter, und das nervte. Mit einer sicheren Zeit kann man jetzt etwas wagen. |
+| Zwei Fahrzeuge zur Wahl, mit gleich viel PS, jedes einmal je Rennen | Wunsch des Nutzers, vorher war es vorgegeben. 100 gegen 300 PS wäre keine echte Taktik: Die Gegner fahren dasselbe Fahrzeug, und die Ziele richten sich nach der Klasse. Mit weniger als zehn Fahrzeugen in der Garage kommt eins zweimal vor und ist dann vielleicht schon gefahren. |
+| Finale mit doppelten Punkten, bei Gleichstand zählt das Finale | Vom Nutzer gewählt. Gemessen über je 40 Rennen: In 27 bis 35 davon war vor dem Finale noch alles offen (höchstens 8 Punkte Abstand). |
+| Gegner mit Charakter | Vom Nutzer gewählt. Ein guter Testfahrer gewinnt 11 von 40 Rennen, ein geübter 12, ein Anfänger 9, die Direktorin 11 bis 13, der Maler 10 bis 12, der Wärter 5 bis 8. Die Testfahrer kennen die Strecken nicht, das ist nur ein grober Anhalt. Zuerst gewann der Wärter nie, er war zu langsam. |
+| Punkte für Plätze statt einer Gesamtzeit | Ein verpatzter Lauf kostet vier Punkte, im Finale acht, nicht das ganze Rennen. |
 | Nur Paare aus Fahrzeug und Strecke, bei denen der Testfahrer mindestens vier von zwölf Malen ankommt | Mit manchem Fahrzeug ist eine Strecke kaum zu schaffen. Ganz schwere Strecken kommen deshalb im Rennen selten oder nie vor. |
+| Nicht gewählt: Ausscheiden, nachlegende Gegner, besondere Bedingungen, eigene Rennstrecken, andere Aufgaben | Dem Nutzer im Dezember 2026 angeboten. |
 
 ## Endlos
 

@@ -1,4 +1,4 @@
-// A race: five tracks from five paintings, drawn anew every time, each with a vehicle that is given. Three rivals ride the same vehicle; the places bring points, so one bad track does not lose everything.
+// A race: five tracks from five paintings, drawn anew every time. On each one picks one of two vehicles and has three tries, the best time counts. Three rivals ride the same vehicle; the places bring points, in the finale twice as many.
 // The rivals ride the recorded ride of the Flitzer or the Blitz, faster or slower. How fast follows the goals of the track and how the vehicle does there (pairs.js), a little also the last five races.
 import { LEVELS } from './levels.js';
 import { BIKES, bikeById, leadOf } from './bikes.js';
@@ -7,47 +7,70 @@ import { PAIRS } from './pairs.js';
 import { RATE } from './store.js';
 import { dice } from './endless.js';
 
-export const LEGS = 5, POINTS = [5, 3, 2, 1], NAMES = ['Direktorin', 'Maler', 'Wärter'], TO = ['der Direktorin', 'dem Maler', 'dem Wärter'];
-const PACE = [0.5, 0.72, 0.95], WAVER = 0.5, FALLS = [0.6, 0.8, 1]; // from three stars (0) to two (1), how much that changes from track to track, and how often they fall where a practised rider always falls
+export const LEGS = 5, TRIES = 3, POINTS = [5, 3, 2, 1], NAMES = ['Direktorin', 'Maler', 'Wärter'], TO = ['der Direktorin', 'dem Maler', 'dem Wärter'];
+export const worth = (n, k) => POINTS[k] * (n === LEGS - 1 ? 2 : 1), MOST = POINTS[0] * (LEGS + 1); // points for place k on track n
+// Each has a character. pace: from three stars (0) to two (1); waver: how much that changes from track to track; risk: how often he falls on all three tries, at any rate and where a practised rider always falls
+const WHO = [{ pace: 0.1, waver: 0.3, risk: [0.14, 0.5] }, { pace: 0.32, waver: 0.85, risk: [0.03, 0.3] }, { pace: 0.32, waver: 0.2, risk: [0, 0.05] }];
 const LONG = 26, HARD = [[0, 20], [5, 35], [15, 45], [25, 55], [35, 67]]; // no longer tracks (three stars, in seconds); how often a practised rider falls on the first track, on the second and so on
 const add = l => l.reduce((a, b) => a + b, 0), cent = t => Math.round(t * 100) / 100, pairOf = (id, bike) => PAIRS[id]?.[bike];
 
-// open: numbers of the tracks one may ride; bikes: ids of the vehicles in the garage; before: the race before this one, it shall not be the same again; last: points of the last races
-export function draw(seed, open, bikes, before = null, last = []) {
-  const D = dice(seed).next, pick = l => l[Math.floor(D() * l.length)], mix = l => l.map(q => [D(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]), old = new Set(before?.legs.map(l => l.bike)), gone = new Set(before?.legs.map(l => l.id));
-  const line = [...mix(bikes.filter(b => !old.has(b))), ...mix(bikes.filter(b => old.has(b)))], five = mix(Array.from({ length: LEGS }, (_, i) => line[i % line.length])), worlds = new Set(), used = new Set(), legs = [];
-  const fits = (bike, i) => { const l = LEVELS[i]; return !used.has(l.id) && pairOf(l.id, bike) && goalsOf(bike, l.id)[0] <= LONG; }, off = (bike, i, [a, b]) => { const f = pairOf(LEVELS[i].id, bike)[0]; return f < a ? a - f : f > b ? f - b : 0; };
-  five.forEach((bike, n) => { // as hard as it shall be here, from a painting that was not there yet and not from the last race, as far as that is possible
-    if (!open.some(i => fits(bike, i))) bike = 'flitzer'; const all = open.filter(i => fits(bike, i)), rest = all.filter(i => !worlds.has(LEVELS[i].world)), fresh = rest.filter(i => !gone.has(LEVELS[i].id)), from = fresh.length ? fresh : rest.length ? rest : all, near = Math.min(...from.map(i => off(bike, i, HARD[n]))), i = pick(from.filter(i => off(bike, i, HARD[n]) <= near + 3));
-    const l = LEVELS[i]; worlds.add(l.world); used.add(l.id); legs.push({ id: l.id, bike, ...l.rev && { v: l.rev } });
-  });
-  const skill = last.length ? Math.max(-1, Math.min(1, (add(last) / last.length - 13) / 6)) : 0; // from the points of the last races: whoever always wins meets quicker rivals, whoever always loses slower ones
-  const field = NAMES.map((_, r) => legs.map(({ id, bike }) => { const [three, two, master] = goalsOf(bike, id), [falls, slow] = pairOf(id, bike), k = PACE[r] - skill * (skill < 0 ? 1.5 : 0.5) + (D() * 2 - 1) * WAVER, t = Math.max(master || 0, three + (two - three) * k) * slow / 100, fell = D() < falls / 100 * FALLS[r]; return fell ? [cent(t), +(0.2 + D() * 0.6).toFixed(2), cent(1.8 + D() * 1.4)] : [cent(t)]; })); // [seconds of the ride itself, where on it he falls, seconds that costs]
-  return { seed, legs, field, mine: [], runs: [] };
+// Two vehicles for each track, always of the same class, so that it is not the engine that decides. With ten in the garage none is offered twice, with five or more each can be ridden once
+function offers(line) {
+  const many = line.length, two = [], pool = [...line], like = a => b => b !== a && leadOf(b) === leadOf(a);
+  if (many < 10) return Array.from({ length: LEGS }, (_, i) => { const a = line[i % many], b = line[(i + (many > 5 ? 5 : 1)) % many]; return like(a)(b) ? [a, b] : [a]; });
+  while (two.length < LEGS && pool.length) { const a = pool.shift(), j = pool.findIndex(like(a)); if (j >= 0) two.push([a, pool.splice(j, 1)[0]]); }
+  while (two.length < LEGS) two.push([line[two.length]]); return two;
 }
-export const again = c => ({ ...c, mine: [], runs: [], was: { mine: c.mine, runs: c.runs } }); // the same once more, against the last try
+// open: numbers of the tracks one may ride; bikes: ids of the vehicles in the garage; before: the race before this one, it shall not be the same again; last: share of all points in the last races
+export function draw(seed, open, bikes, before = null, last = []) {
+  const D = dice(seed).next, pick = l => l[Math.floor(D() * l.length)], mix = l => l.map(q => [D(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]), old = new Set(before?.rode), gone = new Set(before?.legs.map(l => l.id));
+  const line = [...mix(bikes.filter(b => !old.has(b))), ...mix(bikes.filter(b => old.has(b)))], two = mix(offers(line)), worlds = new Set(), used = new Set(), legs = [];
+  const fits = (all, i) => { const l = LEVELS[i]; return !used.has(l.id) && all.every(b => pairOf(l.id, b) && goalsOf(b, l.id)[0] <= LONG); }, off = (all, i, [a, b]) => { const f = add(all.map(q => pairOf(LEVELS[i].id, q)[0])) / all.length; return f < a ? a - f : f > b ? f - b : 0; };
+  two.forEach((offer, n) => { // as hard as it shall be here, from a painting that was not there yet and not from the last race, as far as that is possible
+    const two = [offer, offer.slice(0, 1), ['flitzer']].find(q => open.some(i => fits(q, i))), all = open.filter(i => fits(two, i)), rest = all.filter(i => !worlds.has(LEVELS[i].world)), fresh = rest.filter(i => !gone.has(LEVELS[i].id)), from = fresh.length ? fresh : rest.length ? rest : all, near = Math.min(...from.map(i => off(two, i, HARD[n]))), i = pick(from.filter(i => off(two, i, HARD[n]) <= near + 3));
+    const l = LEVELS[i]; worlds.add(l.world); used.add(l.id); legs.push({ id: l.id, bikes: two, ...l.rev && { v: l.rev } });
+  });
+  const skill = last.length ? Math.max(-1, Math.min(1, (add(last) / last.length - 0.52) / 0.24)) : 0; // whoever always wins meets quicker rivals, whoever always loses slower ones
+  const field = WHO.map(({ pace, waver, risk }) => legs.map(({ id, bikes }) => { const luck = (D() * 2 - 1) * waver, bad = D(), spot = +(0.25 + D() * 0.6).toFixed(2); return bikes.map(bike => { // the same luck, whichever vehicle is picked
+    const [three, two, master] = goalsOf(bike, id), [falls, slow] = pairOf(id, bike), k = pace - skill * (skill < 0 ? 1.2 : 0.4) + luck, t = cent(Math.max(master || 0, three + (two - three) * k) * slow / 100); return bad < risk[0] + falls / 100 * risk[1] ? [t, spot] : [t]; }); }));  // [seconds of the ride, where on it he falls: then he has no time here]
+  return { seed, legs, field, mine: [], rode: [], runs: [], now: null };
+}
+export const again = c => ({ ...c, mine: [], rode: [], runs: [], now: null, was: { mine: c.mine, rode: c.rode, runs: c.runs } }); // the same once more, against the last try
 export const over = c => c.mine.length === LEGS;
-export const timeOf = ([t, , lost = 0]) => cent(t + lost);
-// who came in how on this track: [{ who: 0..2 or null for me, t }], the fastest first
-export const orderOf = (c, n) => [{ who: null, t: c.mine[n] }, ...c.field.map((f, who) => ({ who, t: timeOf(f[n]) }))].sort((a, b) => a.t - b.t || (a.who === null ? -1 : b.who === null ? 1 : 0)); // level means the place is mine
-// everybody's points after the tracks ridden so far, the most first; level: whoever needed less time in all
+export const free = (c, bike) => !c.rode.includes(bike) || c.legs[c.mine.length].bikes.every(b => c.rode.includes(b)); // each vehicle once in a race, unless the garage is too small for that
+// The track one is on. now: { bike, used: tries so far, t: the best time of them (0: none yet), run: that ride }
+export const choose = (c, bike) => { c.now = { bike, used: 0, t: 0, run: '' }; };
+export function tried(c, t = 0, run = '') { // a try is over, t = 0 after a fall; the third one ends the track. True: it was the best so far
+  const q = c.now, best = t > 0 && (!q.t || t < q.t); q.used++; if (best) { q.t = t; q.run = run; } if (q.used >= TRIES) count(c); return best;
+}
+export function count(c) { const { bike, t, run } = c.now; c.mine.push(t); c.rode.push(bike); c.runs.push(run); c.now = null; }
+export const soFar = c => c.now?.t ? { ...c, mine: [...c.mine, c.now.t], rode: [...c.rode, c.now.bike] } : c; // as if one went on now
+export const plansOf = (c, n, bike) => c.field.map(f => f[n][Math.max(0, c.legs[n].bikes.indexOf(bike))]);
+// who came in how on this track: [{ who: 0..2 or null for me, t: 0 without a time }], the fastest first, then whoever fell, the furthest first. Three falls of mine are always the last place
+export const orderOf = (c, n) => [{ who: null, t: c.mine[n], far: -1 }, ...plansOf(c, n, c.rode[n]).map(([t, spot], who) => ({ who, t: spot ? 0 : t, far: spot || 0 }))].sort((a, b) => (a.t ? 0 : 1) - (b.t ? 0 : 1) || (a.t ? a.t - b.t : b.far - a.far) || (a.who === null ? -1 : b.who === null ? 1 : 0)); // level means the place is mine
+// everybody's points after the tracks ridden so far, the most first; level: whoever did better on the last track, so in the end in the finale
 export function table(c) {
-  const n = c.mine.length, all = [null, 0, 1, 2].map(who => ({ who, p: 0, t: 0 })); for (let i = 0; i < n; i++) orderOf(c, i).forEach((q, k) => { const a = all.find(z => z.who === q.who); a.p += POINTS[k]; a.t += q.t; }); return all.sort((a, b) => b.p - a.p || a.t - b.t || (a.who === null ? -1 : 1));
+  const n = c.mine.length, all = [null, 0, 1, 2].map(who => ({ who, p: 0, k: 0 })); for (let i = 0; i < n; i++) orderOf(c, i).forEach((q, k) => { const a = all.find(z => z.who === q.who); a.p += worth(i, k); a.k = k; }); return all.sort((a, b) => b.p - a.p || a.k - b.k || (a.who === null ? -1 : 1));
 }
 export const placeIn = l => l.findIndex(q => q.who === null) + 1;
-export const goodRace = c => !!c && Array.isArray(c.legs) && c.legs.length === LEGS && c.legs.every(l => LEVELS.some(q => q.id === l?.id && q.rev === l.v) && BIKES.some(b => b.id === l.bike)) && Array.isArray(c.field) && c.field.length === 3 && c.field.every(f => Array.isArray(f) && f.length === LEGS && f.every(t => Array.isArray(t) && t[0] > 0 && t.every(v => v >= 0 && v < 1e4))) && good(c) && (!c.was || good(c.was));
-const good = c => Array.isArray(c.mine) && c.mine.length <= LEGS && c.mine.every(t => t > 0 && t < 1e4) && Array.isArray(c.runs) && c.runs.every(r => typeof r === 'string');
 
-// A rival on the track. run: the recorded ride of the Flitzer or the Blitz, t: how long that took, plan: [seconds, where he falls, seconds that costs]
+const time = t => t >= 0 && t < 1e4, plan = p => Array.isArray(p) && p[0] > 0 && p.every(time);
+const good = c => Array.isArray(c.mine) && c.mine.length <= LEGS && c.mine.every(time) && [c.rode, c.runs].every(l => Array.isArray(l) && l.every(q => typeof q === 'string')) && c.rode.length === c.mine.length;
+export const goodRace = c => !!c && Array.isArray(c.legs) && c.legs.length === LEGS && c.legs.every(l => LEVELS.some(q => q.id === l?.id && q.rev === l.v) && Array.isArray(l.bikes) && l.bikes.length && l.bikes.every(b => BIKES.some(q => q.id === b)))
+  && Array.isArray(c.field) && c.field.length === 3 && c.field.every(f => Array.isArray(f) && f.length === LEGS && f.every((l, n) => Array.isArray(l) && l.length === c.legs[n].bikes.length && l.every(plan))) && good(c) && (!c.was || good(c.was)) && (!c.now || !over(c) && c.legs[c.mine.length].bikes.includes(c.now.bike) && c.now.used >= 0 && c.now.used < TRIES && time(c.now.t) && typeof c.now.run === 'string');
+// The first races gave one vehicle and let the clock run on after a fall: one that still waits goes on by the new rules
+export function newer(c) {
+  try { if (!c?.legs?.[0]?.bike) return c; const rode = q => ({ mine: q.mine, runs: q.runs, rode: c.legs.slice(0, q.mine.length).map(l => l.bike) }); return { seed: c.seed, legs: c.legs.map(({ bike, ...l }) => ({ ...l, bikes: [bike] })), field: c.field.map(f => f.map(([t, , lost = 0]) => [[cent(t + lost)]])), ...rode(c), now: null, ...c.was && { was: rode(c.was) } }; } catch { return null; }
+}
+
+// A rival on the track. run: the recorded ride of the Flitzer or the Blitz, t: how long that took, plan: [seconds, where he falls]
 export class Rival {
-  constructor(run, t, [ride, spot = 2, lost = 0]) { this.run = run; this.k = t / ride; this.ride = ride; this.spot = spot * ride; this.lost = lost; this.i = 0; }
-  at(clock) { // where he is on the recorded ride, in its seconds; null while he lies there, and once he has arrived
-    if (clock >= this.spot && clock < this.spot + this.lost) return null; const t = (clock < this.spot ? clock : clock - this.lost) * this.k; return t * RATE < this.run.length ? t : null;
-  }
-  passed(x, y, back = false) { // when he came by here; back: one was set back, so it lies somewhere behind
-    const { run, i } = this, from = back ? 0 : Math.max(0, i - 6), to = Math.min(run.length - 1, back ? i : i + 45); let best = i, d = Infinity;
-    for (let j = from; j <= to; j++) { const q = (run[j][0] - x) ** 2 + (run[j][1] - y) ** 2; if (q < d) { d = q; best = j; } }
-    if (d < 64 || back) this.i = best; const t = this.i / RATE / this.k; return t < this.spot ? t : t + this.lost;
+  constructor(run, t, [ride, spot]) { this.run = run; this.k = t / ride; this.ends = spot ? spot * ride : Infinity; this.i = 0; }
+  at(clock) { const t = clock * this.k; return clock < this.ends && t * RATE < this.run.length ? t : null; } // where he is on the recorded ride, in its seconds; null once he has fallen or arrived
+  passed(x, y) { // when he came by here; never, if he fell before
+    const { run, i } = this, to = Math.min(run.length - 1, i + 45); let best = i, d = Infinity;
+    for (let j = Math.max(0, i - 6); j <= to; j++) { const q = (run[j][0] - x) ** 2 + (run[j][1] - y) ** 2; if (q < d) { d = q; best = j; } }
+    if (d < 64) this.i = best; const t = this.i / RATE / this.k; return t < this.ends ? t : Infinity;
   }
 }
 // The recorded ride belongs to another vehicle: this lifts its middle to where that of the one shown here lies above the line

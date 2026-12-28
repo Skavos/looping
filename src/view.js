@@ -55,11 +55,11 @@ export class View {
   }
 
   // Before a ride: the whole track for a moment, then the camera comes down to the start, at once if somebody wants to go
-  survey() {
-    this.far = null; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.grows || t.bars || !this.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  survey(stay) { // stay: it does not come down, one is still choosing. The lower half belongs to the choice then
+    this.far = null; if (stay) this.cam.h = 10; const t = this.track, all = [...t.strips, ...t.stars].flat(); if (t.grows || t.bars || !this.w || !stay && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of all) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-    const h = Math.max((y1 - y0) * 1.5 + 4, (x1 - x0) * 1.12 * this.h / this.w); if (h < 18) return; const way = new Path2D(); for (const l of [...this.lines.map(q => q.shape || q.line), ...this.rocks.map(q => q.edge)]) l.forEach((p, i) => i ? way.lineTo(p.x, p.y) : way.moveTo(p.x, p.y)); for (const q of t.pegs) { way.moveTo(q.x + q.r, q.y); way.arc(q.x, q.y, q.r, 0, 7); }
-    this.far = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - h * 0.04, h, way, t: 0, hold: 1.1, fly: 0.75 };
+    const h = stay ? Math.max((y1 - y0) * 3.4 + 4, (x1 - x0) * 1.12 * this.h / this.w, 18) : Math.max((y1 - y0) * 1.5 + 4, (x1 - x0) * 1.12 * this.h / this.w); if (h < 18) return; const way = new Path2D(); for (const l of [...this.lines.map(q => q.shape || q.line), ...this.rocks.map(q => q.edge)]) l.forEach((p, i) => i ? way.lineTo(p.x, p.y) : way.moveTo(p.x, p.y)); for (const q of t.pegs) { way.moveTo(q.x + q.r, q.y); way.arc(q.x, q.y, q.r, 0, 7); }
+    this.far = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - h * (stay ? 0.14 : 0.04), h, way, t: 0, hold: stay ? Infinity : 1.1, fly: 0.75 };
   }
   hurry() { const f = this.far; if (f && f.t < f.hold) { f.t = f.hold; f.fly = 0.4; } }
   glide(dt) { // where the camera is on its way down to its real place

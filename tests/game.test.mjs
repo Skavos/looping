@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { Sim, STEP } from '../src/sim.js';
-import { BIKES, bikeById, powerOf, GRAVITY, PACE } from '../src/bikes.js';
+import { BIKES, bikeById, leadOf, powerOf, GRAVITY, PACE } from '../src/bikes.js';
 import { Rainbow } from '../src/rainbow.js';
 import { LOOKS } from '../src/toys.js';
 import { Track } from '../src/track.js';
@@ -16,7 +16,7 @@ import { SKILL, HEARTS } from '../src/skill.js';
 import { Trail, lead } from '../src/trail.js';
 import { RATE, pack, unpack, tight, loose } from '../src/store.js';
 import { goalsOf } from '../src/records.js';
-import { LEGS, POINTS, draw, again as sameRace, over, orderOf, table, placeIn, goodRace, timeOf, liftOf, Rival } from '../src/cup.js';
+import { LEGS, TRIES, POINTS, MOST, worth, draw, again as sameRace, over, free, choose, tried, count, soFar, newer, orderOf, table, placeIn, goodRace, liftOf, Rival } from '../src/cup.js';
 import { PAIRS } from '../src/pairs.js';
 import { SCORE, LENGTH, TITLE, melody } from '../src/scores.js';
 import { Concert } from '../src/concert.js';
@@ -534,41 +534,49 @@ test('the goal is the painting and all above it and to the right of it, but not 
 });
 
 const ALL = LEVELS.map((_, i) => i), HALF = [0, 1, 2, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120], IDS = BIKES.map(b => b.id);
-test('a race: five tracks from five paintings, each with another vehicle from the garage, one that can ride it, and never the last race again', () => {
+const ridden = c => { for (let n = c.mine.length; n < LEGS; n++) { const b = c.legs[n].bikes.find(b => free(c, b)); assert.ok(b); choose(c, b); tried(c, 10); count(c); } return c; };
+test('a race: five tracks from five paintings, each with two vehicles of one class from the garage that can ride it, each ridden once, and never the last race again', () => {
   let old = null; const seen = new Set(), hard = [0, 0, 0, 0, 0];
   for (let k = 0; k < 300; k++) {
-    const own = k % 3 ? IDS.slice(0, 5 + k % 18) : IDS, c = draw(k * 7919, k % 2 ? ALL : HALF, own, old), ids = c.legs.map(l => l.id), at = ids.map(id => LEVELS.findIndex(l => l.id === id));
-    assert.ok(goodRace(c)); assert.equal(new Set(at.map(i => LEVELS[i].world)).size, LEGS); assert.equal(new Set(c.legs.map(l => l.bike)).size, LEGS); if (old) assert.ok(!old.legs.some(l => ids.includes(l.id)), 'other tracks than the last time');
-    c.legs.forEach((l, n) => { assert.ok(own.includes(l.bike) && (k % 2 || HALF.includes(at[n])) && PAIRS[l.id][l.bike], `${l.id} ${l.bike}`); if (k % 2 && k % 3 === 0) hard[n] += PAIRS[l.id][l.bike][0] / 50; seen.add(l.id); });
-    for (const f of c.field) f.forEach(([t], n) => { const [three, two, master] = goalsOf(c.legs[n].bike, ids[n]); assert.ok(t >= master * 0.9 - 0.01 && t < two * 1.9, `${ids[n]} ${t} ${three} ${two}`); });
-    assert.deepEqual(draw(k * 7919, k % 2 ? ALL : HALF, own, old), c, 'the same dice, the same race'); old = c;
+    const own = k % 3 ? IDS.slice(0, 5 + k % 18) : IDS, c = draw(k * 7919, k % 2 ? ALL : HALF, own, old, []), ids = c.legs.map(l => l.id), at = ids.map(id => LEVELS.findIndex(l => l.id === id));
+    assert.ok(goodRace(c)); assert.deepEqual(draw(k * 7919, k % 2 ? ALL : HALF, own, old, []), c, 'the same dice, the same race'); assert.equal(new Set(at.map(i => LEVELS[i].world)).size, LEGS); if (old) assert.ok(!old.legs.some(l => ids.includes(l.id)), 'other tracks than the last time');
+    c.legs.forEach((l, n) => { assert.ok(l.bikes.length === 2 || own.length < 7 || !(k % 2), `a choice: ${own.length} ${l.id} ${l.bikes}`); assert.equal(new Set(l.bikes.map(leadOf)).size, 1, 'both with the same power'); for (const b of l.bikes) assert.ok(own.includes(b) && (k % 2 || HALF.includes(at[n])) && PAIRS[l.id][b], `${l.id} ${b}`); if (k % 2 && k % 3 === 0) hard[n] += PAIRS[l.id][l.bikes[0]][0] / 50; seen.add(l.id); });
+    if (own.length >= 11 && k % 2) assert.equal(new Set(c.legs.flatMap(l => l.bikes)).size, 10, 'nothing is offered twice');
+    for (const f of c.field) f.forEach((two, n) => two.forEach(([t, spot], i) => { const [three, twoStars, master] = goalsOf(c.legs[n].bikes[i], ids[n]); assert.ok(t >= master * 0.9 - 0.01 && t < twoStars * 1.9 && (spot === undefined || spot > 0.2 && spot < 0.9), `${ids[n]} ${t} ${three}`); }));
+    old = ridden(c); assert.equal(new Set(old.rode).size, LEGS, 'another vehicle on each track'); assert.ok(over(old) && goodRace(old));
   }
-  assert.ok(seen.size > 90, `much of the game comes up: ${seen.size}`); for (let n = 1; n < 5; n++) assert.ok(hard[n] > hard[n - 1] + 3, `from easy to hard: ${hard.map(v => v.toFixed(0))}`);
-  for (let k = 0; k < 60; k++) { const c = draw(k, HALF, ['flitzer']); assert.ok(goodRace(c)); assert.equal(new Set(c.legs.map(l => l.id)).size, LEGS); for (const b of IDS) assert.ok(goodRace(draw(k, [0, 5, 10, 15, 20], [b]))); } // at the very beginning the garage holds one, and every vehicle finds its way
+  assert.ok(seen.size > 85, `much of the game comes up: ${seen.size}`); for (let n = 1; n < 5; n++) assert.ok(hard[n] > hard[n - 1] + 3, `from easy to hard: ${hard.map(v => v.toFixed(0))}`);
+  for (let k = 0; k < 60; k++) { const c = draw(k, HALF, ['flitzer']); assert.ok(goodRace(ridden(c))); assert.equal(new Set(c.legs.map(l => l.id)).size, LEGS); for (const b of IDS) assert.ok(goodRace(ridden(draw(k, [0, 5, 10, 15, 20], [b])))); } // at the very beginning the garage holds one, and every vehicle finds its way
 });
 
-test('the rivals ride at about two stars to three, follow the last results a little, and none of them always wins', () => {
-  const mean = last => { let sum = 0; for (let k = 0; k < 120; k++) { const c = draw(k, ALL, IDS, null, last); for (const f of c.field) f.forEach((q, n) => { sum += timeOf(q) / goalsOf(c.legs[n].bike, c.legs[n].id)[0]; }); } return sum / 1800; }, even = mean([]), quick = mean([25, 25, 25]), slow = mean([5, 5, 5]);
-  assert.ok(quick < even * 0.98 && slow > even * 1.02 && slow < even * 1.25, `${quick.toFixed(2)} ${even.toFixed(2)} ${slow.toFixed(2)}`);
-  const first = [0, 0, 0]; for (let k = 0; k < 120; k++) { const c = draw(k, ALL, IDS); for (let n = 0; n < LEGS; n++) { const t = c.field.map(f => timeOf(f[n])); first[t.indexOf(Math.min(...t))]++; } } assert.ok(first[0] > first[1] && first[1] > first[2] && first[2] > 60 && first[0] < 360, first.join(' '));
+test('the rivals ride at about two stars to three, follow the last results a little, and each has a character', () => {
+  const all = last => Array.from({ length: 150 }, (_, k) => draw(k, ALL, IDS, null, last)), mean = last => { let sum = 0; for (const c of all(last)) for (const f of c.field) f.forEach((q, n) => { sum += q[0][0] / goalsOf(c.legs[n].bikes[0], c.legs[n].id)[0]; }); return sum / 2250; }, even = mean([]), quick = mean([0.95, 1, 0.9]), slow = mean([0.2, 0.2, 0.2]);
+  assert.ok(quick < even * 0.99 && slow > even * 1.02 && slow < even * 1.25, `${quick.toFixed(2)} ${even.toFixed(2)} ${slow.toFixed(2)}`);
+  const t = [[], [], []], fell = [0, 0, 0]; for (const c of all([])) c.field.forEach((f, r) => f.forEach(([q], n) => { const [a, b] = goalsOf(c.legs[n].bikes[0], c.legs[n].id); t[r].push(q[0] / a); if (q[1]) fell[r]++; })); const mid = l => l.reduce((a, b) => a + b, 0) / l.length, wide = l => Math.sqrt(mid(l.map(v => (v - mid(l)) ** 2)));
+  assert.ok(mid(t[0]) < mid(t[1]) && mid(t[0]) < mid(t[2]), 'the Direktorin is the quickest'); assert.ok(fell[0] > fell[1] * 1.5 && fell[1] > fell[2] * 3 && fell[2] < 30, `and falls the most, the Wärter hardly ever: ${fell}`); assert.ok(wide(t[1]) > wide(t[2]) * 1.2, 'the Maler is good one day and bad the next');
 });
 
-test('points for places: the sum decides, level points go to whoever was quicker in all, and the same race once more remembers the last try', () => {
-  const c = { ...draw(5, ALL, IDS), field: [[[10], [10], [10], [10], [10]], [[11], [11], [11], [11], [11]], [[12, 0.5, 3], [9], [12], [12], [12]]], mine: [9.99, 11], runs: ['', ''] };
-  assert.deepEqual(orderOf(c, 0).map(q => q.who), [null, 0, 1, 2]); assert.deepEqual(orderOf(c, 1).map(q => q.who), [2, 0, null, 1], 'level means the place is mine'); const all = table(c); assert.deepEqual(all.map(q => q.p), [7, 6, 6, 3]); assert.deepEqual(all.map(q => q.who), [null, 0, 2, 1]); assert.equal(placeIn(all), 1); assert.ok(!over(c));
-  const d = { ...c, mine: [20, 20, 20, 20, 20], runs: ['a', 'b', 'c', 'd', 'e'] }; assert.ok(over(d)); assert.equal(placeIn(table(d)), 4); assert.equal(table(d).reduce((a, q) => a + q.p, 0), LEGS * POINTS.reduce((a, b) => a + b)); const e = sameRace(d); assert.ok(goodRace(e) && !over(e) && !e.mine.length && e.was.mine.length === 5 && e.legs === d.legs && e.field === d.field && !sameRace(e).was.was);
-  for (const bad of [null, {}, { ...c, legs: c.legs.slice(1) }, { ...c, legs: c.legs.map(l => ({ ...l, id: 'weg1' })) }, { ...c, legs: c.legs.map(l => ({ ...l, v: 99 })) }, { ...c, field: [] }, { ...c, mine: ['x'] }, { ...c, was: {} }]) assert.ok(!goodRace(bad), 'a race that no longer fits is dropped, not ridden');
+test('three tries, the best one counts, and one may go on after any that arrived', () => {
+  const c = draw(5, ALL, IDS), [a] = c.legs[0].bikes; choose(c, a); assert.ok(goodRace(c)); assert.ok(!tried(c)); assert.equal(soFar(c), c); assert.ok(tried(c, 12, 'x')); assert.deepEqual(soFar(c).mine, [12]); assert.equal(c.mine.length, 0, 'only as if'); assert.ok(!tried(c, 13, 'y')); assert.equal(c.now, null, 'the third ends it'); assert.deepEqual([c.mine, c.runs, c.rode], [[12], ['x'], [a]]); assert.ok(goodRace(c));
+  const [b] = c.legs[1].bikes; choose(c, b); tried(c, 9, 'z'); assert.equal(c.now.used, 1); assert.ok(goodRace(JSON.parse(JSON.stringify(c))), 'it waits between the tries'); count(c); assert.equal(c.mine[1], 9);
+  choose(c, c.legs[2].bikes[1]); for (let i = 0; i < TRIES; i++) tried(c); assert.equal(c.mine[2], 0); assert.equal(orderOf(c, 2)[3].who, null, 'three falls: the last place, even if others fell as well');
 });
 
-test('a rival is measured where one is oneself, also in a circle and after being set back, and a fall holds him up', () => {
-  const run = Array.from({ length: 150 }, (_, i) => i < 75 ? [i, 0, 0] : [150 - i, 6, 0]), s = new Rival(run, 10, [15]); for (let i = 0; i < 60; i++) assert.ok(Math.abs(s.passed(i, 0) - i / 10) < 0.1); assert.ok(Math.abs(s.passed(30, 0, true) - 3) < 0.1);
-  const q = new Rival(run, 10, [15, 0.4, 2]); assert.ok(Math.abs(q.at(3) - 2) < 1e-9); assert.equal(q.at(7), null, 'he lies there'); assert.ok(Math.abs(q.at(11) - 6) < 1e-9); assert.equal(q.at(17.1), null, 'he has arrived'); for (let i = 0; i < 60; i += 5) q.passed(i, 0); assert.ok(Math.abs(q.passed(70, 0) - 9) < 0.1);
+test('points for places, twice as many in the finale: level points go to whoever did better there, and the same race once more remembers the last try', () => {
+  const p = t => [[t], [t]], c = { ...draw(5, ALL, IDS), field: [[p(10), p(10), p(10), p(10), p(10)], [p(11), p(11), p(11), p(11), p(11)], [[[12, 0.5], [12, 0.5]], p(9), p(12), p(12), p(12)]] }; c.mine = [9.99, 11]; c.rode = c.legs.slice(0, 2).map(l => l.bikes[0]); c.runs = ['', '']; assert.ok(goodRace(c));
+  assert.deepEqual(orderOf(c, 0).map(q => q.who), [null, 0, 1, 2]); assert.deepEqual(orderOf(c, 1).map(q => q.who), [2, 0, null, 1], 'level means the place is mine'); const all = table(c); assert.deepEqual(all.map(q => q.p), [7, 6, 6, 3]); assert.deepEqual(all.map(q => q.who), [null, 2, 0, 1]); assert.equal(placeIn(all), 1); assert.ok(!over(c));
+  assert.deepEqual([0, 1, 2, 3].map(k => worth(LEGS - 1, k)), POINTS.map(p => p * 2)); assert.equal(MOST, 30);
+  const d = { ...c, mine: [20, 20, 20, 20, 20], rode: c.legs.map(l => l.bikes[0]), runs: ['a', 'b', 'c', 'd', 'e'] }; assert.ok(over(d)); assert.equal(placeIn(table(d)), 4); assert.equal(table(d).reduce((a, q) => a + q.p, 0), (LEGS + 1) * POINTS.reduce((a, b) => a + b)); const e = sameRace(d); assert.ok(goodRace(e) && !over(e) && !e.mine.length && e.was.mine.length === 5 && e.legs === d.legs && e.field === d.field && !sameRace(e).was.was);
+  for (const bad of [null, {}, { ...c, legs: c.legs.slice(1) }, { ...c, legs: c.legs.map(l => ({ ...l, id: 'weg1' })) }, { ...c, legs: c.legs.map(l => ({ ...l, v: 99 })) }, { ...c, field: [] }, { ...c, mine: ['x'] }, { ...c, was: {} }, { ...c, now: {} }, { ...c, rode: [] }]) assert.ok(!goodRace(bad), 'a race that no longer fits is dropped, not ridden');
+});
+
+test('a race that waits from before the three tries goes on by the new rules', () => {
+  const c = draw(5, ALL, IDS), old = { seed: 5, legs: c.legs.map(({ bikes, ...l }) => ({ ...l, bike: bikes[0] })), field: c.field.map((f, r) => f.map(([[t]], n) => r + n === 2 ? [t, 0.5, 2] : [t])), mine: [10, 11], runs: ['a', 'b'], was: { mine: [9, 9, 9, 9, 9], runs: ['', '', '', '', ''] } }, d = newer(JSON.parse(JSON.stringify(old)));
+  assert.ok(goodRace(d)); assert.deepEqual(d.mine, [10, 11]); assert.deepEqual(d.rode, old.legs.slice(0, 2).map(l => l.bike)); assert.ok(Math.abs(d.field[0][2][0][0] - c.field[0][2][0][0] - 2) < 0.011, 'the seconds his fall cost'); assert.ok(over(ridden(d))); assert.equal(newer(c), c); assert.equal(newer(null), null); assert.equal(newer({ legs: [{ bike: 'x' }] }), null);
+});
+
+test('a rival is measured where one is oneself, also in a circle, and once he has fallen he comes by no more', () => {
+  const run = Array.from({ length: 150 }, (_, i) => i < 75 ? [i, 0, 0] : [150 - i, 6, 0]), s = new Rival(run, 10, [15]); for (let i = 0; i < 60; i++) assert.ok(Math.abs(s.passed(i, 0) - i / 10) < 0.1);
+  const q = new Rival(run, 10, [15, 0.4]); assert.ok(Math.abs(q.at(3) - 2) < 1e-9); assert.equal(q.at(6.1), null, 'he has fallen'); assert.equal(s.at(15.1), null, 'he has arrived'); for (let i = 0; i < 70; i += 5) q.passed(i, 0); assert.equal(q.passed(70, 0), Infinity);
   for (const b of BIKES) assert.ok(Math.abs(liftOf(b.id)) < 0.6, b.id); assert.equal(liftOf('flitzer'), 0);
-});
-
-test('in a race a crash costs seconds and not the ride, but whoever keeps falling begins the track anew', () => {
-  const t = new Track(60).straight(60).gap(60, 0).straight(60).finish(); t.gravity = GRAVITY; const all = [], back = [], s = Object.assign(settled(t, 'blitz'), { mend: true });
-  run(s, 60, { gas: 1, brake: 0, lean: 0 }, s => { for (const e of s.events) if (e.type === 'rise' || e.type === 'crash') { all.push(e.type); back.push(s.back.x); } });
-  assert.deepEqual(all, ['rise', 'rise', 'rise', 'rise', 'crash']); assert.equal(s.falls, 4); for (let i = 1; i < 4; i++) assert.ok(back[i] < back[i - 1] - 3, `a longer run-up each time: ${back.map(x => x.toFixed(0))}`); assert.ok(s.time > 8, 'the clock runs on');
-  const q = settled(t, 'blitz'); run(q, 10, { gas: 1, brake: 0, lean: 0 }); assert.equal(q.falls, 0); assert.equal(q.state, 'crashed', 'anywhere else a crash is a crash');
 });

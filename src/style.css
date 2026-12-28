@@ -74,6 +74,13 @@ h2{font:400 26px/1.05 "Bowlby One",sans-serif}
 .spot[aria-pressed=true],#designs [aria-pressed=true],.piece[aria-pressed=true],.tools .plate[aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3.5px var(--cream)}/* chosen looks the same everywhere */
 .spot.locked:not([aria-pressed=true]){background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.spot.locked span,.spot.locked em{opacity:.75}.spot.locked canvas{filter:brightness(0) opacity(.4)}.spot.locked[aria-pressed=true] canvas{filter:brightness(0) invert(.9) opacity(.55)}.spot em{position:absolute;left:8px;top:7px;font-style:normal;font-size:17px;display:flex;gap:3px;align-items:center}
 
+/* a race, before each track: the track above, two equal plates below */
+body[data-screen=pick] #pick{display:flex;flex-direction:column;justify-content:space-between}#pick p{background:var(--ink);color:var(--cream);border-radius:3px;box-shadow:0 0 0 1.5px var(--cream);padding:0 14px;min-height:48px;display:flex;align-items:center;gap:12px;font-weight:600;white-space:nowrap}
+#leg{font-weight:700}#stand{margin-left:auto}#stand:empty{display:none!important}#stand b{font-variant-numeric:tabular-nums;margin-left:3px}#stand .me{color:var(--yellow)}
+#offer{display:flex;gap:14px;justify-content:center}#offer .plate{width:min(47%,340px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;align-content:center;gap:2px 12px;text-align:left;white-space:normal;padding:10px 14px}#offer canvas{grid-row:1/3;width:clamp(96px,30vh,120px);height:auto;align-self:center}#offer b{font:400 20px/1.1 "Bowlby One",sans-serif;align-self:end}#offer span{line-height:1.2}#offer .plate:disabled{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4);cursor:default}#offer .plate:disabled canvas{opacity:.5}
+
+@media(max-width:700px){#pick header{gap:9px}#pick p{padding:0 10px;gap:9px}}
+
 /* editor */
 #map-name{border:0;border-radius:3px;min-height:48px;padding:4px 12px;font-weight:700;width:168px;background:var(--cream);box-shadow:0 2px 0 var(--shade);user-select:text;-webkit-user-select:text}
 #editor header{gap:9px}.tools{display:flex;gap:7px;margin-top:8px;width:max-content;background:var(--ink);border-radius:3px;padding:6px}.tools .plate{min-width:46px;display:grid;place-items:center;box-shadow:none}.tools svg{width:22px;height:22px}.tools b{color:var(--cream);align-self:center;padding:0 6px;font-weight:700}
