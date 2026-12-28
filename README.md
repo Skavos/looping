@@ -25,6 +25,7 @@ Link in Chrome öffnen, Menü oben rechts, „App installieren“. Danach starte
 - Endlos: eine Strecke, die beim Fahren immer neu entsteht, mehr als die Hälfte davon erfindet das Spiel Strich für Strich selbst. Dazu Klippen, Skischanzen, brechende Wellen, Höhlen, Dunkelheit, zwei Wege, ein riesiger Sturz mit Rampen, Trichtern und Kreisen, ein spitzer Berg und eine Stelle, an der es rückwärts weitergeht. Alle paar Minuten fährt man durch einen Goldrahmen ins nächste Gemälde. Sehr selten ist am Himmel etwas zu entdecken, weit draußen wird die Welt zum Riss. Es geht genauso viel hoch wie runter, und es wird schwerer, je weiter man kommt. Drei Leben, es zählen die Meter. Schwere Wege über dem leichten bringen ein Leben extra. Dieselbe Strecke lässt sich gegen die eigene Fahrt noch einmal fahren. Wer aufhört, fährt später dort weiter, bis das letzte Leben weg ist
 - Fortschritt: Sterne, Fahrzeuge und Entdeckungen hinter dem Sternezähler auf dem Start, Rekorde eine Seite weiter
 - 125 Strecken in 25 Gemälden, von Hokusais Welle bis zu Cabanels gefallenem Engel. Darunter drei Welten mit gezeichneten Strecken: Kehren, Türme, Schächte, Kreise und Spitzen, die der Fahrer nicht berühren darf. Besonders schwer ist „Regenbogen“: fünf kurze Strecken hoch über dem Meer. „Bergsee“, „Venedig“, „Gefallener Engel“, „Toledo“ und „Stierkampf“ haben je fünf ganz kurze, zum schnellen Nochmal. Vor dem Start sieht man die ganze Strecke. Je drei Sterne nach Zeit
+- Rennen (unter Strecken, ganz links): fünf Strecken gegen drei Gegner, jedes Mal neu gewürfelt, das Fahrzeug ist vorgegeben. Punkte für jeden Platz, ein Sturz kostet nur Sekunden. „Gleiches Rennen“ fährt gegen den eigenen letzten Lauf
 - Zur Musik: Bei jedem Gemälde gibt es eine Fahrt zu seinem Musikstück, die von selbst fährt. Jeder Ton ist eine goldene Leiste, genau auf den Schlag getroffen, mit Loopings, Spiralen, Türmen, Tunneln und Saltos. Kommt eine Melodie wieder, kommt auch ihre Figur wieder. Wer lieber selbst fährt, bekommt eine Linie, die der Melodie folgt. Jedes Mal eine neue Strecke
 - Zwei Zeiten je Strecke, eine mit 100 PS und eine mit mehr, jede mit eigenen Zielen, Sternen und einem Gegner, ebenso die Bestweite in Endlos. Wer drei Sterne hat, sieht die Meisterzeit: Wer sie schafft, bekommt goldene Sterne
 - 23 Fahrzeuge mit 100, 300 oder 350 PS und eigenen Fähigkeiten, freigeschaltet durch Sterne, die stärksten und die Kanone ganz zum Schluss, jedes nach einem echten Vorbild und mit vier fertigen Designs
@@ -51,6 +52,7 @@ Jeder Push auf `main` testet und veröffentlicht über GitHub Actions.
 | Strecken | `src/levels.js`, umgebaute `src/ways.js`, kurze `src/short.js`, gezeichnete `src/drawn.js` |
 | Zeiten für Sterne | `src/times.js`, je Strecke `[3 Sterne, 2 Sterne, Meisterzeit]` in Sekunden |
 | Ziele und Bestzeiten | `src/goals.js`, `src/records.js`, Gegner in `public/geister/` |
+| Rennen | `src/cup.js`, welches Fahrzeug welche Strecke schafft `src/pairs.js` |
 | Endlos | `src/endless.js` (jede Art ist ein Eintrag in `KINDS`), selbst erfundene Linien `src/invent.js`, große Stellen `src/grand.js`, steile Formen `src/steep.js`, schwere Wege und Anstiege `src/skill.js`, Gegner `src/trail.js` |
 | Zur Musik | `src/bars.js` (Fahrt über die Leisten), `src/notes.js` (ihre Töne), selbst fahren: `src/concert.js` (Strecke und Takt), `src/sing.js` (die Linie aus den Tönen), `src/scores.js` (Melodien, Namen und Längen der Stücke) |
 | Entdeckungen | `src/rare.js` (wie selten), `src/finds.js` (Bilder) |
@@ -71,6 +73,7 @@ Werkzeuge, alle mit `node tools/<name>`:
 | `ghosts.mjs ride <Teil> <Teile> 1.5 <Datei> blitz` | Gegner für mehr als 100 PS: der Blitz fährt alles ab, danach schreibt `ghosts.mjs write <Dateien>` `public/geister/` und die Meisterzeiten |
 | `fair.mjs ride <Teil> <Teile> 24 <Datei> flitzer,blitz` | wie schwer eine Strecke für einen Menschen ist: ein Fahrer mit später, unruhiger Hand übt sie. `fair.mjs write <Dateien>` macht daraus die Zeiten für drei und zwei Sterne. Vergleicht auch Fahrzeuge |
 | `endless.mjs 20 0 1` | jede Art von Abschnitt in Endlos einzeln |
+| `pairs.mjs ride <Teil> <Teile> <Datei>` | welches Fahrzeug welche Strecke im Rennen schafft, danach schreibt `pairs.mjs write <Dateien>` `src/pairs.js`. `pairs.mjs race 14 geübt 23` misst, wie oft ein Testfahrer gewinnt |
 | `flow.mjs kinds 10 0 4` | wo ein Fahrer mit menschlicher Reaktion holpert, steht und stürzt, auch für ganze Fahrten (`trips`) und feste Strecken (`tracks`) |
 | `gaps.mjs 20 0 1` | wer mit Vollgas in eine Lücke fällt, auch auf ganzen Fahrten (`trip`) |
 | `risk.mjs` | Stürze in Endlos bei gleichmäßigem Tempo |

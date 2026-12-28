@@ -79,6 +79,13 @@ Persönliches Motorradspiel (Android-PWA, GitHub Pages) für **einen** Nutzer. O
 - **Überblick vor dem Start** (`survey` in `view.js`): Wer eine feste Strecke öffnet, sieht sie gut eine Sekunde ganz, dann fährt die Kamera zum Fahrzeug. Gas geben kürzt ab. Nicht bei „Nochmal“, nicht in Endlos.
 - **Editor:** Die Strecke zeichnet man mit dem Finger (Teil `z`, `drawn` in `levels.js`), geglättet, immer nach rechts. Loopings und alles Besondere bleiben fertige Teile.
 
+## Rennen (`cup.js`, `pairs.js`)
+- **Jedes Mal ein anderes** (auf Wunsch): fünf Strecken aus fünf Gemälden, von leicht nach schwer, je mit einem vorgegebenen, anderen Fahrzeug aus der Garage, nie die vom letzten Mal. Gewürfelt wird nur, was das Fahrzeug auf der Strecke schafft (`PAIRS`, gemessen mit `tools/pairs.mjs`).
+- **Drei Gegner** (Direktorin, Maler, Wärter) fahren dasselbe Fahrzeug als Schatten: die gelernte Fahrt von Flitzer oder Blitz, gestreckt auf eine Zeit zwischen drei und zwei Sternen. Sie stürzen auch einmal. Nach den letzten fünf Rennen werden sie etwas schneller oder langsamer, nie mitten in einem Rennen.
+- **Punkte** 5, 3, 2, 1 je Strecke, bei Gleichstand zählt die Zeit. **Ein Sturz kostet Sekunden** (`mend`, `getUp` in `sim.js`): Man steht ein Stück davor wieder auf, die Uhr läuft weiter. Das gibt es nur hier.
+- Ohne Sturz zählt die Fahrt auch als gewöhnliche Fahrt (Sterne, Bestzeit). Ein angefangenes Rennen wartet (`store.cup`). „Gleiches Rennen“ fährt auch gegen den eigenen letzten Lauf.
+- Karte ganz links unter „Strecken“, beim Rollen immer sichtbar. Kein Knopf auf dem Start, keine Belohnung, die verfällt.
+
 ## Endlos (`endless.js`, `steep.js`, `skill.js`, `trail.js`, `rare.js`)
 - **Das Spiel erfindet die Strecke selbst** (auf Wunsch, `invent.js`): Mehr als die Hälfte sind Linien, die es Strich für Strich zieht. Ein paar Striche ergeben ein Motiv, das ein paarmal verändert wiederkommt, dann kommt ein neues, jeder Teil hat seine Handschrift. Dazu gebaute Formen mit gewürfelten Maßen (`KINDS`). Keine erkennbaren Bausteine, jede Fahrt eine neue Strecke, für alle Fahrzeuge dieselbe Art.
 - **Nur Strecke** (auf Wunsch): alles besteht aus Linien, auch Kreise und Spitzen. Lose Klötze dürfen sein, Wippen nicht.
@@ -142,6 +149,7 @@ Regeln, Bedeutung aller Dinge und Studien in `docs/GESTALTUNG.md`. Neues zuerst 
 - Vor jedem Commit: `npm test`, `npm run build:pages`.
 - Oberfläche: `node tools/look.mjs` (Kontrast, Schriftgrößen, Tippziele, eine Hauptaktion).
 - Strecken oder Physik: `tools/check.mjs`. Nach Änderungen an der Physik passen die gelernten Fahrten nicht mehr: `tools/scout.mjs` für alle Strecken (in vier Teilen gleichzeitig), dann `tools/record.mjs`. Danach fährt der Blitz alle Strecken: `tools/ghosts.mjs ride <Teil> <Teile> 1.5 <Datei> blitz`, was `odd` als fehlend oder zu langsam nennt, noch einmal mit mehr Sekunden, dann `write` mit allen Dateien. Zuletzt die Ziele: `tools/fair.mjs ride <Teil> <Teile> 24 <Datei> flitzer,blitz`, dann `write`. Hat sich nur eine Strecke geändert, genügt `ride` mit ihrer `id`.
+- Neues Fahrzeug, neue Strecke oder andere Physik: `tools/pairs.mjs ride`, dann `write` (drei Teile, je etwa zehn Minuten). Wie schwer die Gegner sind, zeigt `tools/pairs.mjs race`.
 - Endlos: jede neue Art in `KINDS` mit `tools/endless.mjs`, danach `tools/flow.mjs`, `tools/gaps.mjs`, `tools/risk.mjs` und `tools/journey.mjs` (der vierte Wert sagt, wie viele Teile schon hinter einem liegen). „STUCK“ darf mit dem Flitzer nicht vorkommen.
 
 ## Wo steht was

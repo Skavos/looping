@@ -11,6 +11,8 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Fahrkarte | gelb, breit, Kerben, dicke Schrift | die eine Hauptaktion der Seite. Creme nur „Endlos“, die zweite Art zu fahren |
 | Schild | creme, dünne Linie innen | kann man drücken |
 | Schild, dunkel | dunkel, helle Linie innen | gewählt, überall gleich: Welt, Einstellung, Fahrzeug, Design, Größe |
+| Blaues Bild mit Podest | heller Umriss, wie „Eigene“ | kein Gemälde, sondern etwas Eigenes: das Rennen |
+| Goldene Stufen im Bild | drei Stufen, darauf die ersten drei | Ende eines Rennens |
 | Schild, verblasst | graubraun, blass | noch gesperrt: Strecke oder Fahrzeug |
 | Dunkle Tafel ohne Linie innen | dunkel, helle Schrift | sagt nur etwas: Zeit, Werte, Hinweis |
 | Goldene Sterne | gefaltetes Messing, halb hell, halb dunkel | die Meisterzeit ist geschafft, sonst sind Sterne glatt und gelb |
@@ -69,6 +71,7 @@ Der Platz ändert sich nie von selbst. Wie oft etwas gebraucht wird, ist geschä
 | Pause | 5 | oben links |
 | Fortschritt, Einstellungen | 1 | oben rechts, klein |
 | Zur Musik | 2 | Strecken, letzte Karte jedes Gemäldes |
+| Rennen | 5 | Strecken, erstes Bild, bleibt beim Rollen links stehen |
 | Editor | 1 | Strecken, letztes Bild „Eigene“ |
 | Rekorde | selten | in Fortschritt |
 | Gegner, Motor, Bilder und Musik, Spielstand | selten | Einstellungen, „Mehr“ |
@@ -94,6 +97,9 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 | Meisterzeit, beim Fahren kurz „Meister“ | Zeit des Testfahrers, sichtbar erst mit drei Sternen | Goldzeit, Entwicklerzeit |
 | Beste | eigene Bestzeit | |
 | Gegner | der Schatten auf der Strecke | Geist (das ist ein Fahrzeug) |
+| Direktorin, Maler, Wärter | die drei Gegner im Rennen, aus dem Museum | |
+| Rennen | fünf Strecken hintereinander gegen drei Gegner | Turnier, Großer Preis |
+| Neues Rennen, Gleiches Rennen | wie „Neue Strecke“ und „Gleiche Strecke“ in Endlos | |
 | Fahrzeug | alles aus der Garage | Bike |
 | Spielstand | alles Gespeicherte | Sicherung |
 

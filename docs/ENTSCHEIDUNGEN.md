@@ -59,6 +59,18 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Finale und die schweren unter den gezeichneten Strecken bleiben, wie sie sind | Sie sollen schwer sein. |
 | Kreise und Spitzen sehen aus wie normale Strecke | Der Nutzer: in einem einheitlichen Stil, die Spitze soll den Fahrer einfach aufspießen. Vorher waren Kreise bunt und Spitzen rote Zacken. Spitzen sind seltener. |
 
+## Rennen
+
+| Entscheidung | Grund |
+|---|---|
+| Rennen über fünf Strecken, jedes Mal neu gewürfelt, mit vorgegebenen Fahrzeugen | Wunsch des Nutzers: viel Abwechslung, jedes Mal etwas anderes, gegen eine Zeit oder einen Geist, mit Punkten. Der frühere „Große Preis“ hatte feste Strecken je Gemälde und das eigene Fahrzeug, darum war er bald bekannt. |
+| Karte links unter „Strecken“, kein Knopf auf dem Start | Das Spiel soll nicht wieder zu voll werden. Die Karte bleibt beim Rollen stehen, sonst sähe man sie bei den hinteren Gemälden nicht. |
+| Punkte für Plätze statt einer Gesamtzeit | Ein verpatzter Lauf kostet höchstens vier Punkte, nicht das ganze Rennen. |
+| Ein Sturz setzt zurück, die Uhr läuft weiter | Von vorn beginnen hieße immer Platz vier. Erst ein kurzer Anlauf, an derselben Stelle jedes Mal ein längerer, nach vier Versuchen beginnt die Strecke neu. |
+| Gegner stürzen etwa so oft wie ein geübter Fahrer | Ohne das war man mit einem Sturz fast immer Letzter. |
+| Die drei liegen nah beieinander, und ihre Reihenfolge wechselt | Zuerst war die Direktorin fast immer vorn, und ein geübter Testfahrer gewann eins von zwölf Rennen. Jetzt gewinnt er etwa jedes fünfte, ein guter gut zwei von fünf, ein Anfänger etwa jedes siebte. Es sind nur je 14 Rennen gemessen, ohne Übung auf den Strecken. |
+| Nur Paare aus Fahrzeug und Strecke, bei denen der Testfahrer mindestens vier von zwölf Malen ankommt | Mit manchem Fahrzeug ist eine Strecke kaum zu schaffen. Ganz schwere Strecken kommen deshalb im Rennen selten oder nie vor. |
+
 ## Endlos
 
 | Entscheidung | Grund |
@@ -143,7 +155,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Selbst gemalte oder erzeugte Landschaften | wirkten künstlich |
 | Meerjungfrau, Teppich, Phönix, Drache, Autos mit Gesicht | gebaut und wieder herausgenommen: die Garage war voll genug |
 | Taschenuhr mit Hase (Zeit läuft in der Luft langsamer), Falke (stürzt hinab) als Fahrzeuge | gebaut und gemessen: Der Hase kam weder öfter an noch früher, der Falke war nur an einzelnen Hängen schneller (im Mittel 3 %) |
-| Großer Preis (fünf Strecken gegen drei Gegner), Platz auf jeder Strecke | gebaut und herausgenommen: Das Spiel wurde zu voll |
+| Platz auf jeder Strecke | gebaut und herausgenommen: Das Spiel wurde zu voll. Der „Große Preis“ ging damals mit, das spätere „Rennen“ ist etwas anderes und ausdrücklich gewünscht |
 | Irrgarten mit Schlüsseln und Toren, Tricks als Lehrgang | angefangen und auf Wunsch gestoppt, aus demselben Grund |
 | Strecke des Tages | gefragt und abgelehnt |
 

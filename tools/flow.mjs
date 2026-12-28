@@ -12,8 +12,8 @@ import { setPace } from '../src/steep.js';
 import { steer, rng } from './bot.mjs';
 
 const WHO = { geuebt: { late: 7, shaky: 0.2, top: 0.95 }, neu: { late: 11, shaky: 0.4, top: 1 } }; // late: how many times 25 ms before the hand follows
-export function person(track, spec, who, seed, { until = Infinity, pace = 1, max = 60, watch = null } = {}) {
-  const D = rng(seed), sim = new Sim(track, spec), hand = [], q = { from: 0, x: 0, time: 0, jolts: 0, slow: 0, why: '' }; for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 1, lean: 0 }); sim.state = 'run';
+export function person(track, spec, who, seed, { until = Infinity, pace = 1, max = 60, watch = null, mend = false } = {}) {
+  const D = rng(seed), sim = Object.assign(new Sim(track, spec), { mend }), hand = [], q = { from: 0, x: 0, time: 0, jolts: 0, slow: 0, why: '' }; for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 1, lean: 0 }); sim.state = 'run';
   let shake = 0, cmd = { gas: 1, brake: 0, lean: 0 }, n = 0, air = 0, still = 0, far = q.from = sim.bike.getPosition().x;
   while (sim.state === 'run' && sim.time < max && q.x < until) {
     if (n++ % 3 === 0) { shake = shake * 0.96 + (D() - 0.5) * who.shaky; const c = steer(sim, track, spec.top * who.top * pace), back = still > 240 && still % 480 < 240; hand.push({ gas: back ? 0 : c.gas, brake: back ? 1 : c.brake, lean: Math.max(-1, Math.min(1, c.lean + shake)) }); if (hand.length > Math.round(who.late * PACE)) cmd = hand.shift(); } // stuck: roll back and try again

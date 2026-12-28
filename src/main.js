@@ -13,7 +13,8 @@ import { Bars } from './bars.js';
 import { SCORE, TITLE, LENGTH } from './scores.js';
 import { Trail, lead } from './trail.js';
 import { RUNS } from './runs.js';
-import { store, save, look, unpack, loose, at, RATE, goodMap, goodDesign, goodFind, renew, today, anew, later, opened } from './store.js';
+import { LEGS, POINTS, NAMES as RIVALS, TO, draw, again as sameRace, over, orderOf, table, placeIn, goodRace, Rival, liftOf } from './cup.js';
+import { store, save, look, unpack, loose, tight, at, RATE, goodMap, goodDesign, goodFind, renew, today, anew, later, opened } from './store.js';
 import { goalsOf, golden, starsFor, bestOf, starsWith, sum, has, goldenOn, runOf, farOf, headStart, cameTo, enter, forgetRides, settle, fetchRival, rivalOf, starsOnce } from './records.js';
 import { FINDS, RIFT } from './rare.js';
 import { pictureOf } from './finds.js';
@@ -34,7 +35,8 @@ const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v
 const starsOf = n => n === 1 ? '1 Stern' : `${n} Sterne`;
 const STAR = '<i class="star"></i>', stars = (n, gold) => Array.from({ length: 3 }, (_, i) => `<i class="star${i >= n ? ' off' : gold ? ' gold' : ''}"></i>`).join('');
 const view = new View(canvas), OWN = WORLDS.length; // the card after the last world holds the own tracks
-settle();
+settle(); const CUP = -1; // the card before the first world: races
+if (!goodRace(store.cup)) store.cup = null; { const q = store.cups; store.cups = { n: q.n > 0 ? q.n : 0, won: q.won > 0 ? q.won : 0, last: Array.isArray(q.last) ? q.last.filter(p => p >= 0 && p <= LEGS * POINTS[0]).slice(-5) : [] }; }
 const lastWorld = () => LEVELS[Math.min(store.last, LEVELS.length - 1)].world;
 let W = 0, H = 0, screenNow = 'home';
 const WALL = -1; // the wall of the museum instead of a painting
@@ -70,7 +72,7 @@ const hintText = () => usesTilt() ? 'Rechts halten: Gas. Links halten: Bremse. N
 function show(name) {
   if (name !== screenNow) $('toast').classList.remove('on', 'act'); // a message belongs to its page
   screenNow = document.body.dataset.screen = name; release(); $('hint').textContent = '';
-  if (name !== 'play') snd.stopEngine();
+  if (name !== 'play') snd.stopEngine(); $('result').classList.remove('table');
   drawPad();
   if (name === 'home') { drawHome(); demo.start(); snd.playSong('halle'); }
 }
@@ -104,9 +106,9 @@ const nextTrack = () => { const n = LEVELS.length, l = Math.min(store.last, n - 
 // ---------- riding ----------
 let race = null;
 function begin(def) { // def: { track, world, id, name, par, index?, map?, from }
-  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, took: 0, before: farOf(store.bike), ...def.ride }; if (def.track.endless) { race.trail = new Trail(def.ride?.run); race.rival = rivalOn(def.track); race.lead = null; } race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); $('play').classList.toggle('song', !!def.piece); $('pad').hidden = !!def.show; view.load(def.track, def.world); show('play'); restart(true); view.survey();
+  view.prepare(); tally(); race = { def, lives: 3, far: 0, flips: 0, worlds: 1, time: 0, jump: 0, took: 0, before: farOf(store.bike), ...def.ride }; if (def.track.endless) { race.trail = new Trail(def.ride?.run); race.rival = rivalOn(def.track); race.lead = null; } race.goal = goalAfter(race.far); race.popped = 0; $('play').classList.toggle('endless', !!def.track.endless); $('play').classList.toggle('song', !!def.piece); $('pad').hidden = !!def.show; view.load(def.track, def.world); show('play'); restart(true); view.survey(); $('play').classList.toggle('cup', !!def.cup);
   if (def.piece) snd.solo(def.piece); else snd.playSong(WORLDS[def.world].id); label(); if (def.track.endless) snd.nextSong(WORLDS[def.track.ahead(Math.max(def.track.start.x, 1))]?.id);
-  if (def.index != null) { store.last = def.index; save(); }
+  if (def.index != null && !def.cup) { store.last = def.index; save(); }
 }
 // what was ridden counts once an attempt is over, whichever way it ends
 function tally() {
@@ -118,6 +120,24 @@ const songDef = world => { const piece = SCORE[WORLDS[world].id]; return { track
 const showDef = world => { const piece = SCORE[WORLDS[world].id]; return { track: new Bars(piece, world, bikeById(store.bike)), world, id: 'leisten', name: 'Zur Musik', piece, show: true }; }; // the same music, but over golden bars and nobody steers
 const afresh = () => race.def.show ? begin(showDef(race.def.world)) : race.def.piece ? begin(songDef(race.def.world)) : restart(true);
 const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: l.world, id: l.id, name: l.name, index: i }; };
+// a race: five tracks, each with its own vehicle, see cup.js. It waits after every track, also when the game is closed
+const cupDef = (cup = store.cup) => { const { id, bike } = cup.legs[cup.mine.length]; return { ...trackDef(LEVELS.findIndex(l => l.id === id)), cup, bike }; };
+const newRace = () => { const old = store.cup; store.cup = draw(Math.floor(Math.random() * 1e9), LEVELS.map((_, i) => i).filter(open), BIKES.filter(has).map(b => b.id), old, store.cups.last); save(); return cupDef(); };
+const oldRace = () => { store.cup = sameRace(store.cup); save(); return cupDef(); };
+const clockNow = () => race.lost + race.sim.time; // in a race it never begins anew
+function field(d) { // all three ride along, and on the same race once more also the own last try
+  const n = d.cup.mine.length, r = rivalOf(d.bike, d.id), was = d.cup.was?.runs[n], run = was && loose(was); // without a network the ride may not be here yet, then he still has his time
+  race.field = d.cup.field.map((f, who) => ({ to: TO[who], t: f[n][0] + (f[n][2] || 0), ride: r && new Rival(r.run, r.t, f[n]) })); race.was = run?.length ? run : null; race.paper = pale(d.bike); view.ghost(race.paper);
+}
+function others(clock) { // where they are now, as far as one wants to see them
+  if (store.ghost === 'aus') return []; const lift = liftOf(race.def.bike), all = race.field.filter(f => f.ride).map(f => [f.ride.run, f.ride.at(clock), lift]); if (race.was) all.push([race.was, clock * RATE < race.was.length ? clock : null, 0]);
+  return all.filter(q => q[1] !== null).map(([run, t, up]) => { const q = at(run, t); return { pose: poseOf([q[0] - Math.sin(q[2]) * up, q[1] + Math.cos(q[2]) * up, q[2]], race.spec), look: race.paper, alpha: 0.7, ghost: true }; });
+}
+function order(back) { // (back: where a crash has just put me) who is ahead right now, measured where I am: how much earlier or later the others came by here
+  const { x, y } = back || race.now.bike, mine = clockNow(); let next = null, last = null, place = 1;
+  for (const f of race.field) { const gap = mine - (f.ride ? Math.min(f.t, f.ride.passed(x, y, !!back)) : f.t); if (gap > 0) { place++; if (!next || gap < next.gap) next = { gap, to: f.to }; } else if (!last || gap > last.gap) last = { gap, to: f.to }; }
+  say('aim', `Platz ${place}   ${next ? `${short(Math.max(0.1, next.gap))} s hinter ${next.to}` : `${short(Math.max(0.1, -last.gap))} s vor ${last.to}`}`);
+}
 const ghostly = () => !!bikeById(store.bike).ghost;
 const rematch = (t = store.trip) => endlessDef(t.seed, 0, t.ghost, t.pace, t.head, t.turns); // the same track from its beginning
 const endlessDef = (seed, x, ghost = ghostly(), pace = bikeById(store.bike).top, head = headStart(store.bike), turns = null) => { const track = new Endless(seed, 0, x, ghost, pace, head, turns); return { track, world: track.first, id: 'endlos', name: 'Endlos' }; };
@@ -135,14 +155,15 @@ function ghostFor(def) {
 const meet = g => { race.ghost = g; if (g) view.ghost(g.look); };
 function restart(snap = true) {
   tally(); pace.length = ridden = 0; view.far = null;
-  const d = race.def, spec = bikeById(store.bike); if (d.show) { stand(d.track, spec); return; } const sim = new Sim(d.track, spec);
+  const d = race.def, spec = bikeById(d.bike || store.bike), late = d.cup && race.begun; if (d.cup) { race.lost = late ? clockNow() + race.over : 0; race.falls = late ? race.falls + 1 : 0; race.begun = false; } if (d.show) { stand(d.track, spec); return; } const sim = new Sim(d.track, spec), rec = late ? race.rec : []; sim.mend = !!d.cup;
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   const mine = bestOf(spec.id, d.id); if (!d.track.endless && !d.map && !d.piece) d.par = goalsOf(spec.id, d.id);
-  Object.assign(race, { sim, spec, look: look(), left: 0, rec: [], over: 0, back: false, halt: false, scene: null, best: mine?.t, prev: null });
-  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); race.at = d.track.here; meet(ghostFor(d)); if (!race.ghost && !d.track.endless && !d.piece) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
+  Object.assign(race, { sim, spec, look: look(spec.id), left: 0, rec, over: 0, back: false, halt: false, scene: null, best: mine?.t, prev: null });
+  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); race.at = d.track.here; meet(d.cup ? null : ghostFor(d)); race.field = null; if (d.cup) { field(d); if (!race.field[0].ride) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') field(d); }); } else if (!race.ghost && !d.track.endless && !d.piece) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
   if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Nach jedem Kilometer kommt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
   if (d.piece) { heard(); $('aim').textContent = `von ${lasted(LENGTH[d.piece])}`; $('hint').textContent = !store.seen.includes('gas') ? hintText() : race.falls || race.begun ? '' : 'Die Musik beginnt mit dem Gas'; snd.startEngine(spec.id); return; }
-  say('time', '0,00'); $('aim').textContent = [d.par && ((mine?.s || 0) < 3 ? `Ziel ${short(d.par[0])}` : d.par[2] && !golden(mine, d.par) && `Meister ${short(d.par[2])}`), race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
+  if (d.cup) { delete told.aim; say('time', secs(race.lost)); say('aim', `Strecke ${d.cup.mine.length + 1} von ${LEGS}`); if (late) { sim.state = 'run'; race.begun = true; pop('Die Uhr läuft weiter'); } else $('hint').textContent = !store.seen.includes('gas') ? hintText() : `${spec.name}. ${spec.note}`; snd.startEngine(spec.id); return; }
+  delete told.aim; say('time', '0,00'); $('aim').textContent = [d.par && ((mine?.s || 0) < 3 ? `Ziel ${short(d.par[0])}` : d.par[2] && !golden(mine, d.par) && `Meister ${short(d.par[2])}`), race.best && `Beste ${secs(race.best)}`].filter(Boolean).join('   ');
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
@@ -162,21 +183,22 @@ function ride(dt) {
   }
   if (race.def.show) { glide(dt); return; }
   const { sim, spec } = race, cmd = read(dt, spec), going = sim.state === 'run';
-  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; view.hurry(); if (race.def.piece && !race.begun) { race.begun = true; snd.soloGo(0); } $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes(lifeNews(spec)) ? lifeNews(spec) : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } }
+  if (sim.state === 'ready' && (cmd.gas || cmd.brake)) { sim.state = 'run'; view.hurry(); if (race.def.piece && !race.begun) { race.begun = true; snd.soloGo(0); } $('hint').textContent = ''; const news = !store.seen.includes('gas') ? 'gas' : race.def.track.endless && !store.seen.includes(lifeNews(spec)) ? lifeNews(spec) : special(spec) ? spec.id : ''; if (news) { store.seen.push(news); save(); } if (race.def.cup) race.begun = true; }
   race.left = Math.min(race.left + dt, 0.1);
   while (race.left >= STEP) {
-    race.left -= STEP; race.prev = race.now; sim.step(cmd); race.now = grab(sim); if (sim.turns !== race.turns) { race.turns = sim.turns; race.prev.blocks = race.now.blocks; race.prev.saws = race.now.saws; } // blocks came or went
-    if (sim.state === 'run') { const { x, y, a } = race.now.bike; if (race.def.track.endless) stretch([x, y, a]); else if (!race.def.piece && race.rec.length / RATE <= sim.time) race.rec.push([x, y, a]); }
+    race.left -= STEP; race.prev = race.now; sim.step(cmd); race.now = grab(sim); if (sim.turns !== race.turns) { race.turns = sim.turns; race.prev.blocks = race.now.blocks; race.prev.saws = race.now.saws; } /* blocks came or went */ if (sim.rising > 0) race.prev = race.now;
+    if (sim.state === 'run') { const { x, y, a } = race.now.bike; if (race.def.track.endless) stretch([x, y, a]); else if (!race.def.piece && race.rec.length / RATE <= (race.field ? Math.min(120, clockNow()) : sim.time)) race.rec.push([x, y, a]); }
     for (const e of sim.events) happen(e);
   }
   const k = race.left / STEP, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k), sunk: sim.sunk }, v = sim.bike.getLinearVelocity();
   const crashed = sim.state === 'crashed', bikes = [];
   if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = g === race.rival ? race.trail.time(sim.time) : sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: 0.7, ghost: true }); }
+  if (race.field && !crashed && sim.state !== 'done') bikes.push(...others(clockNow()));
   bikes.push({ pose, look: race.look, rider: !crashed, bow: spec.salto && !crashed && (sim.air > 0.1 || sim.glow > 0) ? Math.max(sim.spun, sim.glow > 0 ? 1 : 0) : null });
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
   view.follow(eye.x, eye.y, crashed ? 0 : v.x * PACE, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
-  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else if (race.def.piece) heard(); else say('time', secs(sim.time)); }
+  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else if (race.def.piece) heard(); else if (race.field) { say('time', secs(clockNow())); if ((race.told = (race.told || 0) + 1) % 6 === 0) order(); } else say('time', secs(sim.time)); }
   if (going) { ease(dt); if (race.def.track.endless) { turnBack(pose); if (race.halt === false) hearOut(pose.x, dt); } }
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / Math.max(18, spec.top * 1.12)), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
@@ -214,6 +236,7 @@ function happen(e) {
   else if (e.type === 'shot') { view.smoke(e); snd.play.shot(); buzz(20); }
   else if (e.type === 'flip') { pop(race.sim.flips > 1 ? `Salto ${race.sim.flips}` : 'Salto'); snd.play.flip(race.sim.flips); }
   else if (e.type === 'crash') { snd.play.crash(); buzz(60); snd.stopEngine(); race.free = false; tally(); if (race.def.track.endless) { further(); race.lives--; if (race.lives) race.trail.fall(); else race.trail.keep(); lives(); keepFar(); if (race.lives) pop(race.lives > 1 ? `Noch ${race.lives} Leben` : 'Letztes Leben'); else snapshot(); } }
+  else if (e.type === 'rise') { snd.play.crash(); buzz(50); race.falls++; race.snap = true; order(race.sim.back); }
   else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.world !== race.def.world) race.worlds++; if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(e.mode === 'leicht' ? 'Weniger Schwerkraft' : e.same ? 'Volle Schwerkraft' : WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; keepFar(); }
   else if (e.type === 'heart') { const more = race.lives < MOST; if (more) race.lives++; race.took = race.sim.far + 2; lives(); keepFar(); pop(more ? 'Extraleben' : `Schon ${MOST} Leben`); snd.play.star(2); buzz(20); }
   else if (e.type === 'find') { discover(e.id, FINDS.find(f => f.id === e.id).name); snd.play.star(2); buzz(20); }
@@ -279,9 +302,38 @@ function snapshot() { // the moment of the finish, for the wall
   race.kmh = Math.round(race.sim.speed * PACE * 3.6);
 }
 const onward = text => { $('next').textContent = text; $('next').classList.toggle('long', text.length > 10); }; // always on one line
-const caption = name => { const q = el('b'); q.textContent = name; $('strip').replaceChildren(q, `${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}, ${race.kmh} km/h`); };
+const caption = (name, note = `${race.kmh} km/h`) => { const q = el('b'); q.textContent = name; $('strip').replaceChildren(q, `${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}${note && `, ${note}`}`); };
 
+// after a track of a race: who came in how, and who has how many points. After the last one the first three stand on the podium
+const points = p => p === 1 ? '1 Punkt' : `${p} Punkte`;
+function legOver() {
+  tally(); const { def, field: f } = race, { cup } = def, n = cup.mine.length, t = Math.floor(clockNow() * 100) / 100, had = sum(), s = starsFor(t, def.par), old = !race.falls && enter(def.bike, def.id, t, s, race.rec, LEVELS[def.index].rev); // without a fall it was a ride like any other, and counts as one
+  cup.mine.push(t); cup.runs.push(tight(race.rec)); const all = orderOf(cup, n), k = all.findIndex(q => q.who === null), total = table(cup), end = over(cup), place = end ? placeIn(total) : k + 1, mine = total.find(q => q.who === null).p, before = cup.was?.mine[n];
+  if (end) { store.cups.n++; if (place === 1) store.cups.won++; if (!cup.was) store.cups.last = [...store.cups.last, mine].slice(-5); }
+  const kept = save(), got = BIKES.filter(b => b.stars > had && b.stars <= sum() && !store.open.includes(b.id)).map(b => b.name).join(' und '), next = all[k ? k - 1 : 1], gap = Math.abs(t - next.t), was = end && cup.was?.mine.length === LEGS ? table({ ...cup, ...cup.was }).find(q => q.who === null).p : null;
+  end ? caption('Rennen', '') : caption(def.name); $('won').innerHTML = ''; $('final').textContent = end && place === 1 ? 'Sieg' : `Platz ${place}`;
+  $('mark').textContent = got ? `Neu in der Garage: ${got}` : end ? `${points(mine)}${was !== null ? `, zuvor ${was}` : ''}` : `${points(POINTS[k])}${old && (!old?.t || t < old.t) ? ', Bestzeit auf dieser Strecke' : ''}`;
+  $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : end ? total.some(q => q.who !== null && q.p === mine) ? 'Bei gleichen Punkten zählt die Zeit' : '' : before ? `${secs(Math.abs(t - before))} s ${t <= before ? 'schneller' : 'langsamer'} als zuvor` : `${secs(gap)} s ${k ? 'hinter' : 'vor'} ${TO[next.who]}`;
+  $('reach').innerHTML = ''; $('facts').innerHTML = total.map((q, i) => `<div class="${q.who === null ? 'new' : ''}"><dt>${i + 1}. ${q.who === null ? 'Du' : RIVALS[q.who]}</dt><dd>${q.p}</dd></div>`).join('');
+  if (end) { podium(total, def); if (place < 4) setTimeout(() => { if (screenNow === 'result') place === 1 ? snd.play.record() : snd.play.star(3 - place); }, 450); }
+  onward(end ? 'Neues Rennen' : `Strecke ${n + 2}`); $('retry').hidden = !end; $('retry').textContent = 'Gleiches Rennen'; $('leave').hidden = false; $('leave').textContent = 'Strecken'; $('retry').parentElement.style.gridTemplateColumns = end ? '' : '1fr';
+  show('result'); $('result').classList.add('table'); if (!end) { const after = LEVELS.find(l => l.id === cup.legs[n + 1].id).world; view.prepare(after); snd.nextSong(WORLDS[after].id); }
+}
+function podium(total, def) { // instead of the photo: the painting, and before it three steps of gold with whoever came in on them
+  const pc = $('photo').firstElementChild, c = pc.getContext('2d'), w = pc.width, h = pc.height, img = new Image(), r = race;
+  const paint = () => {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#4a3a30'; c.fillRect(0, 0, w, h);
+    if (img.naturalWidth) { const k = Math.max(w / img.naturalWidth, h / img.naturalHeight); c.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k); }
+    const wide = w * 0.3, floor = h - 4, b = bikeById(def.bike);
+    [[1, 0.16, 58], [0, 0.5, 92], [2, 0.84, 36]].forEach(([i, x, high]) => { // second, first, third, as everywhere
+      const left = x * w - wide / 2, top = floor - high; c.fillStyle = '#1e1712'; c.fillRect(left - 2, top - 2, wide + 4, high + 8); c.fillStyle = CREAM; c.fillRect(left, top, wide, high + 6); c.fillStyle = '#b9802a'; c.fillRect(left + 3, top + 3, wide - 6, high); c.fillStyle = '#f1c65c'; c.fillRect(left + 3, top + 3, wide - 6, 7);
+      c.fillStyle = '#1e1712'; c.font = '400 26px "Bowlby One",sans-serif'; c.textAlign = 'center'; c.fillText(i + 1, x * w, top + 34); const k = small(b, 40, Math.min(92, top - 6)); c.save(); c.translate(x * w, top); c.scale(k, -k); drawBike(c, restPose(b.id), { ...total[i].who === null ? look(b.id) : pale(b.id), res: k, edge: CREAM }); c.restore();
+    });
+  };
+  img.onload = () => { if (screenNow === 'result' && race === r) paint(); }; img.src = smallOf(def.world); paint();
+}
 function finish() {
+  if (race.def.cup) return legOver();
   tally(); const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), before = sum(), old = enter(race.spec.id, def.id, t, s, race.rec, LEVELS[def.index]?.rev);
   const record = !old?.t || t < old.t, better = !!old?.t && record, master = s > 2 && golden({ t }, def.par), first = master && !golden(old, def.par);
   const kept = save(), got = BIKES.filter(b => b.stars > before && b.stars <= sum() && !store.open.includes(b.id)).map(b => b.name).join(' und ');
@@ -298,7 +350,7 @@ function finish() {
   show('result'); const after = LEVELS[race.def.index + 1]; if (after) { view.prepare(after.world); snd.nextSong(WORLDS[after.world].id); }
 }
 const toMenu = () => { if (screenNow === 'play') { race.halt = false; leave(); } if (screenNow !== 'home') show('home'); };
-function leave() { const d = race?.def; snd.stopEngine(); if (d?.track.endless) { if (screenNow === 'play') { further(); tally(); keepFar(); } show('home'); return; } tally(); save(); if (d?.from === 'editor') openEditor(d.map); else openTracks(d?.map ? OWN : d ? d.world : undefined); }
+function leave() { const d = race?.def; snd.stopEngine(); if (d?.track.endless) { if (screenNow === 'play') { further(); tally(); keepFar(); } show('home'); return; } tally(); save(); if (d?.from === 'editor') openEditor(d.map); else openTracks(d?.map ? OWN : d?.cup ? CUP : d ? d.world : undefined); }
 
 // ---------- track list ----------
 let world = 0;
@@ -314,23 +366,28 @@ function openTracks(w = lastWorld()) {
   const box = $('cards');
   if (!cardsReady) {
     cardsReady = true;
+    const go = el('button', 'card races', '<span class="framed own"><svg viewBox="0 0 100 64"><path d="M4 61V38h30M34 61V18h32v43M66 46h30v15"/><path d="M46 32l5-4v15"/></svg></span><span class="name">Rennen</span>'); go.onclick = () => { snd.play.tap(); world = CUP; fillTracks(); }; box.append(go);
     [...WORLDS, { name: 'Eigene' }].forEach((q, i) => {
       const b = el('button', 'card', `${i < OWN ? `<span class="framed"><img src="${smallOf(i)}" alt="" loading="lazy" decoding="async"></span>` : '<span class="framed own"><svg viewBox="0 0 100 40"><path d="M4 32h30c26 0 26-28 10-28s-16 28 10 28h42M75 20v24M63 32h24"/></svg></span>'}<span class="name"></span>`);
       b.onclick = () => { snd.play.tap(); world = i; fillTracks(); snd.nextSong(WORLDS[i]?.id); }; box.append(b);
     });
   }
   fillTracks();
-  box.children[world].scrollIntoView({ inline: 'center', block: 'nearest' });
+  box.children[world + 1].scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 const won = id => { const b = bestOf(store.bike, id); return b?.s > 2 && golden(b, goalsOf(store.bike, id)); }; // the master time as well
 function fillTracks() {
-  if (world < OWN) view.prepare(world); // so that a track opens at once
-  [...$('cards').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === world); const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
+  if (world >= 0 && world < OWN) view.prepare(world); // so that a track opens at once
+  $('with').hidden = world === CUP; [...$('cards').children].forEach((b, k) => { const i = k - 1; b.setAttribute('aria-pressed', i === world); if (i === CUP) return; const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
   const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
   const tile = (name, best, go, now) => { // name and stars only: goal and best time stand above the ride, where one needs them
     const b = el('button', 'track', `<span class="n"></span><span class="row">${stars(best?.s || 0, best?.gold)}</span>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
     b.onclick = () => { snd.wake(); snd.play.tap(); go(); }; list.append(b); return b;
   };
+  if (world === CUP) { // the vehicles are given there
+    const c = store.cup, card = (name, note, go, now) => { const b = tile(name, null, go, now); b.classList.add('song'); b.lastElementChild.textContent = note; }, waits = c && !over(c), mine = c && c.mine.length && table(c).find(q => q.who === null).p;
+    if (waits) card('Weiterfahren', `Strecke ${c.mine.length + 1} von ${LEGS}`, () => start(cupDef()), true); card('Neues Rennen', waits ? 'Beendet das angefangene' : 'Fünf Strecken, drei Gegner', () => start(newRace()), !waits); if (c && !waits) card('Gleiches Rennen', `Zuletzt ${points(mine)}`, () => start(oldRace())); return;
+  }
   if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, { s: bestOf(store.bike, l.id)?.s, gold: won(l.id) }, ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); const m = tile(TITLE[SCORE[WORLDS[world].id]].name, null, () => start(showDef(world))); m.classList.add('song'); m.lastElementChild.innerHTML = `${NOTE}Zur Musik`; return; }
   const plus = el('button', 'track plus', 'Neue Strecke'); plus.onclick = () => { snd.play.tap(); openEditor(); }; list.append(plus);
   for (const m of store.maps) tile(m.name, bestOf(store.bike, 'map-' + m.id), () => ownMenu(m));
@@ -451,7 +508,7 @@ function pause() {
     const from = def => out(() => { tally(); race.trail.keep(); book(); keepTrip(); begin(def()); }); // this ride is over, the next one begins
     if (long) { add('Neue Strecke', from(() => endlessDef())); add('Gleiche Strecke', from(() => rematch(r.def.track))); } else { add('Neu starten', out(afresh)); if (r.def.show) add('Selbst fahren', out(() => begin(songDef(r.def.world)))); } add('Einstellungen', () => settings(pause));
     if (!long) add(own ? 'Editor' : 'Strecken', out(leave)); add('Hauptmenü', out(toMenu));
-    d.append(m); if (long) { const n = el('p', 'note'); n.textContent = 'Im Hauptmenü wartet diese Fahrt, bis du weiterfährst.'; n.style.cssText = 'margin-top:9px;text-align:center'; d.append(n); }
+    d.append(m); if (long || r.def.cup) { const n = el('p', 'note'); n.textContent = long ? 'Im Hauptmenü wartet diese Fahrt, bis du weiterfährst.' : 'Das Rennen wartet am Anfang dieser Strecke.'; n.style.cssText = 'margin-top:9px;text-align:center'; d.append(n); }
   }, null, false);
 }
 function progress() { // behind the star counter on the start screen: how far one is, and what one has met
@@ -467,7 +524,7 @@ function records() {
   const { top, total } = store;
   ask('Rekorde', d => { d.classList.add('wide'); const box = el('div', 'told'), list = (title, rows) => box.append(el('div', '', `<h3>${title}</h3>` + rows.map(([a, b]) => `<p><span>${a}</span><b>${b}</b></p>`).join('')));
     list('Endlos', [['Bestweite', metres(store.far)], ['Längste Zeit', lasted(top.time)], ['Meiste Welten', top.worlds], ['Meiste Saltos', top.flips], ['Weitester Sprung', metres(top.jump)]]);
-    list('Insgesamt', [['Gefahren', kilometres(total.m)], ['Fahrzeit', lasted(total.s)], ['Saltos', total.flips.toLocaleString('de-DE')]]); d.append(box);
+    list('Insgesamt', [['Gefahren', kilometres(total.m)], ['Fahrzeit', lasted(total.s)], ['Saltos', total.flips.toLocaleString('de-DE')], ...store.cups.n ? [['Rennen gewonnen', `${store.cups.won} von ${store.cups.n}`]] : []]); d.append(box);
   }, progress);
 }
 function settings(back, more) { // four one may want to change often, everything else behind "Mehr"
@@ -492,7 +549,7 @@ function credits(back) { // who made what hangs and plays here
 }
 const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };
 // best times, stars, vehicles and own tracks; recorded rides would make the text far too long
-const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, trip: null, waits: Object.fromEntries(Object.entries(store.waits).map(([k, r]) => [k, { ...r, run: '' }])), best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike, v: b.v }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
+const copyGame = () => copyOut('LOOPING1' + JSON.stringify({ ...store, trip: null, cup: null, waits: Object.fromEntries(Object.entries(store.waits).map(([k, r]) => [k, { ...r, run: '' }])), best: Object.fromEntries(Object.entries(store.best).map(([k, b]) => [k, { t: b.t, s: b.s, bike: b.bike, v: b.v }])) }), 'Spielstand', 'Spielstand kopiert, ohne aufgezeichnete Fahrten');
 // adds to what is there: better times win, own tracks stay
 function takeGame(text) {
   let g; try { g = today(JSON.parse(text.trim().replace(/^LOOPING1/, ''))); if (!g.best || !Array.isArray(g.maps)) throw 0; } catch { toast('Das ist kein Spielstand'); return; }
@@ -509,6 +566,7 @@ function takeGame(text) {
   if (g.far > store.far && g.far < 1e6) store.far = Math.floor(g.far);
   for (const [k, m] of Object.entries(g.fars || (g.far > 0 && BIKES.some(b => b.id === g.bike) ? { [g.bike]: g.far } : {}))) if (BIKES.some(b => b.id === k) && m > (store.fars[k] || 0) && m < 1e6) store.fars[k] = Math.floor(m);
   for (const k of ['top', 'total']) for (const n in store[k]) if (g[k]?.[n] > store[k][n] && g[k][n] < 1e9) store[k][n] = +g[k][n];
+  if (g.cups?.n > store.cups.n && g.cups.n < 1e6 && g.cups.won >= 0 && g.cups.won <= g.cups.n) store.cups = { ...store.cups, n: Math.floor(g.cups.n), won: Math.floor(g.cups.won) };
   save(); drawHome(); toast('Spielstand übernommen');
 }
 // the file Klarheit put into Nextcloud
@@ -530,8 +588,8 @@ for (const b of document.querySelectorAll('.gear')) b.onclick = () => { snd.play
 $('cloud').onclick = () => { snd.play.tap(); settings(undefined, 'only'); }; // to the line that says when the game was saved
 for (const b of document.querySelectorAll('.back')) b.onclick = () => { snd.play.tap(); stepBack(); };
 quick($('pause'), () => { snd.play.tap(); pause(); }); $('leave').onclick = leave; quick($('again'), afresh);
-$('retry').onclick = () => { snd.play.tap(); if (race.def.track.endless) begin(rematch(race.def.track)); else if (race.def.show) begin(songDef(race.def.world)); else { show('play'); restart(true); } };
-$('next').onclick = () => { const d = race.def; snd.play.tap(); if (d.track.endless) begin(endlessDef()); else if (d.piece) afresh(); else if (d.map) leave(); else if (d.index + 1 < LEVELS.length) begin(trackDef(d.index + 1)); else leave(); };
+$('retry').onclick = () => { snd.play.tap(); if (race.def.cup) begin(oldRace()); else if (race.def.track.endless) begin(rematch(race.def.track)); else if (race.def.show) begin(songDef(race.def.world)); else { show('play'); restart(true); } };
+$('next').onclick = () => { const d = race.def; snd.play.tap(); if (d.cup) begin(over(d.cup) ? newRace() : cupDef(d.cup)); else if (d.track.endless) begin(endlessDef()); else if (d.piece) afresh(); else if (d.map) leave(); else if (d.index + 1 < LEVELS.length) begin(trackDef(d.index + 1)); else leave(); };
 // a phone allows sound only once the finger is lifted, a mouse at once
 for (const t of ['pointerdown', 'pointerup', 'click']) addEventListener(t, () => { snd.wake(); if (screenNow === 'home') snd.playSong(); }, { capture: true });
 addEventListener('keydown', e => { snd.wake(); if ($('dialog').open && !input.turned) return; if (e.code === 'Escape') { e.preventDefault(); stepBack(); return; } if ($('dialog').open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (screenNow === 'play') { if (e.code === 'KeyR' && !race.def.track.endless) afresh(); if (e.code === 'KeyP') { e.preventDefault(); pause(); } } else if (screenNow === 'result' && e.code === 'Enter') { e.preventDefault(); $('next').click(); } });
@@ -557,4 +615,4 @@ setTimeout(() => snd.early(), 400);
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // the backup to the own Nextcloud, once the first picture is there
 if (document.querySelector('link[rel=manifest]')) setTimeout(() => startCloud($('cloud')), 1500);
-window.__looping = { get race() { return race; }, begin: i => begin(trackDef(i)), endless: (seed, x) => begin(endlessDef(seed, x)), song: world => begin(songDef(world)), bars: world => begin(showDef(world)), heard: snd.soloAt, input, store, view };
+window.__looping = { get race() { return race; }, begin: i => begin(trackDef(i)), endless: (seed, x) => begin(endlessDef(seed, x)), song: world => begin(songDef(world)), bars: world => begin(showDef(world)), cup: () => begin(newRace()), heard: snd.soloAt, input, store, view };
