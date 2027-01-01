@@ -12,6 +12,7 @@ Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fähr
 | Schild | creme, dünne Linie innen | kann man drücken |
 | Schild, dunkel | dunkel, helle Linie innen | gewählt, überall gleich: Welt, Einstellung, Fahrzeug, Design, Größe |
 | Blaues Bild mit Podest | heller Umriss, wie „Eigene“ | kein Gemälde, sondern etwas Eigenes: das Rennen |
+| Messingschild „Sieg“ am Rahmen | flach, dunkler Rand, zwei Schrauben | in diesem Gemälde hat man das Finale eines Rennens gewonnen. Klein und ohne Schrift: wie viele es sind |
 | Goldene Stufen im Bild | drei Stufen, darauf die ersten drei | Ende eines Rennens |
 | Schild, verblasst | graubraun, blass | noch gesperrt: Strecke oder Fahrzeug |
 | Dunkle Tafel ohne Linie innen | dunkel, helle Schrift | sagt nur etwas: Zeit, Werte, Hinweis |
@@ -97,7 +98,9 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 | Meisterzeit, beim Fahren kurz „Meister“ | Zeit des Testfahrers, sichtbar erst mit drei Sternen | Goldzeit, Entwicklerzeit |
 | Beste | eigene Bestzeit | |
 | Gegner | der Schatten auf der Strecke | Geist (das ist ein Fahrzeug) |
-| Direktorin, Maler, Wärter | die drei Gegner im Rennen, aus dem Museum | |
+| Direktorin, Maler, Wärter | die drei Gegner im Rennen und in Endlos, aus dem Museum | |
+| Plakette | das Schild am Gemälde nach einem Sieg im Rennen | Pokal, Medaille |
+| abgehängt | der Gegner in Endlos ist 90 m zurück und fährt nicht weiter mit | |
 | Rennen | fünf Strecken hintereinander gegen drei Gegner | Turnier, Großer Preis |
 | Neues Rennen, Gleiches Rennen | wie „Neue Strecke“ und „Gleiche Strecke“ in Endlos | |
 | Versuch | eine von drei Fahrten auf einer Strecke im Rennen | Leben (die gibt es in Endlos) |

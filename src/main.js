@@ -12,6 +12,7 @@ import { Concert } from './concert.js';
 import { Bars } from './bars.js';
 import { SCORE, TITLE, LENGTH } from './scores.js';
 import { Trail, lead } from './trail.js';
+import { Mate } from './mate.js';
 import { RUNS } from './runs.js';
 import { LEGS, TRIES, MOST as FULL, NAMES as RIVALS, TO, worth, draw, again as sameRace, over, free, choose, tried, count, soFar, plansOf, orderOf, table, placeIn, goodRace, newer, Rival, liftOf } from './cup.js';
 import { store, save, look, unpack, loose, tight, at, RATE, goodMap, goodDesign, goodFind, renew, today, anew, later, opened } from './store.js';
@@ -36,7 +37,8 @@ const starsOf = n => n === 1 ? '1 Stern' : `${n} Sterne`;
 const STAR = '<i class="star"></i>', stars = (n, gold) => Array.from({ length: 3 }, (_, i) => `<i class="star${i >= n ? ' off' : gold ? ' gold' : ''}"></i>`).join('');
 const view = new View(canvas), OWN = WORLDS.length; // the card after the last world holds the own tracks
 settle(); const CUP = -1; // the card before the first world: races
-store.cup = newer(store.cup); if (!goodRace(store.cup)) store.cup = null; { const q = store.cups; store.cups = { n: q.n > 0 ? q.n : 0, won: q.won > 0 ? q.won : 0, form: Array.isArray(q.form) ? q.form.filter(p => p >= 0 && p <= 1).slice(-5) : [] }; } // form: the share of all points in the last races
+const hung = l => WORLDS.map(w => w.id).filter(id => Array.isArray(l) && l.includes(id)), finaleOf = c => WORLDS[LEVELS.find(l => l.id === c.legs[LEGS - 1].id).world].id; // the paintings with a plaque: there a race was won in its finale
+store.cup = newer(store.cup); if (!goodRace(store.cup)) store.cup = null; { const q = store.cups; store.cups = { n: q.n > 0 ? q.n : 0, won: q.won > 0 ? q.won : 0, form: Array.isArray(q.form) ? q.form.filter(p => p >= 0 && p <= 1).slice(-5) : [], plates: hung(q.plates) }; if (!Array.isArray(q.plates) && store.cup && over(store.cup) && placeIn(table(store.cup)) === 1) store.cups.plates.push(finaleOf(store.cup)); } // form: the share of all points in the last races
 const lastWorld = () => LEVELS[Math.min(store.last, LEVELS.length - 1)].world;
 let W = 0, H = 0, screenNow = 'home';
 const WALL = -1; // the wall of the museum instead of a painting
@@ -53,6 +55,7 @@ function layout() {
 let sharp = 2, heavy = 0, ridden = 0; const pace = [], dots = most => Math.min(devicePixelRatio || 1, most);
 function ease(dt) {
   ridden += dt; pace.push(dt); if (ridden < 1.1 || pace.length < 24) return; const at = k => pace[Math.floor(pace.length * k)]; pace.sort((a, b) => a - b); const slow = at(0.5) > 0.0195, uneven = at(0.8) > at(0.1) * 1.7; pace.length = ridden = 0; heavy = slow || uneven ? heavy + 1 : 0;
+  if (heavy > 1 && slow && sharp <= 1.2 && race?.mate) { heavy = 0; race.mate = null; race.gap = null; race.alone = true; lives(); } // the last thing to go: the ride itself has to be smooth
   if (heavy > 1 && (slow ? sharp > 1.2 : sharp > 1.5)) { heavy = 0; sharp = sharp > 1.5 ? 1.5 : 1.2; view.show(dots(sharp)); }
 }
 const shareY = e => input.turned ? 1 - e.clientX / innerWidth : e.clientY / innerHeight;
@@ -72,7 +75,7 @@ const hintText = () => usesTilt() ? 'Rechts halten: Gas. Links halten: Bremse. N
 function show(name) {
   if (name !== screenNow) $('toast').classList.remove('on', 'act'); // a message belongs to its page
   screenNow = document.body.dataset.screen = name; release(); $('hint').textContent = '';
-  if (name !== 'play') snd.stopEngine(); $('result').classList.remove('table');
+  if (name !== 'play') snd.stopEngine(); $('result').classList.remove('table'); $('photo').classList.remove('won');
   drawPad();
   if (name === 'home') { drawHome(); demo.start(); snd.playSong('halle'); }
 }
@@ -122,7 +125,7 @@ const afresh = () => race.def.cup ? race.def.cup.now?.used < TRIES - 1 && restar
 const trackDef = i => { const l = LEVELS[i]; return { track: trackOf(i), world: l.world, id: l.id, name: l.name, index: i }; };
 // a race: five tracks, on each a choice of two vehicles and three tries, see cup.js. It waits after every try, also when the game is closed
 const cupDef = (cup = store.cup) => ({ ...trackDef(legAt(cup)), cup, bike: cup.now.bike }), legAt = cup => LEVELS.findIndex(l => l.id === cup.legs[cup.mine.length].id);
-const newRace = () => { const old = store.cup; store.cup = draw(Math.floor(Math.random() * 1e9), LEVELS.map((_, i) => i).filter(open), BIKES.filter(has).map(b => b.id), old, store.cups.form); save(); openPick(); };
+const newRace = () => { const old = store.cup; store.cup = draw(Math.floor(Math.random() * 1e9), LEVELS.map((_, i) => i).filter(open), BIKES.filter(has).map(b => b.id), old, store.cups.form, store.cups.plates); save(); openPick(); };
 const oldRace = () => { store.cup = sameRace(store.cup); save(); openPick(); };
 const rideOn = () => store.cup.now ? start(cupDef()) : openPick();
 function field(d) { // all three ride along, and also the own best try so far, or on the same race once more the last one
@@ -162,13 +165,17 @@ function ghostFor(def) {
   const r = def.map ? null : rivalOf(id, def.id); return r ? { run: r.run, spec: bikeById(r.bike), look: pale(r.bike), k: r.t / nextGoal(def, bestOf(id, def.id)) } : def.map ? own : null; // rides exactly the time for three stars, and once they are there the master time
 }
 const meet = g => { race.ghost = g; if (g) view.ghost(g.look); };
+function company(d, spec, far) { // on a new endless track one of the three from the races rides along, from wherever one begins
+  race.gap = null; if (!d.track.endless || race.rival || race.alone || store.ghost === 'aus') { race.mate = null; return; }
+  if (race.mate) race.mate.again(d.track.here, far); else { race.mate = new Mate(d.track, spec, Math.floor(Math.random() * 1e9), store.form); race.paper = pale(spec.id); view.ghost(race.paper); } race.him = [race.mate.pose, race.mate.pose];
+}
 function restart(snap = true) {
   tally(); pace.length = ridden = 0; view.far = null;
-  const d = race.def, spec = bikeById(d.bike || store.bike), gave = d.cup?.now && race.begun; if (gave) { tried(d.cup); save(); } race.next = race.retry = null; if (d.cup) race.begun = false; if (d.show) { stand(d.track, spec); return; } const sim = new Sim(d.track, spec), rec = [];
+  const d = race.def, spec = bikeById(d.bike || store.bike), came = race.sim?.far || 0, gave = d.cup?.now && race.begun; if (gave) { tried(d.cup); save(); } race.next = race.retry = null; if (d.cup) race.begun = false; if (d.show) { stand(d.track, spec); return; } const sim = new Sim(d.track, spec), rec = [];
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   const mine = bestOf(spec.id, d.id); if (!d.track.endless && !d.map && !d.piece) d.par = goalsOf(spec.id, d.id);
   Object.assign(race, { sim, spec, look: look(spec.id), left: 0, rec, over: 0, back: false, halt: false, scene: null, best: mine?.t, prev: null });
-  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); race.at = d.track.here; meet(d.cup ? null : ghostFor(d)); race.field = null; if (d.cup) { field(d); if (!race.field[0].ride) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') field(d); }); } else if (!race.ghost && !d.track.endless && !d.piece) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
+  race.now = grab(sim); race.prev = race.now; race.snap = snap; view.warm(race.look); if (d.track.endless) race.trail.begin(); company(d, spec, came); race.at = d.track.here; meet(d.cup ? null : ghostFor(d)); race.field = null; if (d.cup) { field(d); if (!race.field[0].ride) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') field(d); }); } else if (!race.ghost && !d.track.endless && !d.piece) fetchRival(spec.id).then(() => { if (race.sim === sim && sim.state === 'ready') meet(ghostFor(d)); }); /* just chosen, its rides are still on the way */ view.bits = []; input.lean = 0;
   if (d.track.endless) { say('time', metres(race.far)); lives(); $('hint').textContent = !store.seen.includes('gas') ? hintText() : !store.seen.includes(lifeNews(spec)) ? spec.ghost ? 'Drei Leben. Als Geist bekommst du nur durch Herzen eins dazu.' : 'Drei Leben. Nach jedem Kilometer kommt eins zurück.' : special(spec) ? spec.note : ''; snd.startEngine(spec.id); return; }
   if (d.piece) { heard(); $('aim').textContent = `von ${lasted(LENGTH[d.piece])}`; $('hint').textContent = !store.seen.includes('gas') ? hintText() : race.falls || race.begun ? '' : 'Die Musik beginnt mit dem Gas'; snd.startEngine(spec.id); return; }
   if (d.cup) { const { used, t } = d.cup.now; delete told.aim; say('time', '0,00'); say('aim', `Versuch ${used + 1} von ${TRIES}${t ? `   Beste ${secs(t)}` : ''}`); $('again').hidden = used >= TRIES - 1; $('hint').textContent = !store.seen.includes('gas') ? hintText() : !used && special(spec) ? spec.note : ''; if (used) pop(used < TRIES - 1 ? `Versuch ${used + 1}` : 'Letzter Versuch'); snd.startEngine(spec.id); return; }
@@ -176,7 +183,7 @@ function restart(snap = true) {
   $('hint').textContent = !store.seen.includes('gas') ? hintText() : special(spec) ? spec.note : ''; // what a vehicle can do, once
   snd.startEngine(spec.id);
 }
-const lives = () => { $('aim').innerHTML = Array.from({ length: Math.max(3, race.lives) }, (_, i) => `<i class="life${i < race.lives ? '' : ' off'}"></i>`).join('') + (race.lead != null ? `  ${Math.abs(race.lead) < 0.05 ? 'gleichauf' : `${Math.abs(race.lead).toFixed(1).replace('.', ',')} s ${race.lead < 0 ? 'zurück' : 'vorn'}`}` : race.before ? `  Beste ${metres(race.before)}` : ''); };
+const lives = () => { $('aim').innerHTML = Array.from({ length: Math.max(3, race.lives) }, (_, i) => `<i class="life${i < race.lives ? '' : ' off'}"></i>`).join('') + (race.lead != null ? `  ${Math.abs(race.lead) < 0.05 ? 'gleichauf' : `${Math.abs(race.lead).toFixed(1).replace('.', ',')} s ${race.lead < 0 ? 'zurück' : 'vorn'}`}` : race.gap != null ? `  ${race.gap ? `${metres(Math.abs(race.gap))} ${race.gap < 0 ? 'hinter' : 'vor'}` : 'Gleichauf mit'} ${TO[race.mate.who]}` : race.before ? `  Beste ${metres(race.before)}` : ''); };
 const lifeNews = s => s.ghost ? 'endlos-geist' : 'endlos-km'; // a ghost can only fall, so it gets no life back
 const special = s => (s.hop || s.glide || s.thrust || s.magnet || s.cage || s.light || s.bounce || s.salto || s.wing || s.shot) && !store.seen.includes(s.id);
 const body = b => { const p = b.getPosition(); return { x: p.x, y: p.y, a: b.getAngle() }; };
@@ -184,6 +191,7 @@ const grab = s => ({ bike: body(s.bike), rear: body(s.rear), front: body(s.front
 const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, a: p.a + (q.a - p.a) * k });
 const many = (p, q, k) => q.map((b, i) => p[i] ? mix(p[i], b, k) : b);
 
+const crashing = s => s.state === 'crashed';
 function ride(dt) {
   if (race.def.piece) listenTo(dt);
   if (race.halt) { // paused, or counting down after it
@@ -198,16 +206,18 @@ function ride(dt) {
     race.left -= STEP; race.prev = race.now; sim.step(cmd); race.now = grab(sim); if (sim.turns !== race.turns) { race.turns = sim.turns; race.prev.blocks = race.now.blocks; race.prev.saws = race.now.saws; } /* blocks came or went */
     if (sim.state === 'run') { const { x, y, a } = race.now.bike; if (race.def.track.endless) stretch([x, y, a]); else if (!race.def.piece && race.rec.length / RATE <= sim.time) race.rec.push([x, y, a]); }
     for (const e of sim.events) happen(e);
+    if (race.mate) { const m = race.mate, left = m.step(race.now.bike.x, sim.far, sim.speed); race.him = [race.him[1], m.pose]; if (left && !crashing(sim)) pop(`${RIVALS[m.who]} abgehängt`); }
   }
   const k = race.left / STEP, p = race.prev, n = race.now, pose = { ...mix(p.bike, n.bike, k), rear: mix(p.rear, n.rear, k), front: mix(p.front, n.front, k), sunk: sim.sunk }, v = sim.bike.getLinearVelocity();
   const crashed = sim.state === 'crashed', bikes = [];
-  if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = g === race.rival ? race.trail.time(sim.time) : sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: 0.7, ghost: true }); }
+  if (race.ghost && !crashed && sim.state !== 'done') { const g = race.ghost, t = g === race.rival ? race.trail.time(sim.time) : sim.time * g.k; if (t * RATE < g.run.length) bikes.push({ pose: poseOf(at(g.run, t), g.spec), look: g.look, alpha: race.mate?.here ? 0.35 : 0.7, ghost: true }); } // beside a rival the own last try is paler, so that nobody mixes them up
   if (race.field && !crashed && sim.state !== 'done') bikes.push(...others(sim.time));
+  if (race.mate?.here) { const [a, b] = race.him, near = Math.hypot(a.bike.x - b.bike.x, a.bike.y - b.bike.y) < 1; bikes.push({ pose: near ? { ...mix(a.bike, b.bike, k), rear: mix(a.rear, b.rear, k), front: mix(a.front, b.front, k) } : b, look: race.paper, alpha: 0.7, ghost: true }); }
   bikes.push({ pose, look: race.look, rider: !crashed, bow: spec.salto && !crashed && (sim.air > 0.1 || sim.glow > 0) ? Math.max(sim.spun, sim.glow > 0 ? 1 : 0) : null });
   const eye = crashed && n.debris.length ? n.debris[0] : pose;
   view.follow(eye.x, eye.y, crashed ? 0 : v.x * PACE, crashed ? 0 : v.y, dt, race.snap); race.snap = false;
   view.draw(race.scene = { bikes, blocks: many(p.blocks, n.blocks, k).map((b, i) => ({ ...b, s: sim.blocks[i].s, k: sim.blocks[i].k, round: sim.blocks[i].round })), seesaws: many(p.saws, n.saws, k).map((b, i) => ({ ...b, len: sim.seesaws[i].len })), debris: many(p.debris, n.debris, k).map((b, i) => ({ ...b, k: sim.debris[i].k, look: race.look })), flag: race.def.track.endless && race.before ? race.before + 3 : null }, dt);
-  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) further(); else if (race.def.piece) heard(); else if (race.field) { say('time', secs(sim.time)); if ((race.told = (race.told || 0) + 1) % 6 === 0) order(); } else say('time', secs(sim.time)); }
+  if (going && (sim.state !== 'run' || (race.shown = (race.shown || 0) + dt) > 0.045)) { race.shown = 0; if (race.def.track.endless) { further(); if (race.mate && (race.told = (race.told || 0) + 1) % 8 === 0) { const g = race.mate.here ? Math.round(sim.far - race.mate.far) : null; if (g !== race.gap) { race.gap = g; lives(); } } } else if (race.def.piece) heard(); else if (race.field) { say('time', secs(sim.time)); if ((race.told = (race.told || 0) + 1) % 6 === 0) order(); } else say('time', secs(sim.time)); }
   if (going) { ease(dt); if (race.def.track.endless) { turnBack(pose); if (race.halt === false) hearOut(pose.x, dt); } }
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / Math.max(18, spec.top * 1.12)), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
@@ -273,6 +283,7 @@ function further() {
   if (race.before && !race.beaten && race.far > race.before) { race.beaten = true; pop('Neue Bestweite'); snd.play.record(); }
 }
 function keepFar() { // the best distance, and the ride itself: closing the game never loses it, only the last life ends it
+  if (race.mate) store.form = race.mate.form;
   const t = race.def.track, { lives, far, flips, worlds, before, time, jump, took } = race; bike = race.spec.id, m = Math.floor(far); store.far = Math.max(store.far, m); if (m > (store.fars[bike] || 0)) store.fars[bike] = m; for (const k in store.waits) store.waits[k].run = ''; delete store.waits[bike]; if (lives && far > 1) store.waits[bike] = { seed: t.seed, ghost: t.ghost, pace: t.pace, head: t.head, turns: t.turns, x: t.here.start.x, lives, far, flips, worlds, before, time, jump, took, run: race.trail.text, ed: EDITION }; return save(); // the way behind, for the ghost, is kept for one ride only: it is long
 }
 function again() { if (!race.lives) return farthest(); race.def.track.again(); restart(true); }
@@ -285,7 +296,7 @@ function book() { const old = { ...store.top }; for (const [k] of NAMES) store.t
 function farthest() { // the result, in the same place as after a track
   const m = Math.floor(race.far), old = race.before, was = book(), rival = race.rival; keepTrip(); cameTo(race.spec.id, m); const kept = keepFar(), more = old && m > old;
   caption('Endlos'); $('won').innerHTML = ''; countUp($('final'), m); if (more) snd.play.record();
-  $('mark').textContent = more ? `Bestweite, ${metres(m - old)} weiter` : rival && m > rival.far ? `${metres(m - rival.far)} weiter als dein Gegner` : ''; $('next-aim').textContent = kept ? '' : 'Speichern geht in diesem Browser nicht.';
+  $('mark').textContent = more ? `Bestweite, ${metres(m - old)} weiter` : rival && m > rival.far ? `${metres(m - rival.far)} weiter als dein Gegner` : race.mate?.beaten ? race.mate.beaten > 1 ? `${race.mate.beaten} Gegner abgehängt` : 'Einen Gegner abgehängt' : ''; $('next-aim').textContent = kept ? '' : 'Speichern geht in diesem Browser nicht.';
   $('reach').innerHTML = old && m < old ? line100(m / old, true) + `<span>Noch ${metres(old - m)} bis zur Bestweite</span>` : '';
   $('facts').innerHTML = NAMES.map(([k, name, text]) => { const best = old && race[k] > was[k] && text(race[k]) !== text(was[k]); return `<div class="${best ? 'new' : ''}"><dt>${name}${best ? ', Rekord' : ''}</dt><dd>${text(race[k])}</dd></div>`; }).join('');
   onward('Neue Strecke'); $('retry').textContent = 'Gleiche Strecke'; $('retry').hidden = $('leave').hidden = false; $('leave').textContent = 'Fertig'; $('retry').parentElement.style.gridTemplateColumns = ''; show('result');
@@ -314,7 +325,7 @@ const caption = (name, note = `${race.kmh} km/h`) => { const q = el('b'); q.text
 
 // after a try in a race: the place it brings on this track, and what everybody has then. While there are tries left one may go on or try again
 const points = p => p === 1 ? '1 Punkt' : `${p} Punkte`;
-function settled(cup) { if (!over(cup) || race.booked) return; race.booked = true; const all = table(cup); store.cups.n++; if (placeIn(all) === 1) store.cups.won++; if (!cup.was) store.cups.form = [...store.cups.form, all.find(q => q.who === null).p / FULL].slice(-5); } // the race is over, however one got there
+function settled(cup) { if (!over(cup) || race.booked) return; race.booked = true; const all = table(cup); store.cups.n++; if (placeIn(all) === 1) { store.cups.won++; const id = finaleOf(cup); race.plate = !store.cups.plates.includes(id); if (race.plate) store.cups.plates.push(id); } if (!cup.was) store.cups.form = [...store.cups.form, all.find(q => q.who === null).p / FULL].slice(-5); } // the race is over, however one got there
 const goFurther = cup => { if (cup.now) { count(cup); settled(cup); save(); } over(cup) ? raceOver() : openPick(); };
 function legDone() { // arrived
   tally(); const { def } = race, { cup } = def, t = Math.floor(race.sim.time * 100) / 100, had = sum(), old = enter(def.bike, def.id, t, starsFor(t, def.par), race.rec, LEVELS[def.index].rev); // a ride like any other, and counts as one
@@ -330,9 +341,9 @@ function legSheet(t, record) { // t: the time of this try, 0 after a fall
 const standings = all => { $('reach').innerHTML = ''; $('facts').innerHTML = all.map((q, i) => `<div class="${q.who === null ? 'new' : ''}"><dt>${i + 1}. ${q.who === null ? 'Du' : RIVALS[q.who]}</dt><dd>${q.p}</dd></div>`).join(''); };
 function raceOver() { // the first three stand on the podium
   const { def } = race, { cup } = def, total = table(cup), place = placeIn(total), mine = total[place - 1].p, was = cup.was?.mine.length === LEGS ? table({ ...cup, ...cup.was }).find(q => q.who === null).p : null;
-  caption('Rennen', ''); $('won').innerHTML = ''; $('final').textContent = place === 1 ? 'Sieg' : `Platz ${place}`; $('mark').textContent = `${points(mine)}${was !== null ? `, zuvor ${was}` : ''}`; $('next-aim').textContent = total.some(q => q.who !== null && q.p === mine) ? 'Bei gleichen Punkten zählt das Finale' : '';
+  caption('Rennen', ''); $('won').innerHTML = ''; $('final').textContent = place === 1 ? 'Sieg' : `Platz ${place}`; $('mark').textContent = `${points(mine)}${was !== null ? `, zuvor ${was}` : ''}`; $('next-aim').textContent = race.plate ? `Neue Plakette: ${WORLDS[def.world].name}` : total.some(q => q.who !== null && q.p === mine) ? 'Bei gleichen Punkten zählt das Finale' : '';
   standings(total); podium(total, def); const r = race; if (place < 4) setTimeout(() => { if (screenNow === 'result' && race === r) place === 1 ? snd.play.record() : snd.play.star(3 - place); }, 450);
-  onward('Neues Rennen'); $('retry').hidden = $('leave').hidden = false; $('retry').textContent = 'Gleiches Rennen'; $('leave').textContent = 'Strecken'; $('retry').parentElement.style.gridTemplateColumns = ''; race.next = newRace; race.retry = oldRace; show('result'); $('result').classList.add('table');
+  onward('Neues Rennen'); $('retry').hidden = $('leave').hidden = false; $('retry').textContent = 'Gleiches Rennen'; $('leave').textContent = 'Strecken'; $('retry').parentElement.style.gridTemplateColumns = ''; race.next = newRace; race.retry = oldRace; show('result'); $('result').classList.add('table'); $('photo').classList.toggle('won', place === 1);
 }
 function podium(total, def) { // instead of the photo: the painting, and before it three steps of gold with whoever came in on them
   const pc = $('photo').firstElementChild, c = pc.getContext('2d'), w = pc.width, h = pc.height, img = new Image(), r = race;
@@ -393,7 +404,7 @@ function openTracks(w = lastWorld()) {
 const won = id => { const b = bestOf(store.bike, id); return b?.s > 2 && golden(b, goalsOf(store.bike, id)); }; // the master time as well
 function fillTracks() {
   if (world >= 0 && world < OWN) view.prepare(world); // so that a track opens at once
-  $('with').hidden = world === CUP; [...$('cards').children].forEach((b, k) => { const i = k - 1; b.setAttribute('aria-pressed', i === world); if (i === CUP) return; const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
+  $('with').hidden = world === CUP; [...$('cards').children].forEach((b, k) => { const i = k - 1; b.setAttribute('aria-pressed', i === world); const plates = store.cups.plates; if (i === CUP) { b.lastElementChild.innerHTML = `Rennen${plates.length ? `<i class="plaque"></i>${plates.length}` : ''}`; return; } if (i < OWN) b.firstElementChild.classList.toggle('won', plates.includes(WORLDS[i].id)); const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
   const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
   const tile = (name, best, go, now) => { // name and stars only: goal and best time stand above the ride, where one needs them
     const b = el('button', 'track', `<span class="n"></span><span class="row">${stars(best?.s || 0, best?.gold)}</span>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
@@ -539,7 +550,7 @@ function records() {
   const { top, total } = store;
   ask('Rekorde', d => { d.classList.add('wide'); const box = el('div', 'told'), list = (title, rows) => box.append(el('div', '', `<h3>${title}</h3>` + rows.map(([a, b]) => `<p><span>${a}</span><b>${b}</b></p>`).join('')));
     list('Endlos', [['Bestweite', metres(store.far)], ['Längste Zeit', lasted(top.time)], ['Meiste Welten', top.worlds], ['Meiste Saltos', top.flips], ['Weitester Sprung', metres(top.jump)]]);
-    list('Insgesamt', [['Gefahren', kilometres(total.m)], ['Fahrzeit', lasted(total.s)], ['Saltos', total.flips.toLocaleString('de-DE')], ...store.cups.n ? [['Rennen gewonnen', `${store.cups.won} von ${store.cups.n}`]] : []]); d.append(box);
+    list('Insgesamt', [['Gefahren', kilometres(total.m)], ['Fahrzeit', lasted(total.s)], ['Saltos', total.flips.toLocaleString('de-DE')], ...store.cups.n ? [['Rennen gewonnen', `${store.cups.won} von ${store.cups.n}`], ...store.cups.plates.length ? [['Plaketten', `${store.cups.plates.length} von ${WORLDS.length}`]] : []] : []]); d.append(box);
   }, progress);
 }
 function settings(back, more) { // four one may want to change often, everything else behind "Mehr"
@@ -582,6 +593,7 @@ function takeGame(text) {
   for (const [k, m] of Object.entries(g.fars || (g.far > 0 && BIKES.some(b => b.id === g.bike) ? { [g.bike]: g.far } : {}))) if (BIKES.some(b => b.id === k) && m > (store.fars[k] || 0) && m < 1e6) store.fars[k] = Math.floor(m);
   for (const k of ['top', 'total']) for (const n in store[k]) if (g[k]?.[n] > store[k][n] && g[k][n] < 1e9) store[k][n] = +g[k][n];
   if (g.cups?.n > store.cups.n && g.cups.n < 1e6 && g.cups.won >= 0 && g.cups.won <= g.cups.n) store.cups = { ...store.cups, n: Math.floor(g.cups.n), won: Math.floor(g.cups.won) };
+  store.cups.plates = hung([...store.cups.plates, ...hung(g.cups?.plates)]);
   save(); drawHome(); toast('Spielstand übernommen');
 }
 // the file Klarheit put into Nextcloud

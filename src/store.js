@@ -4,7 +4,7 @@ import { LOOKS } from './toys.js';
 import { LEVELS, WORLDS, PIECES, DRAWN } from './levels.js';
 import { FINDS, RIFT } from './rare.js';
 const KEY = 'looping';
-const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, lately: {}, trip: null, cup: null, cups: { n: 0, won: 0, form: [] }, open: [], neu: 1, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
+const fresh = () => ({ v: 1, pace: PACE, best: {}, bike: 'flitzer', design: {}, maps: [], last: 0, seen: [], tilt: 'normal', control: 'neigen', sound: true, motor: true, music: 'klassik', ghost: 'beste', far: 0, found: {}, rides: {}, fars: {}, waits: {}, lately: {}, trip: null, cup: null, cups: { n: 0, won: 0, form: [], plates: [] }, form: 0.85, open: [], neu: 1, top: { time: 0, worlds: 0, flips: 0, jump: 0, many: 0 }, total: { m: 0, s: 0, flips: 0 } });
 // runs are kept as whole numbers: centimetres and hundredths of a radian, 15 a second
 export const RATE = 15;
 const whole = q => q.map(v => Math.round(v * 100));
@@ -54,6 +54,7 @@ function tidy(d) {
   q.rides = Object.fromEntries(Object.entries(part(q.rides, (v, k) => BIKE(k) && v && typeof v === 'object')).map(([k, own]) => [k, Object.fromEntries(Object.entries(part(own, b => b?.t >= 0 && b.s >= 0 && b.s <= 3)).map(([id, b]) => { const rev = LEVELS.find(l => l.id === id)?.rev; return [id, renew(k, rev && b.v !== rev ? { ...b, t: 0, v: rev } : b)]; }))]));
   q.fars = part(q.fars, (v, k) => BIKE(k) && v > 0 && v < 1e6); q.waits = part(q.waits, (v, k) => BIKE(k) && WAIT(v)); for (const r of Object.values(q.waits)) if (!(typeof r.run === 'string' && RUN.test(r.run))) r.run = '';
   for (const r of [...Object.values(q.waits), q.trip]) if (r?.turns && !TURNS(r.turns)) delete r.turns; // where the paintings ended
+  if (!(q.form >= 0.6 && q.form <= 1)) q.form = 0.85; // how good the rival in Endlos rides
   q.lately = part(q.lately, (v, k) => BIKE(k) && Array.isArray(v) && v.length < 6 && v.every(m => m >= 0 && m < 1e6)); q.found = part(q.found, goodFind); q.design = part(q.design, goodDesign); q.maps = Array.isArray(q.maps) ? q.maps.filter(goodMap) : []; q.seen = Array.isArray(q.seen) ? q.seen : [];
   const have = LEVELS.reduce((n, l) => n + (q.best[l.id]?.s || 0), 0); q.open = opened({ best: q.best, open: d?.open }); if (!d?.open && have >= 25) later = true; // from 25 stars the Blitz was there
   if (!BIKE(q.bike)) q.bike = f.bike; if (!(q.last >= 0 && q.last < LEVELS.length)) q.last = 0; if (!(q.far >= 0 && q.far < 1e6)) q.far = 0;

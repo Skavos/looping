@@ -18,6 +18,7 @@ import { RATE, pack, unpack, tight, loose } from '../src/store.js';
 import { goalsOf } from '../src/records.js';
 import { LEGS, TRIES, POINTS, MOST, worth, draw, again as sameRace, over, free, choose, tried, count, soFar, newer, orderOf, table, placeIn, goodRace, liftOf, Rival } from '../src/cup.js';
 import { PAIRS } from '../src/pairs.js';
+import { Mate, FORM, LOST } from '../src/mate.js';
 import { SCORE, LENGTH, TITLE, melody } from '../src/scores.js';
 import { Concert } from '../src/concert.js';
 import { Bars, invent } from '../src/bars.js';
@@ -452,7 +453,7 @@ test('the great fall has something to do on every storey, and a careful rider ge
 
 test('the same number lays the same ground as before, or the ghosts of old rides are told apart', () => { // fails after a change to the endless track: then raise EDITION and write the new sum here
   let sum = 0; for (const seed of [1, 2, 3]) { const t = new Endless(seed); for (let x = 0; x < 1500; x += 20) { t.advance(x, 9e9); t.here = t.chunks.find(c => x < c.x1) || t.here; for (const c of t.chunks) sum = (sum * 31 + Math.round(c.x1 * 10) + Math.round(c.after.y * 10) * 7) % 1e9; } }
-  assert.deepEqual([EDITION, sum], [9, 85998417]);
+  assert.deepEqual([EDITION, sum], [10, 363521166]);
 });
 
 test('in Endlos a painting ends together with its piece of music, and the same track can be laid once more', () => {
@@ -560,6 +561,25 @@ test('three tries, the best one counts, and one may go on after any that arrived
   const c = draw(5, ALL, IDS), [a] = c.legs[0].bikes; choose(c, a); assert.ok(goodRace(c)); assert.ok(!tried(c)); assert.equal(soFar(c), c); assert.ok(tried(c, 12, 'x')); assert.deepEqual(soFar(c).mine, [12]); assert.equal(c.mine.length, 0, 'only as if'); assert.ok(!tried(c, 13, 'y')); assert.equal(c.now, null, 'the third ends it'); assert.deepEqual([c.mine, c.runs, c.rode], [[12], ['x'], [a]]); assert.ok(goodRace(c));
   const [b] = c.legs[1].bikes; choose(c, b); tried(c, 9, 'z'); assert.equal(c.now.used, 1); assert.ok(goodRace(JSON.parse(JSON.stringify(c))), 'it waits between the tries'); count(c); assert.equal(c.mine[1], 9);
   choose(c, c.legs[2].bikes[1]); for (let i = 0; i < TRIES; i++) tried(c); assert.equal(c.mine[2], 0); assert.equal(orderOf(c, 2)[3].who, null, 'three falls: the last place, even if others fell as well');
+});
+
+test('the finale hangs where no plaque hangs yet, and every painting can get its own', () => {
+  const ALL = LEVELS.map((_, i) => i), IDS = BIKES.map(b => b.id), id = c => WORLDS[LEVELS.find(l => l.id === c.legs[LEGS - 1].id).world].id, plates = []; let last = null;
+  for (let n = 0; n < WORLDS.length; n++) { last = draw(n * 31 + 7, ALL, IDS, last, [], plates); assert.ok(goodRace(last)); assert.ok(!plates.includes(id(last)), `race ${n + 1}: ${id(last)} once more`); plates.push(id(last)); }
+  assert.deepEqual([...plates].sort(), WORLDS.map(w => w.id).sort()); for (let k = 0; k < 20; k++) assert.ok(goodRace(draw(k, ALL, IDS, last, [], plates)), 'with all of them the races go on');
+});
+
+test('the rival in Endlos rides on the same ground, changes nothing for the rider, can be left behind, and the next one waits further on', () => {
+  const trip = (mate, pace) => { // somebody rides with three lives
+    const t = new Endless(4711), spec = bikeById('flitzer'), way = []; let m = null, left = 0, s = null, near = 0, n = 0;
+    for (let life = 0; life < 3 && !(s?.far > 2200); life++) {
+      if (life) t.again(); const far = s?.far; s = new Sim(t, spec); if (mate) m ? m.again(t.here, far) : m = new Mate(t, spec, 3); if (m) assert.ok(Math.abs(m.pose.bike.x - t.here.start.x) < 1.5 && m.here, 'he begins where I begin');
+      s.state = 'run'; let cmd; for (let i = 0; s.state === 'run' && i < 120 * 200 && s.far < 2200; i++) { if (i % 3 === 0) cmd = steer(s, t, spec.top * pace); s.step(cmd); if (m) { const was = m.far; if (m.step(s.bike.getPosition().x, s.far, s.speed)) { left++; assert.ok(s.far - was > LOST - 5 || !t.chunks.some(c => was < c.x1), 'not before he is far behind'); } n++; if (m.here && Math.abs(m.far - s.far) < LOST) near++; assert.ok(m.form >= FORM[0] && m.form <= FORM[1]); } if (i % 60 === 0) way.push(+s.bike.getPosition().x.toFixed(4), +s.bike.getPosition().y.toFixed(4)); }
+    }
+    return { way, left, near: near / n, hearts: t.hearts.length, m };
+  };
+  const alone = trip(false, 1), both = trip(true, 1), slow = trip(true, 0.6); assert.deepEqual(both.way, alone.way, 'my own ride is the same with and without him'); assert.equal(both.hearts, alone.hearts, 'he takes no heart away');
+  assert.ok(both.near > 0.6, `beside me ${Math.round(both.near * 100)} % of the way`); assert.ok(both.left >= 1 && both.m.beaten === both.left, `${both.left} left behind`); assert.ok(slow.near > 0.5, 'whoever rides slowly has him near as well: he waits'); assert.ok(slow.m.form <= both.m.form);
 });
 
 test('points for places, twice as many in the finale: level points go to whoever did better there, and the same race once more remembers the last try', () => {

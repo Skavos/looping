@@ -1,6 +1,6 @@
 // A race: five tracks from five paintings, drawn anew every time. On each one picks one of two vehicles and has three tries, the best time counts. Three rivals ride the same vehicle; the places bring points, in the finale twice as many.
 // The rivals ride the recorded ride of the Flitzer or the Blitz, faster or slower. How fast follows the goals of the track and how the vehicle does there (pairs.js), a little also the last five races.
-import { LEVELS } from './levels.js';
+import { LEVELS, WORLDS } from './levels.js';
 import { BIKES, bikeById, leadOf } from './bikes.js';
 import { goalsOf } from './records.js';
 import { PAIRS } from './pairs.js';
@@ -15,20 +15,24 @@ const LONG = 26, HARD = [[0, 20], [5, 35], [15, 45], [25, 55], [35, 67]]; // no 
 const add = l => l.reduce((a, b) => a + b, 0), cent = t => Math.round(t * 100) / 100, pairOf = (id, bike) => PAIRS[id]?.[bike];
 
 // Two vehicles for each track, always of the same class, so that it is not the engine that decides. With ten in the garage none is offered twice, with five or more each can be ridden once
-function offers(line) {
-  const many = line.length, two = [], pool = [...line], like = a => b => b !== a && leadOf(b) === leadOf(a);
-  if (many < 10) return Array.from({ length: LEGS }, (_, i) => { const a = line[i % many], b = line[(i + (many > 5 ? 5 : 1)) % many]; return like(a)(b) ? [a, b] : [a]; });
-  while (two.length < LEGS && pool.length) { const a = pool.shift(), j = pool.findIndex(like(a)); if (j >= 0) two.push([a, pool.splice(j, 1)[0]]); }
-  while (two.length < LEGS) two.push([line[two.length]]); return two;
+const like = a => b => b !== a && leadOf(b) === leadOf(a);
+function offers(line, legs = LEGS) {
+  const many = line.length, two = [], pool = [...line];
+  if (legs === LEGS && many < 10) return Array.from({ length: LEGS }, (_, i) => { const a = line[i % many], b = line[(i + (many > 5 ? 5 : 1)) % many]; return like(a)(b) ? [a, b] : [a]; });
+  while (two.length < legs && pool.length) { const a = pool.shift(), j = pool.findIndex(like(a)); if (j >= 0) two.push([a, pool.splice(j, 1)[0]]); }
+  while (two.length < legs) two.push([line[two.length]]); return two;
 }
-// open: numbers of the tracks one may ride; bikes: ids of the vehicles in the garage; before: the race before this one, it shall not be the same again; last: share of all points in the last races
-export function draw(seed, open, bikes, before = null, last = []) {
+// open: numbers of the tracks one may ride; bikes: ids of the vehicles in the garage; before: the race before this one, it shall not be the same again; last: share of all points in the last races; hung: ids of the paintings that have a plaque already, the finale rather goes where there is none
+export function draw(seed, open, bikes, before = null, last = [], hung = []) {
   const D = dice(seed).next, pick = l => l[Math.floor(D() * l.length)], mix = l => l.map(q => [D(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]), old = new Set(before?.rode), gone = new Set(before?.legs.map(l => l.id));
-  const line = [...mix(bikes.filter(b => !old.has(b))), ...mix(bikes.filter(b => old.has(b)))], two = mix(offers(line)), worlds = new Set(), used = new Set(), legs = [];
+  const line = [...mix(bikes.filter(b => !old.has(b))), ...mix(bikes.filter(b => old.has(b)))], worlds = new Set(), used = new Set(), legs = [], bare = i => !hung.includes(WORLDS[LEVELS[i].world].id);
   const fits = (all, i) => { const l = LEVELS[i]; return !used.has(l.id) && all.every(b => pairOf(l.id, b) && goalsOf(b, l.id)[0] <= LONG); }, off = (all, i, [a, b]) => { const f = add(all.map(q => pairOf(LEVELS[i].id, q)[0])) / all.length; return f < a ? a - f : f > b ? f - b : 0; };
-  two.forEach((offer, n) => { // as hard as it shall be here, from a painting that was not there yet and not from the last race, as far as that is possible
-    const two = [offer, offer.slice(0, 1), ['flitzer']].find(q => open.some(i => fits(q, i))), all = open.filter(i => fits(two, i)), rest = all.filter(i => !worlds.has(LEVELS[i].world)), fresh = rest.filter(i => !gone.has(LEVELS[i].id)), from = fresh.length ? fresh : rest.length ? rest : all, near = Math.min(...from.map(i => off(two, i, HARD[n]))), i = pick(from.filter(i => off(two, i, HARD[n]) <= near + 3));
-    const l = LEVELS[i]; worlds.add(l.world); used.add(l.id); legs.push({ id: l.id, bikes: two, ...l.rev && { v: l.rev } });
+  // The finale is drawn first. With enough vehicles it gets two that can ride there: some paintings are only for a few
+  const goal = () => { if (line.length >= 10) for (const w of mix([...new Set(open.filter(bare).map(i => LEVELS[i].world))])) { const all = open.filter(i => LEVELS[i].world === w && !gone.has(LEVELS[i].id)).flatMap(i => { const can = line.filter(b => fits([b], i)), a = can.find(a => can.some(like(a))); return a ? [[i, [a, can.find(like(a))]]] : []; }).sort((a, b) => off(a[1], a[0], HARD[LEGS - 1]) - off(b[1], b[0], HARD[LEGS - 1])); if (all.length) return all[0]; } return null; };
+  const end = goal(), all5 = end ? [...mix(offers(line.filter(b => !end[1].includes(b)), LEGS - 1)), end[1]] : mix(offers(line));
+  [LEGS - 1, 0, 1, 2, 3].forEach(n => { const offer = all5[n]; // as hard as it shall be here, from a painting that was not there yet and not from the last race, as far as that is possible
+    const two = [offer, offer.slice(0, 1), ['flitzer']].find(q => open.some(i => fits(q, i))), all = open.filter(i => fits(two, i)), rest = all.filter(i => !worlds.has(LEVELS[i].world)), fresh = rest.filter(i => !gone.has(LEVELS[i].id)), from = fresh.length ? fresh : rest.length ? rest : all, free = n === LEGS - 1 ? from.filter(bare) : [], among = free.length ? free : from, near = Math.min(...among.map(i => off(two, i, HARD[n]))), i = n === LEGS - 1 && end ? end[0] : pick(among.filter(i => off(two, i, HARD[n]) <= near + 3));
+    const l = LEVELS[i]; worlds.add(l.world); used.add(l.id); legs[n] = { id: l.id, bikes: two, ...l.rev && { v: l.rev } };
   });
   const skill = last.length ? Math.max(-1, Math.min(1, (add(last) / last.length - 0.52) / 0.24)) : 0; // whoever always wins meets quicker rivals, whoever always loses slower ones
   const field = WHO.map(({ pace, waver, risk }) => legs.map(({ id, bikes }) => { const luck = (D() * 2 - 1) * waver, bad = D(), spot = +(0.25 + D() * 0.6).toFixed(2); return bikes.map(bike => { // the same luck, whichever vehicle is picked

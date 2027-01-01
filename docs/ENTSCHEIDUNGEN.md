@@ -72,6 +72,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Punkte für Plätze statt einer Gesamtzeit | Ein verpatzter Lauf kostet vier Punkte, im Finale acht, nicht das ganze Rennen. |
 | Nur Paare aus Fahrzeug und Strecke, bei denen der Testfahrer mindestens vier von zwölf Malen ankommt | Mit manchem Fahrzeug ist eine Strecke kaum zu schaffen. Ganz schwere Strecken kommen deshalb im Rennen selten oder nie vor. |
 | Nicht gewählt: Ausscheiden, nachlegende Gegner, besondere Bedingungen, eigene Rennstrecken, andere Aufgaben | Dem Nutzer im Dezember 2026 angeboten. |
+| Plaketten am Gemälde des Finales | Vom Nutzer gewählt: etwas, das über ein einzelnes Rennen hinaus bleibt, ohne neuen Knopf und ohne dass etwas verfällt. Das Finale sucht zuerst Gemälde ohne Plakette. Nachgezählt: Mit 15 oder 23 Fahrzeugen kommen 25 Siege auf 25 verschiedene Gemälde. Mit wenigen Fahrzeugen wiederholt sich auch mal eines. |
+| Gegner nicht stärker und nicht schwächer | Der Nutzer: „Genau richtig“. Angeboten und nicht gewählt: Heimspiele der Gegner, eine Bilanz gegen die drei. |
 
 ## Endlos
 
@@ -102,6 +104,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Rekord „Meiste Welten“ beginnt neu | Mit langen Gemälden wäre der alte nicht mehr zu schlagen. Er liegt weiter im Spielstand (`top.many`). |
 | Jedes Gemälde hat eigene Formen | Sonst sehen die Welten nur verschieden aus und fahren sich gleich. |
 | Entdeckungen ohne Hinweis, was fehlt | Neugier statt Liste zum Abarbeiten. |
+| Auf neuen Strecken immer ein Gegner | Der Nutzer wollte Endlos spannender und einen Geist darin. Eine aufgezeichnete Fahrt gibt es auf einer neuen Strecke nicht, deshalb fährt er wirklich, mit verzögerter, leicht unruhiger Hand. Gemessen über je rund 30 km: Ein geübter Testfahrer hat ihn 35 % der Zeit vor sich, ein Anfänger 61 %, ein guter 24 %, gut die Hälfte der Zeit ist er keine 30 m entfernt. Er selbst stürzt etwas seltener als ein Geübter. |
+| Der Gegner geht zuerst, wenn das Handy nicht mitkommt | Er war nur gewünscht, solange alles flüssig bleibt. Gemessen in Chromium mit halb gebremstem Prozessor: je Bild 1,8 statt 1,3 ms, bei sechsfach gebremstem 7 bis 8 statt 5 ms, und doppelt so viele Bilder über 16 ms (60 bis 77 statt 26 bis 30 von rund 600). Erst wird das Bild gröber, dann fährt er nicht mehr mit. |
+| Riesenbahn und Riesenkugeln als fünfte und sechste große Stelle | Vom Nutzer gewählt. Die Riesenbahn hatte zuerst drei gleich weite Hügel und war lang und eintönig, jetzt kommt nach dem weiten ein schärferer. Die Kugeln hingen zuerst so tief, dass 31 % der Testfahrten mit dem Kopf dagegenstießen, jetzt 2 %. Ganze Fahrten sind dadurch weder schwerer noch leichter geworden. |
 
 ## Zur Musik
 

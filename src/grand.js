@@ -1,6 +1,8 @@
-// The great passages: a fall as deep as a tower between two walls, the long way up, a mountain that ends in a point, and the place where the way forward leads backward.
+// The great passages: a fall as deep as a tower between two walls, the long way up, a mountain that ends in a point, the place where the way forward leads backward,
+// a plunge whose swing carries over whole hills, and balls as big as houses.
 // Rare enough to stay something special, and different in all their measures every time.
-import { under, brink, reach } from './steep.js';
+import { under, brink, reach, round } from './steep.js';
+import { GRAVITY } from './bikes.js';
 
 const rad = Math.PI / 180, sin = a => Math.sin(a * rad), tan = a => Math.tan(a * rad), at = (t, x, y, deg = 0) => t.gap(x - t.x, y - t.y, deg);
 
@@ -56,7 +58,33 @@ function tower(D, v, H) {
   };
 }
 
+// Down as steep as it gets, and then nobody needs the gas: the first crest is so wide that one hardly weighs anything up there, the second one is sharper and throws whoever does not brake far out over its slope, time enough for a somersault. What is fast at the bottom is slow again at the end, for that lies almost as high as the beginning.
+function coaster(D, G, v) {
+  const g = GRAVITY / G, v0 = 225 * round(1), h = D.of(24, 29 + v * 7), a = D.of(42, 54), foot = D.of(19, 25), steep = D.of(34, 41), all = [[D.of(0.5, 0.62), D.of(0.8, 1), D.of(0.9, 1.05)], [D.of(0.36, 0.5), D.of(0.4, 0.58), D.of(0.8, 1)]], last = D.of(0.1, 0.2), cos = b => Math.cos(b * rad);
+  return t => {
+    t.straight(8); const y0 = t.y, fall = (to, b, r) => Math.max(0.5, (t.y - to - foot * (1 - cos(b)) - r * (1 - cos(b))) / sin(b)); t.to(-a, 13 * round(1)).straight(Math.max(1, (t.y - y0 + h - foot * (1 - cos(a))) / sin(a))).to(0, foot);
+    for (const [low, k, deep] of all) { const top = y0 - h * low, r = k * (v0 + 2 * g * (y0 - top)) / g, up = top - t.y, b = Math.min(34, Math.acos(Math.max(0, 1 - up / (foot + r))) / rad), rest = Math.max(0, (up - (foot + r) * (1 - cos(b))) / sin(b)); t.to(b, foot).straight(rest + 0.1).to(-b, r).straight(Math.max(0.1, (t.y - (y0 - h * deep) - foot * (1 - cos(b))) / sin(b))).to(0, foot); }
+    const b = brink(steep), r = 16 * round(1), up = y0 - h * last - t.y; t.to(b, foot).straight(Math.max(0.5, (up - (foot + r) * (1 - cos(b))) / sin(b))).to(0, r).straight(10 * G);
+  };
+}
+// Balls as big as houses: over one the road runs up to its shoulder and goes on behind it, and below another one it bends round it, with just enough room in between.
+function balls(D, G, v) {
+  const n = D.int(3, 4), first = D.yes(), all = Array.from({ length: n }, (_, i) => (i % 2 === 0) === first ? { over: 1, r: D.of(7.5, 10 + v) * round(1), a: D.of(34, 42), s: D.of(1, 3.5), e: D.of(1, 3) } : { r: D.of(4.6, 6.4), room: D.of(5.6, 6.4) - v * 0.4, a: D.of(40, 52), b: D.of(36, 44), s: D.of(1, 3), up: D.of(0.5, 1.5) - v * 0.3 });
+  return t => {
+    t.straight(5);
+    for (const q of all) if (q.over) {
+      t.to(q.a, 7).straight(q.s); const s = sin(q.a), c = Math.cos(q.a * rad), x = t.x + q.r * s + 0.28 * c, y = t.y - q.r * c + 0.28 * s - 0.05; t.pegs.push({ x, y, r: q.r });
+      at(t, x + q.r * s + 0.22, y + q.r * c - 0.3, -q.a).straight(q.s + q.e).to(0, 9).straight(4 * G);
+    } else {
+      const R = q.r + q.room; t.to(-q.a, 7).straight(Math.max(0.3, (q.room - q.up - (7 + R) * (1 - Math.cos(q.a * rad))) / sin(q.a))); /* the ball hangs so high that whoever flies off level comes in below it */ const x = t.x + R * sin(q.a), y = t.y + R * Math.cos(q.a * rad); t.to(q.b, R); t.pegs.push({ x, y, r: q.r }); t.straight(q.s).to(0, 7 * round(1)).straight(5 * G);
+    }
+    t.straight(5 * G);
+  };
+}
+
 export const GRAND = {
+  riesenbahn: { still: 1, big: 1, from: 1, down: 2, make(D, G, v) { return G > 1.4 ? null : coaster(D, G, Math.min(2, v)); } }, // the great ride down and over the hills
+  riesenkugeln: { still: 1, big: 1, from: 1, make(D, G, v) { return G > 1.7 ? null : balls(D, G, Math.min(1.5, v)); } }, // over and below balls as big as houses
   riesensturz: { still: 1, big: 1, down: 6, from: 1, make(D, G, v, H = 24) { return G > 1.4 ? null : tower(D, Math.min(2, v), Math.max(Math.min(H, 60), D.of(22, 34 + v * 10))); } }, // the great fall, with something to do all the way down
   bergfahrt: { still: 1, up: 6, from: 1, make(D, G, v, H = 24) { const h = Math.max(H, D.of(24, 40)), n = D.int(2, 4), all = Array.from({ length: n }, (_, i) => [h / n * D.of(0.85, 1.15), brink(D.of(27, 36 + i * 4 + v * 2)), D.of(5, 7), D.of(0.12, 0.3), D.of(2, 5)]); return t => { t.straight(6); for (const [up, a, w, k, rest] of all) { t.to(a, 9); const len = up / tan(a), m = Math.max(1, Math.round(len / w)); t.land(len, s => up * s + k * (1 - Math.cos(2 * Math.PI * m * s)) / 2); t.a = a * rad; t.to(4, 6).straight(rest); } t.to(0, 9).straight(5 * G); }; } }, // up and up, over roots and stones
   spitzberg: { still: 1, big: 1, make(D, G, v) { const a = brink(D.of(38, 48)), h = D.of(12, 19 + v * 8), b = D.of(44, 60), knee = D.of(0.3, 0.6), soft = brink(D.of(20, 30)), low = D.of(0.7, 1.15); return t => { t.straight(8).to(soft, 10).straight(h * knee * 0.5 / sin(soft)).to(a, 9).straight(h * (1 - knee * 0.5) / sin(a)); const { x, y } = t; t.to(-b, 0.9).straight(h * low / sin(b)).to(0, 15); under(t, x, y, a * 0.6, G, h * low + 4).straight(8 * G); }; } }, // up to the very point, and headlong down
