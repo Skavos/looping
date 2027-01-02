@@ -1,7 +1,7 @@
 import { Sim, STEP, PACE } from './sim.js';
 import { View } from './view.js';
 import { fetchRest } from './studio.js';
-import { GALLERY, smallOf, CREAM } from './gallery.js';
+import { GALLERY, smallOf } from './gallery.js';
 import { drawBike, restPose, forget } from './bikeart.js';
 import { BIKES, LEADS, bikeById, leadOf, powerOf } from './bikes.js';
 import { LOOKS, lookOf } from './toys.js';
@@ -49,7 +49,7 @@ function layout() {
   input.turned = turned; stage.classList.toggle('turned', turned);
   W = turned ? h : w; H = turned ? w : h;
   stage.style.width = turned ? W + 'px' : ''; stage.style.height = turned ? H + 'px' : '';
-  view.size(W, H, dots(2)); view.show(dots(sharp));
+  view.size(W, H, dots(2)); view.show(dots(sharp)); if (screenNow === 'home') inFrame();
 }
 // a phone that cannot keep up, two seconds in a row, gets a slightly coarser picture; the ready-made ones stay, so this costs nothing even in the middle of a ride
 let sharp = 2, heavy = 0, ridden = 0; const pace = [], dots = most => Math.min(devicePixelRatio || 1, most);
@@ -72,12 +72,19 @@ const open = i => i % 5 === 0 || !!store.best[LEVELS[i].id] || !!store.best[LEVE
 
 const drawPad = () => { const p = $('pad'); p.classList.toggle('on', screenNow === 'play'); p.classList.toggle('tilt', usesTilt()); };
 const hintText = () => usesTilt() ? 'Rechts halten: Gas. Links halten: Bremse. Neigen dreht das Motorrad.' : matchMedia('(pointer: coarse)').matches ? 'Halte Gas. Links lehnst du dich nach hinten oder vorn.' : 'Pfeil hoch: Gas. Links und rechts: lehnen.';
+const HANG = $('room').firstElementChild, LAMP = HANG.firstElementChild;
+const inFrame = () => { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = HANG; view.win = { x, y, w, h }; }; // on the start page the ride is seen in the frame only
+function into(from) { // a ride begins: the frame one has been looking at comes nearer until one is inside
+  const r = $('room'), c = from === 'tracks' && $('cards').children[world]; r.classList.remove('enter'); if (from !== 'home' && from !== 'result' && !c) return;
+  if (c) { const b = $('cards'), w = c.offsetWidth; r.style.cssText = `--w:${w}px;--x:${c.offsetLeft - b.scrollLeft}px;--y:${c.offsetTop}px`; } else r.style.cssText = ''; void r.offsetWidth; r.classList.add('enter');
+}
 function show(name) {
   if (name !== screenNow) $('toast').classList.remove('on', 'act'); // a message belongs to its page
+  if (name === 'play' && screenNow !== 'play') into(screenNow); view.win = null; if (name === 'home') { $('room').className = $('room').style.cssText = ''; }
   screenNow = document.body.dataset.screen = name; release(); $('hint').textContent = '';
   if (name !== 'play') snd.stopEngine(); $('result').classList.remove('table'); $('photo').classList.remove('won');
   drawPad();
-  if (name === 'home') { drawHome(); demo.start(); snd.playSong('halle'); }
+  if (name === 'home') { inFrame(); drawHome(); demo.start(); snd.playSong('halle'); }
 }
 
 // ---------- start screen: a recorded ride through the worlds ----------
@@ -85,13 +92,13 @@ const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin
 const demo = {
   i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95, 100, 105, 110, 116, 120],
   start() { this.i = this.list[lastWorld()]; this.load(); },
-  load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; ahead(); },
+  load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; LAMP.classList.remove('out'); ahead(); },
   frame(dt) {
     if (this.warm > 0) { this.sim ||= new Sim(trackOf(this.i), BIKES[0]); this.sim.state = 'run'; for (let k = 0; k < 2; k++) this.sim.step({ gas: 1, brake: 0, lean: 0 }); if (!--this.warm) this.sim = null; } // the physics runs in unseen once, or the first real ride would begin with a jolt
-    this.t += dt; const end = this.run.length / RATE;
-    if (this.t > end) { this.i = this.list[(this.world + 1) % OWN]; this.load(); if (screenNow === 'home') snd.playSong(); }
-    const q = at(this.run, this.t), p = at(this.run, this.t + 0.1), vx = (p[0] - q[0]) * 10, vy = (p[1] - q[1]) * 10;
-    view.follow(q[0] + 2.5, q[1], vx, vy, dt, this.snap); this.snap = false;
+    this.t += dt; const end = this.run.length / RATE, on = Math.min(this.t, end - 0.02); if (this.t > end - 0.1) view.ready = true; // arrived: the painting is finished and hangs there for a moment, then the lamp goes out
+    if (this.t > end + 2.2) LAMP.classList.add('out'); if (this.t > end + 2.9) { this.i = this.list[(this.world + 1) % OWN]; this.load(); if (screenNow === 'home') snd.playSong(); return; }
+    const q = at(this.run, on), p = at(this.run, Math.min(on + 0.1, end - 0.02)), vx = (p[0] - q[0]) * 10, vy = (p[1] - q[1]) * 10;
+    view.follow(q[0], q[1], vx, vy, dt, this.snap); this.snap = false;
     view.draw({ bikes: [{ pose: poseOf(q, bikeById(store.bike)), look: look() }] }, dt);
   },
 };
@@ -100,8 +107,9 @@ const ahead = () => { if (screenNow === 'home') view.prepare(LEVELS[nextTrack()]
 function drawHome() {
   $('total').innerHTML = `${STAR}${sum()}`; $('total').setAttribute('aria-label', `Fortschritt: ${starsOf(sum())}`);
   const wait = store.waits[store.bike], far = farOf(store.bike); fetchRival(store.bike);
-  $('far').textContent = wait ? `Weiter ab ${metres(wait.far)}` : far ? `Bestweite ${metres(far)}` : store.far ? `Noch nie mit ${classed(store.bike)}` : 'Immer eine neue Strecke';
-  const i = nextTrack(); $('go-where').textContent = `${WORLDS[LEVELS[i].world].name}: ${LEVELS[i].name}`;
+  $('far').textContent = wait ? `Weiter ab ${metres(wait.far)}` : far ? `Bestweite ${metres(far)}` : store.far ? `Noch nie mit ${classed(store.bike)}` : 'Immer neu';
+  $('ridden').textContent = `${LEVELS.filter(l => store.best[l.id]).length} von ${LEVELS.length}`; $('mine').textContent = bikeById(store.bike).name;
+  const i = nextTrack(); $('go-where').textContent = LEVELS[i].name; $('go').setAttribute('aria-label', `Fahren, ${WORLDS[LEVELS[i].world].name}, ${LEVELS[i].name}`);
   if (!waiting?.def || waiting.ride !== wait || !wait && (waiting.def.track.ghost !== ghostly() || waiting.def.track.pace !== bikeById(store.bike).top || waiting.def.track.head !== headStart(store.bike))) waiting = { ride: wait, def: wait ? goOn(wait) : endlessDef() };
 }
 const nextTrack = () => { const n = LEVELS.length, l = Math.min(store.last, n - 1), after = open => { for (let k = l; k < l + n; k++) if (open(LEVELS[k % n].id)) return k % n; return -1; }, fresh = after(id => !store.best[id]); if (fresh >= l) return fresh; if (fresh >= 0) return l; const short = after(id => (bestOf(store.bike, id)?.s || 0) < 3); return short < 0 ? l : short; }; // whoever knows them all goes on where this vehicle still lacks a star
@@ -146,7 +154,7 @@ function openPick() {
   const cup = store.cup, n = cup.mine.length, i = legAt(cup), l = LEVELS[i], box = $('offer'); view.load(trackOf(i), l.world); show('pick'); view.survey(true); still = 0; snd.playSong(WORLDS[l.world].id);
   $('leg').textContent = n === LEGS - 1 ? 'Finale, doppelte Punkte' : `Strecke ${n + 1} von ${LEGS}`; $('where').textContent = l.name; $('stand').innerHTML = n ? table(cup).map(q => `<span class="${q.who === null ? 'me' : ''}">${q.who === null ? 'Du' : RIVALS[q.who]} <b>${q.p}</b></span>`).join('') : ''; box.replaceChildren();
   for (const id of cup.legs[n].bikes) { fetchRival(id);
-    const q = bikeById(id), ok = free(cup, id), b = el('button', 'plate', '<canvas width="240" height="150"></canvas><b></b><span></span>'), c = b.firstElementChild.getContext('2d'), k = small(q, 74, 142); c.setTransform(k, 0, 0, -k, 120, 145); drawBike(c, restPose(id), { ...look(id), res: k, edge: CREAM });
+    const q = bikeById(id), ok = free(cup, id), b = el('button', 'plate', '<canvas width="240" height="150"></canvas><b></b><span></span>'), c = b.firstElementChild.getContext('2d'), k = small(q, 74, 142); c.setTransform(k, 0, 0, -k, 120, 145); drawBike(c, restPose(id), { ...look(id), res: k });
     b.children[1].textContent = q.name; b.children[2].textContent = ok ? q.note : 'In diesem Rennen schon gefahren'; b.disabled = !ok; b.onclick = () => { snd.wake(); snd.play.tap(); choose(cup, id); save(); start(cupDef()); }; box.append(b);
   }
 }
@@ -171,7 +179,7 @@ function company(d, spec, far) { // on a new endless track one of the three from
 }
 function restart(snap = true) {
   tally(); pace.length = ridden = 0; view.far = null;
-  const d = race.def, spec = bikeById(d.bike || store.bike), came = race.sim?.far || 0, gave = d.cup?.now && race.begun; if (gave) { tried(d.cup); save(); } race.next = race.retry = null; if (d.cup) race.begun = false; if (d.show) { stand(d.track, spec); return; } const sim = new Sim(d.track, spec), rec = [];
+  view.anew(); const d = race.def, spec = bikeById(d.bike || store.bike), came = race.sim?.far || 0, gave = d.cup?.now && race.begun; if (gave) { tried(d.cup); save(); } race.next = race.retry = null; if (d.cup) race.begun = false; if (d.show) { stand(d.track, spec); return; } const sim = new Sim(d.track, spec), rec = [];
   for (let i = 0; i < 40; i++) sim.step({ gas: 0, brake: 0, lean: 0 });
   const mine = bestOf(spec.id, d.id); if (!d.track.endless && !d.map && !d.piece) d.par = goalsOf(spec.id, d.id);
   Object.assign(race, { sim, spec, look: look(spec.id), left: 0, rec, over: 0, back: false, halt: false, scene: null, best: mine?.t, prev: null });
@@ -222,7 +230,7 @@ function ride(dt) {
   snd.rev(Math.min(1, Math.abs(sim.rear.getAngularVelocity()) * spec.r / Math.max(18, spec.top * 1.12)), going ? cmd.gas : 0);
   watchTilt(); $('pad').classList.toggle('away', sim.state === 'run'); for (const i of $('pad').children) i.classList.toggle('down', pressed(i.dataset.z));
   if (crashed && screenNow === 'play') { race.over += dt; const tap = pressed('gas') || pressed('brake'); if (!tap) race.free = true; if (race.over > 1.4 || (race.over > 0.35 && race.free && tap)) { race.free = false; if (race.def.track.endless) again(); else if (race.def.cup && !race.begun) { race.def.cup.now?.t === 0 ? restart(true) : legSheet(0); } else { if (race.def.piece) { race.falls = (race.falls || 0) + 1; race.def.track.again(); } restart(true); } } }
-  if (sim.state === 'done') { race.over += dt; if (race.over > 0.75 && screenNow === 'play') race.def.piece ? applause() : finish(); }
+  if (sim.state === 'done') { view.ready = true; race.over += dt; if (race.over > 0.75 && screenNow === 'play') race.def.piece ? applause() : finish(); }
   if ((race.glance = (race.glance || 0) + dt) > 0.4) { race.glance = 0; label(); }
 }
 // the ride over golden bars: one touch, then it goes by itself, every bar on its note
@@ -258,7 +266,7 @@ function happen(e) {
   else if (e.type === 'gate') { view.enter(e.world, e.x); if (e.world !== race.def.world) race.worlds++; if (e.mode === 'riss') discover(RIFT, 'Der Riss'); else pop(e.mode === 'leicht' ? 'Weniger Schwerkraft' : e.same ? 'Volle Schwerkraft' : WORLDS[e.world].name); snd.play.star(1); snd.playSong(WORLDS[e.world].id); snd.nextSong(WORLDS[race.def.track.ahead(e.x)]?.id); buzz(25); race.def.world = e.world; keepFar(); }
   else if (e.type === 'heart') { const more = race.lives < MOST; if (more) race.lives++; race.took = race.sim.far + 2; lives(); keepFar(); pop(more ? 'Extraleben' : `Schon ${MOST} Leben`); snd.play.star(2); buzz(20); }
   else if (e.type === 'find') { discover(e.id, FINDS.find(f => f.id === e.id).name); snd.play.star(2); buzz(20); }
-  else if (e.type === 'done') { snapshot(); snd.play.shutter(); restartAnim($('flash')); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
+  else if (e.type === 'done') { race.kmh = Math.round(race.sim.speed * PACE * 3.6); view.confetti(race.def.track.end.x, race.def.track.end.y + 3); buzz(25); }
 }
 // the endless ride: three lives, metres instead of seconds
 function turnBack(p) { // the first time the way forward leads backward it is said how
@@ -299,28 +307,31 @@ function farthest() { // the result, in the same place as after a track
   $('mark').textContent = more ? `Bestweite, ${metres(m - old)} weiter` : rival && m > rival.far ? `${metres(m - rival.far)} weiter als dein Gegner` : race.mate?.beaten ? race.mate.beaten > 1 ? `${race.mate.beaten} Gegner abgehängt` : 'Einen Gegner abgehängt' : ''; $('next-aim').textContent = kept ? '' : 'Speichern geht in diesem Browser nicht.';
   $('reach').innerHTML = old && m < old ? line100(m / old, true) + `<span>Noch ${metres(old - m)} bis zur Bestweite</span>` : '';
   $('facts').innerHTML = NAMES.map(([k, name, text]) => { const best = old && race[k] > was[k] && text(race[k]) !== text(was[k]); return `<div class="${best ? 'new' : ''}"><dt>${name}${best ? ', Rekord' : ''}</dt><dd>${text(race[k])}</dd></div>`; }).join('');
-  onward('Neue Strecke'); $('retry').textContent = 'Gleiche Strecke'; $('retry').hidden = $('leave').hidden = false; $('leave').textContent = 'Fertig'; $('retry').parentElement.style.gridTemplateColumns = ''; show('result');
+  onward('Neue Strecke'); $('retry').textContent = 'Gleiche Strecke'; $('retry').hidden = $('leave').hidden = false; $('leave').textContent = 'Fertig'; stepAway();
 }
 function applause() { // the end of a ride to music: nothing is counted but the falls
-  tally(); const { def, falls = 0 } = race, { show: byItself, track } = def, flips = byItself ? track.flips : race.flips, q = TITLE[def.piece]; save(); caption(q.name); $('won').innerHTML = ''; $('mark').textContent = ''; $('final').textContent = byItself ? `${track.beats} Töne` : falls ? falls > 1 ? `${falls} Stürze` : '1 Sturz' : 'Ohne Sturz'; if (!falls && !byItself) snd.play.record();
+  snapshot(); tally(); const { def, falls = 0 } = race, { show: byItself, track } = def, flips = byItself ? track.flips : race.flips, q = TITLE[def.piece]; save(); caption(q.name); $('won').innerHTML = ''; $('mark').textContent = ''; $('final').textContent = byItself ? `${track.beats} Töne` : falls ? falls > 1 ? `${falls} Stürze` : '1 Sturz' : 'Ohne Sturz'; if (!falls && !byItself) snd.play.record();
   $('next-aim').textContent = ''; $('reach').innerHTML = ''; $('facts').innerHTML = [['Länge', lasted(LENGTH[def.piece])], ['Strecke', metres(def.track.end.x - 3)], ...flips ? [['Saltos', flips]] : []].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  onward('Nochmal'); $('retry').hidden = !byItself; $('retry').textContent = 'Selbst fahren'; $('leave').hidden = false; $('leave').textContent = 'Strecken'; $('retry').parentElement.style.gridTemplateColumns = byItself ? '' : '1fr'; show('result');
+  onward('Nochmal'); $('retry').hidden = !byItself; $('retry').textContent = 'Selbst fahren'; $('leave').hidden = false; $('leave').textContent = 'Strecken'; stepAway();
 }
 function countUp(e, m) { // the metres run up once
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { e.textContent = metres(m); return; } const r = race, t0 = performance.now();
+  if (calm()) { e.textContent = metres(m); return; } const r = race, t0 = performance.now();
   const go = () => { if (race !== r) return; const k = Math.min(1, (performance.now() - t0) / 900); e.textContent = metres(m * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(go); else e.textContent = metres(m); }; go();
 }
 const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* no motor */ } };
 const restartAnim = e => { e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
 const pop = text => { $('pop').textContent = text; restartAnim($('pop')); if (race) race.popped = performance.now(); };
 
-function snapshot() { // the moment of the finish, for the wall
-  const pc = $('photo').firstElementChild, c = pc.getContext('2d'), sw = Math.min(canvas.width, canvas.height * 1.667) * 0.7, sh = sw / 1.667, S = canvas.height / view.cam.h, b = race.now.bike;
-  const x = (b.x - (view.cam.x - canvas.width / S / 2)) * S - sw * 0.45, y = canvas.height - (b.y - (view.cam.y - view.cam.h / 2)) * S - sh * 0.6;
-  c.drawImage(canvas, Math.max(0, Math.min(canvas.width - sw, x)), Math.max(0, Math.min(canvas.height - sh, y)), sw, sh, 0, 0, pc.width, pc.height);
-  race.kmh = Math.round(race.sim.speed * PACE * 3.6);
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function snapshot() { // what is on the screen right now, for the frame on the wall: as large as the frame allows, so that stepping back from it is one movement
+  const pc = $('photo').firstElementChild, S = canvas.height / view.cam.h, sill = race.def.track.grows ? 0 : Math.max(0, (view.cam.h / 2 - view.cam.y) * S), high = canvas.height - sill, sw = Math.min(canvas.width, high * 1.5), sh = sw / 1.5, x = (canvas.width - sw) / 2, y = (high - sh) / 2; // without what lies below the picture
+  pc.getContext('2d').drawImage(canvas, x, y, sw, sh, 0, 0, pc.width, pc.height); race.cut = [x + sw / 2, y + sh / 2, sw].map(v => v / view.dpr); race.kmh ??= Math.round(race.sim.speed * PACE * 3.6);
 }
-const onward = text => { $('next').textContent = text; $('next').classList.toggle('long', text.length > 10); }; // always on one line
+function stepAway() { // from inside the picture back to the wall it hangs on
+  show('result'); const f = $('photo'), { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = f, [a, b, c] = race.cut || [W / 2, H / 2, W]; if (calm()) return;
+  f.animate([{ transform: `translate(${a - x - w / 2}px,${b - y - h / 2}px) scale(${c / w})` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,0,.15,1)' });
+}
+const onward = text => { $('next').textContent = text; };
 const caption = (name, note = `${race.kmh} km/h`) => { const q = el('b'); q.textContent = name; $('strip').replaceChildren(q, `${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}${note && `, ${note}`}`); };
 
 // after a try in a race: the place it brings on this track, and what everybody has then. While there are tries left one may go on or try again
@@ -328,39 +339,39 @@ const points = p => p === 1 ? '1 Punkt' : `${p} Punkte`;
 function settled(cup) { if (!over(cup) || race.booked) return; race.booked = true; const all = table(cup); store.cups.n++; if (placeIn(all) === 1) { store.cups.won++; const id = finaleOf(cup); race.plate = !store.cups.plates.includes(id); if (race.plate) store.cups.plates.push(id); } if (!cup.was) store.cups.form = [...store.cups.form, all.find(q => q.who === null).p / FULL].slice(-5); } // the race is over, however one got there
 const goFurther = cup => { if (cup.now) { count(cup); settled(cup); save(); } over(cup) ? raceOver() : openPick(); };
 function legDone() { // arrived
-  tally(); const { def } = race, { cup } = def, t = Math.floor(race.sim.time * 100) / 100, had = sum(), old = enter(def.bike, def.id, t, starsFor(t, def.par), race.rec, LEVELS[def.index].rev); // a ride like any other, and counts as one
+  snapshot(); tally(); const { def } = race, { cup } = def, t = Math.floor(race.sim.time * 100) / 100, had = sum(), old = enter(def.bike, def.id, t, starsFor(t, def.par), race.rec, LEVELS[def.index].rev); // a ride like any other, and counts as one
   race.begun = false; tried(cup, t, tight(race.rec)); settled(cup); race.got = BIKES.filter(b => b.stars > had && b.stars <= sum() && !store.open.includes(b.id)).map(b => b.name).join(' und '); legSheet(t, !old?.t || t < old.t);
 }
 function legSheet(t, record) { // t: the time of this try, 0 after a fall
   const { def, leg: n, got } = race, { cup } = def, c = soFar(cup), mine = c.mine[n], all = orderOf(c, n), k = all.findIndex(q => q.who === null), kept = save(), next = all[k ? k - 1 : 1], before = cup.was?.mine[n], left = cup.now ? TRIES - cup.now.used : 0; race.got = '';
   caption(def.name, t ? undefined : ''); $('won').innerHTML = ''; $('final').textContent = `Platz ${k + 1}`; $('mark').textContent = got ? `Neu in der Garage: ${got}` : `${points(worth(n, k))}${record ? ', neue Bestzeit' : ''}`;
   $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : !mine ? 'Dreimal gestürzt, keine Zeit' : !t ? `Gestürzt, es bleibt bei ${secs(mine)} s` : t > mine ? `${secs(t)} s, es bleibt bei ${secs(mine)} s` : before ? `${secs(t)} s, ${secs(Math.abs(t - before))} s ${t <= before ? 'schneller' : 'langsamer'} als zuvor` : next.t ? `${secs(t)} s, ${secs(Math.abs(t - next.t))} s ${k ? 'hinter' : 'vor'} ${TO[next.who]}` : `${secs(t)} s, die anderen sind gestürzt`;
-  standings(table(c)); onward(n === LEGS - 1 ? 'Siegerehrung' : 'Weiter'); $('retry').hidden = !left; $('retry').textContent = left > 1 ? 'Versuch 2' : `Versuch ${TRIES}`; $('leave').hidden = false; $('leave').textContent = 'Strecken'; $('retry').parentElement.style.gridTemplateColumns = left ? '' : '1fr';
-  race.next = () => goFurther(cup); race.retry = () => { show('play'); restart(true); }; show('result'); $('result').classList.add('table'); if (n < LEGS - 1) { const after = LEVELS.find(l => l.id === cup.legs[n + 1].id).world; view.prepare(after); snd.nextSong(WORLDS[after].id); }
+  standings(table(c)); onward(n === LEGS - 1 ? 'Siegerehrung' : 'Weiter'); $('retry').hidden = !left; $('retry').textContent = left > 1 ? 'Versuch 2' : `Versuch ${TRIES}`; $('leave').hidden = false; $('leave').textContent = 'Strecken';
+  race.next = () => goFurther(cup); race.retry = () => { show('play'); restart(true); }; stepAway(); $('result').classList.add('table'); if (n < LEGS - 1) { const after = LEVELS.find(l => l.id === cup.legs[n + 1].id).world; view.prepare(after); snd.nextSong(WORLDS[after].id); }
 }
 const standings = all => { $('reach').innerHTML = ''; $('facts').innerHTML = all.map((q, i) => `<div class="${q.who === null ? 'new' : ''}"><dt>${i + 1}. ${q.who === null ? 'Du' : RIVALS[q.who]}</dt><dd>${q.p}</dd></div>`).join(''); };
 function raceOver() { // the first three stand on the podium
   const { def } = race, { cup } = def, total = table(cup), place = placeIn(total), mine = total[place - 1].p, was = cup.was?.mine.length === LEGS ? table({ ...cup, ...cup.was }).find(q => q.who === null).p : null;
   caption('Rennen', ''); $('won').innerHTML = ''; $('final').textContent = place === 1 ? 'Sieg' : `Platz ${place}`; $('mark').textContent = `${points(mine)}${was !== null ? `, zuvor ${was}` : ''}`; $('next-aim').textContent = race.plate ? `Neue Plakette: ${WORLDS[def.world].name}` : total.some(q => q.who !== null && q.p === mine) ? 'Bei gleichen Punkten zählt das Finale' : '';
   standings(total); podium(total, def); const r = race; if (place < 4) setTimeout(() => { if (screenNow === 'result' && race === r) place === 1 ? snd.play.record() : snd.play.star(3 - place); }, 450);
-  onward('Neues Rennen'); $('retry').hidden = $('leave').hidden = false; $('retry').textContent = 'Gleiches Rennen'; $('leave').textContent = 'Strecken'; $('retry').parentElement.style.gridTemplateColumns = ''; race.next = newRace; race.retry = oldRace; show('result'); $('result').classList.add('table'); $('photo').classList.toggle('won', place === 1);
+  onward('Neues Rennen'); $('retry').hidden = $('leave').hidden = false; $('retry').textContent = 'Gleiches Rennen'; $('leave').textContent = 'Strecken'; race.next = newRace; race.retry = oldRace; show('result'); $('result').classList.add('table'); $('photo').classList.toggle('won', place === 1);
 }
 function podium(total, def) { // instead of the photo: the painting, and before it three steps of gold with whoever came in on them
   const pc = $('photo').firstElementChild, c = pc.getContext('2d'), w = pc.width, h = pc.height, img = new Image(), r = race;
   const paint = () => {
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#4a3a30'; c.fillRect(0, 0, w, h);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#16201c'; c.fillRect(0, 0, w, h);
     if (img.naturalWidth) { const k = Math.max(w / img.naturalWidth, h / img.naturalHeight); c.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k); }
-    const wide = w * 0.3, floor = h - 4, b = bikeById(def.bike);
-    [[1, 0.16, 58], [0, 0.5, 92], [2, 0.84, 36]].forEach(([i, x, high]) => { // second, first, third, as everywhere
-      const left = x * w - wide / 2, top = floor - high; c.fillStyle = '#1e1712'; c.fillRect(left - 2, top - 2, wide + 4, high + 8); c.fillStyle = CREAM; c.fillRect(left, top, wide, high + 6); c.fillStyle = '#b9802a'; c.fillRect(left + 3, top + 3, wide - 6, high); c.fillStyle = '#f1c65c'; c.fillRect(left + 3, top + 3, wide - 6, 7);
-      c.fillStyle = '#1e1712'; c.font = '400 26px "Bowlby One",sans-serif'; c.textAlign = 'center'; c.fillText(i + 1, x * w, top + 34); const k = small(b, 40, Math.min(92, top - 6)); c.save(); c.translate(x * w, top); c.scale(k, -k); drawBike(c, restPose(b.id), { ...total[i].who === null ? look(b.id) : pale(b.id), res: k, edge: CREAM }); c.restore();
+    const wide = w * 0.3, b = bikeById(def.bike);
+    [[1, 0.17, 120], [0, 0.5, 185], [2, 0.83, 78]].forEach(([i, x, high]) => { // second, first, third, as everywhere
+      const left = x * w - wide / 2, top = h - high; c.fillStyle = '#0f1613'; c.fillRect(left, top, wide, high); c.fillStyle = '#e0b564'; c.fillRect(left, top, wide, 5); c.fillStyle = '#7d5620'; c.fillRect(left, top + 5, wide, 2);
+      c.fillStyle = '#e0b564'; c.font = '400 46px "Source Serif 4",serif'; c.textAlign = 'center'; c.fillText(i + 1, x * w, top + 55); const k = small(b, 92, Math.min(230, top - 12)); c.save(); c.translate(x * w, top); c.scale(k, -k); drawBike(c, restPose(b.id), { ...total[i].who === null ? look(b.id) : pale(b.id), res: k }); c.restore();
     });
   };
   img.onload = () => { if (screenNow === 'result' && race === r) paint(); }; img.src = smallOf(def.world); paint();
 }
 function finish() {
   if (race.def.cup) return legDone();
-  tally(); const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), before = sum(), old = enter(race.spec.id, def.id, t, s, race.rec, LEVELS[def.index]?.rev);
+  snapshot(); tally(); const { sim, def } = race, t = Math.floor(sim.time * 100) / 100, s = starsFor(t, def.par), before = sum(), old = enter(race.spec.id, def.id, t, s, race.rec, LEVELS[def.index]?.rev);
   const record = !old?.t || t < old.t, better = !!old?.t && record, master = s > 2 && golden({ t }, def.par), first = master && !golden(old, def.par);
   const kept = save(), got = BIKES.filter(b => b.stars > before && b.stars <= sum() && !store.open.includes(b.id)).map(b => b.name).join(' und ');
   $('final').textContent = secs(t) + ' s';
@@ -372,8 +383,8 @@ function finish() {
   $('next-aim').textContent = !kept ? 'Speichern geht in diesem Browser nicht.' : s < 3 && def.par ? `${s + 1} Sterne bis ${short(def.par[2 - s])} s` : s > 2 && def.par?.[2] && !master && !golden(old, def.par) ? `Meisterzeit ${short(def.par[2])} s` : !record ? `Beste ${secs(old.t)} s` : '';
   const soon = !got && sum() > before && BIKES.find(b => !has(b)); $('facts').innerHTML = ''; // how near the next vehicle is, whenever new stars came in
   $('reach').innerHTML = soon ? line100(sum() / soon.stars, true) + `<span>Noch ${starsOf(soon.stars - sum())} bis ${soon.name}</span>` : '';
-  onward(def.map ? (def.from === 'editor' ? 'Zum Editor' : 'Eigene Strecken') : def.index + 1 < LEVELS.length ? 'Weiter' : 'Strecken'); $('retry').hidden = false; $('retry').textContent = 'Nochmal'; $('leave').textContent = 'Strecken'; $('leave').hidden = !!def.map; $('retry').parentElement.style.gridTemplateColumns = def.map ? '1fr' : '';
-  show('result'); const after = LEVELS[race.def.index + 1]; if (after) { view.prepare(after.world); snd.nextSong(WORLDS[after.world].id); }
+  onward(def.map ? (def.from === 'editor' ? 'Zum Editor' : 'Eigene Strecken') : def.index + 1 < LEVELS.length ? 'Weiter' : 'Strecken'); $('retry').hidden = false; $('retry').textContent = 'Nochmal'; $('leave').textContent = 'Strecken'; $('leave').hidden = !!def.map;
+  stepAway(); const after = LEVELS[race.def.index + 1]; if (after) { view.prepare(after.world); snd.nextSong(WORLDS[after.world].id); }
 }
 const toMenu = () => { if (screenNow === 'play') { race.halt = false; leave(); } if (screenNow !== 'home') show('home'); };
 function leave() { const d = race?.def; snd.stopEngine(); if (d?.track.endless) { if (screenNow === 'play') { further(); tally(); keepFar(); } show('home'); return; } tally(); save(); if (d?.from === 'editor') openEditor(d.map); else openTracks(d?.map ? OWN : d?.cup ? CUP : d ? d.world : undefined); }
@@ -383,41 +394,52 @@ let world = 0;
 // The times and stars on this page are those of one class, 100 or 300 PS: it stands at the top with the vehicle, a tap leads to the others
 const classed = id => `${powerOf(bikeById(leadOf(id)))} PS`;
 function rider() {
-  const b = $('with'), q = bikeById(store.bike), c = b.querySelector('canvas').getContext('2d'), k = small(q, 40, 72); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 104, 76); c.setTransform(k, 0, 0, -k, 52, 73); drawBike(c, restPose(q.id), { ...look(), res: k, edge: CREAM });
+  const b = $('with'), q = bikeById(store.bike), c = b.querySelector('canvas').getContext('2d'), k = small(q, 40, 72); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 104, 76); c.setTransform(k, 0, 0, -k, 52, 73); drawBike(c, restPose(q.id), { ...look(), res: k });
   b.querySelector('span').textContent = `${q.name}, ${classed(q.id)}`; b.setAttribute('aria-label', `${q.name}, mit ${classed(q.id)} ${starsOf(starsWith(q.id))}. Anderes Fahrzeug wählen`);
 }
-let cardsReady = false;
+let cardsReady = false, resting = 0;
 function openTracks(w = lastWorld()) {
   world = w; show('tracks'); snd.playSong('halle'); fetchRival(store.bike); rider();
   const box = $('cards');
   if (!cardsReady) {
-    cardsReady = true;
-    const go = el('button', 'card races', '<span class="framed own"><svg viewBox="0 0 100 64"><path d="M4 61V38h30M34 61V18h32v43M66 46h30v15"/><path d="M46 32l5-4v15"/></svg></span><span class="name">Rennen</span>'); go.onclick = () => { snd.play.tap(); world = CUP; fillTracks(); }; box.append(go);
+    cardsReady = true; $('races').onclick = () => { snd.play.tap(); world = world === CUP ? nearest() : CUP; fillTracks(); };
     [...WORLDS, { name: 'Eigene' }].forEach((q, i) => {
-      const b = el('button', 'card', `${i < OWN ? `<span class="framed"><img src="${smallOf(i)}" alt="" loading="lazy" decoding="async"></span>` : '<span class="framed own"><svg viewBox="0 0 100 40"><path d="M4 32h30c26 0 26-28 10-28s-16 28 10 28h42M75 20v24M63 32h24"/></svg></span>'}<span class="name"></span>`);
-      b.onclick = () => { snd.play.tap(); world = i; fillTracks(); snd.nextSong(WORLDS[i]?.id); }; box.append(b);
+      const b = el('button', 'card', i < OWN ? `<span class="hang"><img src="${smallOf(i)}" alt="" loading="lazy" decoding="async"><i class="night"></i></span>` : '<span class="hang own"><svg viewBox="0 0 100 48"><path d="M4 36h30c26 0 26-28 10-28s-16 28 10 28h42"/></svg></span>'); b.setAttribute('aria-label', q.name);
+      b.onclick = () => { snd.play.tap(); pickWorld(i); middle(i, true); }; box.append(b);
     });
+    box.addEventListener('scroll', () => { if (screenNow !== 'tracks') return; const i = nearest(); if (i !== world && box.aim == null && world !== CUP) light(i); clearTimeout(resting); resting = setTimeout(() => { box.aim = null; const i = nearest(); if (world !== CUP) { pickWorld(i); if (input.turned) middle(i, true); } }, 110); }); // whatever comes to rest in the middle is lit, and its tracks stand below
   }
-  fillTracks();
-  box.children[world + 1].scrollIntoView({ inline: 'center', block: 'nearest' });
+  fillTracks(); middle(world === CUP ? lastWorld() : world);
 }
+const middle = (i, glide) => { const b = $('cards'), c = b.children[i], x = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; if (Math.abs(b.scrollLeft - x) < 2) return; if (glide) b.aim = i; const step = b.children[1].offsetLeft - b.children[0].offsetLeft; if (glide && Math.abs(b.scrollLeft - x) > step * 3) b.scrollTo({ left: x - Math.sign(x - b.scrollLeft) * step * 2, behavior: 'instant' }); b.scrollTo({ left: x, behavior: glide && !calm() ? 'smooth' : 'instant' }); };
+const nearest = () => { const b = $('cards'), c = b.children, step = c[1].offsetLeft - c[0].offsetLeft; return Math.max(0, Math.min(OWN, Math.round(b.scrollLeft / step))); };
+const light = i => [...$('cards').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+const pickWorld = i => { if (i === world) return; world = i; fillTracks(); snd.nextSong(WORLDS[i]?.id); };
+const ways = {}, wayOf = i => ways[i] ||= (() => { // the whole track, as small as a signature
+  const all = [...trackOf(i).strips, ...trackOf(i).stars]; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const p of all.flat()) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const k = Math.min(96 / (x1 - x0), 26 / Math.max(1, y1 - y0)), up = Math.min(2.4 * k, 26 / Math.max(1, y1 - y0)), X = x => (50 + (x - (x0 + x1) / 2) * k).toFixed(1), Y = y => (15 - (y - (y0 + y1) / 2) * up).toFixed(1); /* long flat ones a little steeper, or one could not tell them apart */ let d = '';
+  for (const l of all) { let last = null; l.forEach((p, n) => { if (last && n < l.length - 1 && Math.hypot(p.x - last.x, p.y - last.y) * k < 0.9) return; d += `${last ? 'L' : 'M'}${X(p.x)} ${Y(p.y)}`; last = p; }); } return `<svg class="way" viewBox="0 0 100 30" aria-hidden="true"><path d="${d}"/></svg>`;
+})();
 const won = id => { const b = bestOf(store.bike, id); return b?.s > 2 && golden(b, goalsOf(store.bike, id)); }; // the master time as well
 function fillTracks() {
   if (world >= 0 && world < OWN) view.prepare(world); // so that a track opens at once
-  $('with').hidden = world === CUP; [...$('cards').children].forEach((b, k) => { const i = k - 1; b.setAttribute('aria-pressed', i === world); const plates = store.cups.plates; if (i === CUP) { b.lastElementChild.innerHTML = `Rennen${plates.length ? `<i class="plaque"></i>${plates.length}` : ''}`; return; } if (i < OWN) b.firstElementChild.classList.toggle('won', plates.includes(WORLDS[i].id)); const n = i < OWN ? starsWith(store.bike, LEVELS.filter(l => l.world === i)) : 0; b.lastElementChild.innerHTML = `${i < OWN ? WORLDS[i].name : 'Eigene'}${n ? `${STAR}${n}` : ''}`; });
+  const cup = world === CUP, plates = store.cups.plates, done = i => LEVELS.filter(l => l.world === i && store.best[l.id]).length, which = $('which').children; $('with').hidden = cup; $('races').setAttribute('aria-pressed', cup); $('tracks').classList.toggle('races', cup); light(cup ? -1 : world);
+  [...$('cards').children].forEach((b, i) => { if (i === OWN) return; const n = done(i), dark = b.querySelector('.night'); b.classList.toggle('won', plates.includes(WORLDS[i].id)); dark.className = `night${n ? n > 4 ? ' none' : '' : ' all'}`; dark.style.setProperty('--k', `${n * 20 - 8}%`); }); // as much of it is painted as has been ridden
+  const g = GALLERY[world], n = g ? starsWith(store.bike, LEVELS.filter(l => l.world === world)) : 0; which[0].textContent = cup ? 'Rennen' : g ? WORLDS[world].name : 'Eigene'; which[1].textContent = cup ? '' : g ? `${g.artist}, ${g.year.replace(' ', '\u00a0')}` : 'Selbst gezeichnet';
+  which[2].innerHTML = cup ? plates.length ? `<i class="plaque"></i>${plates.length} von ${OWN} Plaketten` : '' : n ? `${STAR}${n} von 15` : '';
   const list = $('list'); list.replaceChildren(); list.scrollLeft = 0;
-  const tile = (name, best, go, now) => { // name and stars only: goal and best time stand above the ride, where one needs them
-    const b = el('button', 'track', `<span class="n"></span><span class="row">${stars(best?.s || 0, best?.gold)}</span>`); b.firstElementChild.textContent = name; if (now) b.dataset.now = '';
+  const tile = (name, best, go, now, way = '') => { // the line, name and stars only: goal and best time stand above the ride, where one needs them
+    const b = el('button', 'track', `${way}<span class="n"></span><span class="row">${stars(best?.s || 0, best?.gold)}</span>`); b.querySelector('.n').textContent = name; if (now) b.dataset.now = '';
     b.onclick = () => { snd.wake(); snd.play.tap(); go(); }; list.append(b); return b;
   };
   if (world === CUP) { // the vehicles are given there
-    const c = store.cup, card = (name, note, go, now) => { const b = tile(name, null, go, now); b.classList.add('song'); b.lastElementChild.textContent = note; }, waits = c && !over(c), mine = c && c.mine.length && table(c).find(q => q.who === null).p;
+    const c = store.cup, card = (name, note, go, now) => { const b = tile(name, null, go, now); b.classList.add('big'); b.lastElementChild.textContent = note; }, waits = c && !over(c), mine = c && c.mine.length && table(c).find(q => q.who === null).p;
     if (waits) card('Weiterfahren', `Strecke ${c.mine.length + 1} von ${LEGS}`, () => rideOn(), true); card('Neues Rennen', waits ? 'Beendet das angefangene' : 'Fünf Strecken, drei Gegner', newRace, !waits); if (c && !waits) card('Gleiches Rennen', `Zuletzt ${points(mine)}`, oldRace); return;
   }
-  if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, { s: bestOf(store.bike, l.id)?.s, gold: won(l.id) }, ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx); if (!ok) b.classList.add('shut'); }); const m = tile(TITLE[SCORE[WORLDS[world].id]].name, null, () => start(showDef(world))); m.classList.add('song'); m.lastElementChild.innerHTML = `${NOTE}Zur Musik`; return; }
-  const plus = el('button', 'track plus', 'Neue Strecke'); plus.onclick = () => { snd.play.tap(); openEditor(); }; list.append(plus);
+  if (world < OWN) { const nx = nextTrack(); LEVELS.forEach((l, i) => { if (l.world !== world) return; const ok = open(i), b = tile(l.name, { s: bestOf(store.bike, l.id)?.s, gold: won(l.id) }, ok ? () => start(trackDef(i)) : () => toast(`Fahre zuerst ${LEVELS[i - 1].name}`), i === nx, wayOf(i)); if (!ok) b.classList.add('shut'); }); const m = tile(TITLE[SCORE[WORLDS[world].id]].name, null, () => start(showDef(world)), false, `<span class="way">${NOTE}</span>`); m.classList.add('song'); m.lastElementChild.textContent = 'Zur Musik'; return; }
+  const plus = el('button', 'plate plus', 'Neue Strecke'); plus.onclick = () => { snd.play.tap(); openEditor(); }; list.append(plus);
   for (const m of store.maps) tile(m.name, bestOf(store.bike, 'map-' + m.id), () => ownMenu(m));
-  const code = el('button', 'track plus', 'Code einfügen'); code.onclick = pasteCode; list.append(code);
+  const code = el('button', 'plate plus', 'Code einfügen'); code.onclick = pasteCode; list.append(code);
 }
 function start(def) { goWide(); askForMotion().finally(() => { if (screenNow !== 'play') begin(def); else if (race?.def !== def) begin(def); }); }
 function goWide() { // full screen and locked, so that tilting does not turn the page
@@ -429,29 +451,26 @@ function goWide() { // full screen and locked, so that tilting does not turn the
 let room = null;
 const flat = new Track(4).straight(60).finish(); flat.gravity = gravityOf(0);
 const small = (b, k, high) => Math.min(k, high / (b.r - b.ay + (b.high || b.head[1] + 0.24))); // tall ones a little smaller, so that the helmet stays in the picture
-function openGarage(from) { show('garage'); room = { x: 24, pick: store.bike, from }; view.load(flat, WALL); fillGarage(); const s = $('shelf').querySelector('[aria-pressed=true]'); s?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+const shapes = {}, shapeOf = id => shapes[id] ||= (() => { // a vehicle as its outline only, so that the row below stays quiet
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'), q = bikeById(id), k = small(q, 58, 118); cv.width = 200; cv.height = 126; c.setTransform(k, 0, 0, -k, 100, 121); drawBike(c, restPose(id), { bike: id, design: LOOKS[id][0].id, res: k });
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#f5eddd'; c.fillRect(0, 0, 200, 126); return cv;
+})();
+function openGarage(from) { show('garage'); room = { pick: store.bike, from, off: 0, v: 0 }; view.load(flat, WALL); fillGarage(); const s = $('shelf').querySelector('[aria-pressed=true]'); s?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 function fillGarage() {
   const b = bikeById(room.pick), have = has(b), bar = n => `<span class="bar">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   $('bike-name').textContent = b.name; $('bike-note').textContent = have ? b.note : `${b.note}. Noch ${starsOf(b.stars - sum())}`;
   $('traits').innerHTML = `Motor<span>${powerOf(b)} PS</span>Drehung${bar(b.spin > 9 ? 4 : b.spin > 7 ? 3 : 2)}${have ? `Sterne mit ${classed(b.id)}<span>${starsWith(b.id)} von ${LEVELS.length * 3}</span>Endlos mit ${classed(b.id)}<span>${farOf(b.id) ? metres(farOf(b.id)) : 'noch nie'}</span>` : `Geist<span>${b.ghost ? 'ja' : 'nein'}</span>`}`;
   const box = $('designs'), now = lookOf(b.id, store.design[b.id]).id; box.hidden = !have; box.replaceChildren();
   LOOKS[b.id].forEach((d, i) => {
-    const t = el('button', '', '<canvas width="204" height="132"></canvas>'), c = t.firstChild.getContext('2d'); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);
-    const k = small(b, 64, 125); c.setTransform(k, 0, 0, -k, 102, 127); drawBike(c, restPose(b.id), { bike: b.id, design: d.id, res: k, edge: CREAM });
+    const t = el('button', 'swatch', `<i style="--a:${d.a};--b:${d.b}"></i>`); t.setAttribute('aria-label', `Design ${i + 1}`); t.setAttribute('aria-pressed', d.id === now);
     t.onclick = () => { store.design[b.id] = d.id; save(); snd.play.put(); fillGarage(); }; box.append(t);
   });
-  const shelf = $('shelf'), left = shelf.scrollLeft; shelf.replaceChildren();
-  for (const q of BIKES) {
-    const ok = has(q), s = el('button', 'spot' + (ok ? '' : ' locked'), '<canvas width="200" height="108"></canvas><span></span>'); s.setAttribute('aria-pressed', q.id === room.pick);
-    const c = s.firstElementChild.getContext('2d'); const k = small(q, 53, 102); c.setTransform(k, 0, 0, -k, 101, 103); drawBike(c, restPose(q.id), { ...look(q.id), res: k, edge: CREAM });
-    s.lastElementChild.textContent = q.name; if (!ok) s.append(el('em', '', `${STAR}${q.stars}`));
-    s.onclick = () => { room.pick = q.id; if (ok) { store.bike = q.id; save(); fetchRival(q.id); } snd.play.tap(); fillGarage(); }; shelf.append(s);
-  }
-  shelf.scrollLeft = left;
+  const shelf = $('shelf'); if (!shelf.children.length) for (const q of BIKES) { const t = el('button', 'spot'); t.setAttribute('aria-label', q.name); t.append(shapeOf(q.id), el('em'), el('i', 'at')); t.onclick = () => { if (room.pick === q.id) return; const way = BIKES.indexOf(q) > BIKES.indexOf(bikeById(room.pick)) ? 1 : -1; room.pick = q.id; room.off = way * 1.1; room.v = 0; if (has(q)) { store.bike = q.id; save(); fetchRival(q.id); } snd.play.tap(); fillGarage(); }; shelf.append(t); }
+  BIKES.forEach((q, i) => { const t = shelf.children[i], ok = has(q); t.setAttribute('aria-pressed', q.id === room.pick); t.classList.toggle('locked', !ok); t.children[1].innerHTML = ok ? '' : `${STAR}${q.stars}`; });
 }
-function garageFrame(dt) {
-  const s = bikeById(room.pick); room.spin = (room.spin || 0) - dt * 5; view.cam.h = 4.6; view.cam.x = room.x + 0.25 + (W / H > 1.6 ? 0 : 0.4); view.cam.y = 4.72;
-  view.draw({ bikes: [{ pose: restPose(s.id, room.x, 4, room.spin), look: look(s.id) }] }, dt);
+function garageFrame(dt) { // the chosen one rolls onto the stand, from the side it stood on in the row, and stops there
+  const s = bikeById(room.pick), w = 11; if (calm()) room.off = room.v = 0; else { const e = Math.exp(-w * dt), q = room.v + w * room.off; room.v = (room.v - w * q * dt) * e; room.off = (room.off + q * dt) * e; }
+  view.stand({ pose: restPose(s.id, room.off, 0, -room.off / s.r), look: look(s.id), alpha: Math.max(0, 1 - Math.abs(room.off) / 0.8), tall: s.r - s.ay + (s.high || s.head[1] + 0.24) + (s.hz ? 0.16 : 0) });
 }
 
 // ---------- editor ----------
@@ -518,7 +537,7 @@ for (const id of ['cards', 'list', 'shelf', 'pieces', 'dialog']) slide($(id), ()
 $('dialog').addEventListener('cancel', e => { e.preventDefault(); goBack(); });
 $('dialog').addEventListener('close', () => { if (race?.halt === true) race.halt = race.sim.state === 'run' ? 1.8 : false; }); // three, two, one
 $('dialog').addEventListener('click', e => { const d = e.currentTarget; if (e.target === d && d.className !== 'pause') { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) goBack(); } }); // beside the pause menu nothing happens: nobody wants to be thrown back into the ride
-const foot = (d, ...items) => { const f = el('div', 'foot'); for (const [name, fn, main] of items) { const b = el('button', main ? 'ticket small main' : 'plate'); b.textContent = name; b.onclick = () => { snd.play.tap(); if (!fn) return goBack(); d.close(); fn(); }; f.append(b); } d.append(f); };
+const foot = (d, ...items) => { const f = el('div', 'foot'); for (const [name, fn, main] of items) { const b = el('button', main ? 'main' : 'plate'); b.textContent = name; b.onclick = () => { snd.play.tap(); if (!fn) return goBack(); d.close(); fn(); }; f.append(b); } d.append(f); };
 function ownMenu(m) { ask(m.name, d => foot(d, ['Löschen', () => { const i = store.maps.indexOf(m); store.maps.splice(i, 1); save(); fillTracks(); toast('Strecke gelöscht', () => { store.maps.splice(i, 0, m); save(); if (screenNow === 'tracks') fillTracks(); }); }], ['Teilen', () => share(m)], ['Bearbeiten', () => openEditor(m)], ['Fahren', () => start(mapDef(m)), true])); }
 const share = m => copyOut(encode(m), 'Code der Strecke', 'Code kopiert');
 function pasteCode() { ask('Code einfügen', d => { const i = el('input'); i.id = 'paste-code'; i.placeholder = 'LOOP1'; i.autocomplete = 'off'; d.append(i); foot(d, ['Abbrechen'], ['Übernehmen', () => { const m = decode(i.value); if (!m) { toast('Das ist kein Streckencode'); return; } store.maps.unshift({ id: Date.now().toString(36), name: `Strecke ${store.maps.length + 1}`, ...m, par: m.par || guessPar(buildOwn(m.pieces, m.world)) }); save(); fillTracks(); }, true]); }); }
@@ -530,7 +549,7 @@ function pause() {
   }
   ask('Pause', d => { const m = el('div', 'menu'), out = fn => () => { r.halt = false; d.close(); fn(); };
     const add = (name, fn, cls = 'plate') => { const b = el('button', cls); b.textContent = name; b.onclick = () => { snd.play.tap(); fn(); }; m.append(b); return b; };
-    add('Weiter', () => d.close(), 'ticket main');
+    add('Weiter', () => d.close(), 'main');
     const from = def => out(() => { tally(); race.trail.keep(); book(); keepTrip(); begin(def()); }); // this ride is over, the next one begins
     if (long) { add('Neue Strecke', from(() => endlessDef())); add('Gleiche Strecke', from(() => rematch(r.def.track))); } else { const q = r.def.cup?.now, last = q?.used >= TRIES - 1; if (!last) add(q && r.begun ? `Versuch ${q.used + 2}` : 'Neu starten', out(afresh)); if (q?.t) add(`${secs(q.t)} s werten`, out(() => { tally(); goFurther(r.def.cup); })); if (r.def.show) add('Selbst fahren', out(() => begin(songDef(r.def.world)))); } add('Einstellungen', () => settings(pause));
     if (!long) add(own ? 'Editor' : 'Strecken', out(leave)); add('Hauptmenü', out(toMenu));
@@ -569,8 +588,8 @@ function settings(back, more) { // four one may want to change often, everything
 }
 function credits(back) { // who made what hangs and plays here
   ask('Bilder und Musik', d => { d.classList.add('wide');
-    const box = el('div', 'credits'); GALLERY.forEach((g, i) => { const a = el('a', '', `<img class="framed" src="${smallOf(i)}" alt="" loading="lazy"><b></b><span></span>`); a.href = g.link; a.target = '_blank'; a.rel = 'noopener'; a.children[1].textContent = `${g.title}, ${g.year}`; a.children[2].textContent = `${g.artist}. ${g.from}`; box.append(a); });
-    const n = el('p', 'note'); n.style.marginBottom = '8px'; n.textContent = 'Alles hier ist gemeinfrei. Der goldene Rahmen hängt im Metropolitan Museum of Art. Klassik: „Bilder einer Ausstellung“ von Modest Mussorgski (Skidmore College Orchestra), dazu die Ouvertüre zu „Figaros Hochzeit“ und die Sinfonie Nr. 40 von Wolfgang Amadeus Mozart (Czech National Symphony Orchestra), das Air von Johann Sebastian Bach (USAF Strings), aus der Wassermusik von Georg Friedrich Händel, ein Konzert für Trompeten von Johann Ernst Altenburg und eins für fünf Flöten von Joseph Bodin de Boismortier (US Army Old Guard Fife and Drum Corps), die Mondscheinsonate von Ludwig van Beethoven (Paul Pitman), „In der Halle des Bergkönigs“ von Edvard Grieg und das Vorspiel zu „Carmen“ von Georges Bizet (alle drei Musopen). Modern: Alexander Nakarada, statusq, MintoDog, vitalezzz. Motor: Ziph.'; d.append(n, box);
+    const box = el('div', 'credits'); GALLERY.forEach((g, i) => { const a = el('a', '', `<img src="${smallOf(i)}" alt="" loading="lazy"><b></b><span></span>`); a.href = g.link; a.target = '_blank'; a.rel = 'noopener'; a.children[1].textContent = `${g.title}, ${g.year}`; a.children[2].textContent = `${g.artist}. ${g.from}`; box.append(a); });
+    const n = el('p', 'note'); n.style.marginBottom = '8px'; n.textContent = 'Alles hier ist gemeinfrei. Klassik: „Bilder einer Ausstellung“ von Modest Mussorgski (Skidmore College Orchestra), dazu die Ouvertüre zu „Figaros Hochzeit“ und die Sinfonie Nr. 40 von Wolfgang Amadeus Mozart (Czech National Symphony Orchestra), das Air von Johann Sebastian Bach (USAF Strings), aus der Wassermusik von Georg Friedrich Händel, ein Konzert für Trompeten von Johann Ernst Altenburg und eins für fünf Flöten von Joseph Bodin de Boismortier (US Army Old Guard Fife and Drum Corps), die Mondscheinsonate von Ludwig van Beethoven (Paul Pitman), „In der Halle des Bergkönigs“ von Edvard Grieg und das Vorspiel zu „Carmen“ von Georges Bizet (alle drei Musopen). Modern: Alexander Nakarada, statusq, MintoDog, vitalezzz. Motor: Ziph.'; d.append(n, box);
   }, back);
 }
 const copyOut = async (text, title, done) => { try { await navigator.clipboard.writeText(text); toast(done); } catch { ask(title, d => { const i = el('input'); i.value = text; i.readOnly = true; i.id = 'copy-text'; d.append(i); i.select(); foot(d, ['Fertig', null, true]); }); } };

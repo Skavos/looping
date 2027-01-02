@@ -5,9 +5,11 @@ import { GALLERY, CREAM } from './gallery.js';
 import { THICK, trace, rock, beside, within, paintTrack } from './trace.js';
 import { Cells } from './cells.js';
 import * as studio from './studio.js';
+import { Paint, LESS } from './ground.js';
 import { pictureOf, HALF } from './finds.js';
 import { bikeById } from './bikes.js';
 import { Rainbow, ribbon } from './rainbow.js';
+const spring = (o, k, to, w, dt) => { const v = k + 'v', e = Math.exp(-w * dt), d = o[k] - to, q = (o[v] || 0) + w * d; o[v] = ((o[v] || 0) - w * q * dt) * e; o[k] = to + (d + q * dt) * e; }; // glides to its goal without a jerk and never past it, also when the goal jumps
 const AWAY = 0.6; // discoveries are drawn a little smaller, they fly further back
 const WALL = -1;  // no painting but the wall of the museum (garage)
 
@@ -18,7 +20,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
-    this.cam = { x: 0, y: 5, h: 10.5 }; this.bits = []; this.puffs = []; this.tick = 0; this.sky = new Map(); this.torn = false; this.cells = new Cells(); this.bow = new Rainbow(); studio.piece('leiste'); studio.piece('rahmen');
+    this.cam = { x: 0, y: 5, h: 10.5 }; this.bits = []; this.puffs = []; this.tick = 0; this.sky = new Map(); this.torn = false; this.cells = new Cells(); this.bow = new Rainbow(); studio.piece('rahmen');
   }
   size(w, h, dpr) { // the screen, and how fine everything is painted for it
     if (this.w === w && this.h === h && this.fine === dpr) return;
@@ -34,15 +36,17 @@ export class View {
     this.lines = [...track.strips, ...track.stars].map(q => { const l = trace(q, track.stars.includes(q), track.bow); this.known.set(q, l); return l; }); this.rocks = track.roofs.map(q => { const l = rock(q); this.known.set(q, l); return l; });
     this.thins = (track.lines || []).map(q => { const l = beside(q); this.known.set(q, l); return l; }); if (this.w) this.fresh();
     this.hang = { x: track.start.x, y: track.start.y + 2, long: Math.max(60, track.end.x - track.start.x) }; if (track.grows || track.hang) Object.assign(this.hang, track.hang || track.here.room); if (world === WALL) { this.kit = null; return; }
-    this.kit = studio.get(world); if (track.grows) this.prepare(track.ahead(Math.max(track.start.x, 1)));
+    this.hangUp(); if (track.grows) this.prepare(track.ahead(Math.max(track.start.x, 1)));
   }
+  hangUp() { this.kit = studio.get(this.world); this.paint = new Paint(this.kit); this.ready = false; } // a painting nobody has painted yet
+  anew() { if (this.kit) { const was = this.paint; this.paint = new Paint(this.kit); this.ready = false; was.end(); } } // the same track once more: it begins with the bare ground
   warm(look, world = this.world) { // the vehicle, with and without its rider, is ready before it is needed
     this.look = look; const c = this.aside ||= document.createElement('canvas').getContext('2d'); for (const rider of [true, false]) drawBike(c, restPose(look.bike), { ...look, rider, night: !!GALLERY[world]?.night, res: this.res, edge: CREAM }); if (bikeById(look.bike).salto) ribbon(c, this.res);
   }
   ghost(look) { const c = this.aside ||= document.createElement('canvas').getContext('2d'); drawBike(c, restPose(look.bike), { ...look, res: this.res, edge: INK }); } // the one to race against, ready as well
   prepare(...worlds) { studio.prepare(...worlds); for (const w of worlds) if (w != null) studio.small(w); } // these will be needed soon
   enter(world, x) { // the endless track: the next painting fades in. In front of the torn world it stays the same
-    if (world !== this.world) { this.old = { kit: this.kit, world: this.world, hang: this.hang, k: 1 }; this.world = world; this.kit = studio.get(world); this.hang = { ...this.track.here.room, y: this.cam.y }; } this.prepare(this.track.ahead(x));
+    if (world !== this.world) { this.old = { kit: this.kit, paint: this.paint, world: this.world, hang: this.hang, k: 1 }; this.world = world; this.hangUp(); this.hang = { ...this.track.here.room, y: this.cam.y }; } this.prepare(this.track.ahead(x));
   }
   keepUp() { // small jobs, never much in one picture
     const t = this.track, { x, y, h } = this.cam, w = h * this.w / this.h / 2, q = h / 2, gate = t.gates?.find(g => g.x > x - 3 && g.x < x + 90), dot = img => this.c.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); // browsers prepare a picture only when it is first shown: show one dot of it now, under everything else
@@ -66,44 +70,44 @@ export class View {
     const f = this.far, n = this.cam; f.t += dt; const k = clamp((f.t - f.hold) / f.fly, 0, 1), e = k * k * (3 - 2 * k), h = f.h ** (1 - e) * n.h ** e, d = f.h > n.h ? (h - n.h) / (f.h - n.h) : 0; f.d = d; if (k === 1) this.far = null; return { x: mix(n.x, f.x, d), y: mix(n.y, f.y, d), h };
   }
   outline(way, S) { // the track from far away: only its line, never thinner than one can see
-    const c = this.c, px = this.dpr / S; c.lineCap = c.lineJoin = 'round'; for (const [col, w] of [[CREAM, 7], [INK, 5], ['#e3ae4c', 2.6]]) { c.strokeStyle = col; c.lineWidth = Math.max(w * px, THICK * w / 5); c.stroke(way); }
+    const c = this.c, px = this.dpr / S; c.lineCap = c.lineJoin = 'round'; for (const [col, w] of [['rgba(8,12,10,.75)', 6], ['#e8c573', 2.4]]) { c.strokeStyle = col; c.lineWidth = Math.max(w * px, THICK * w / 5); c.stroke(way); }
   }
   below(x, y) { // how high the line is under this place; null: there is none
     let best = null; for (const s of this.track?.strips || []) { const n = s.length - 1; if (n < 1 || s[0].x > x || s[n].x < x) continue; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (s[m].x <= x) a = m; else b = m; } if (s[a].y < y + 0.4 && (best == null || s[a].y > best)) best = s[a].y; } return best;
   }
   follow(x, y, vx, vy, dt, snap) { // camera: glides, looks ahead, opens up with speed
     const under = this.below(x + vx * 0.45, y) ?? this.below(x + vx, y) ?? this.below(x, y), land = under != null && (vy < 7 || y - under > 8) ? under : null, deep = land == null ? 0 : Math.min(30, y - land); // high up it opens so far that the ground stays in the picture, also on the way up
-    const wide = Math.min(1.45, Math.hypot(vx, vy) / 20), narrow = Math.max(1, 1.9 / (this.w / this.h));
+    const wide = Math.min(1.45, Math.hypot(vx, vy) / 20), shape = this.win ? this.win.w / this.win.h : this.w / this.h, narrow = this.win ? 1 : Math.max(1, 1.9 / shape);
     const two = this.track?.ways?.some(q => x > q.x0 - 16 && x < q.x1) ? 2.4 : 0, h = Math.max((9.8 + Math.max(two, wide * 2.2)) * narrow, deep > 6 ? Math.min(this.track.pegs?.length && !this.track.grows ? 20 : 28, deep + 5.5) : 0), // two ways: show both
-      look = Math.max(-3, Math.min(7.5, vx * 0.3)); // at 100 PS as it always was, the strong ones see further
-    const tx = x + look + h * this.w / this.h * 0.1, ty = Math.max(this.track?.grows ? -Infinity : h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
+      look = Math.max(-3, Math.min(7.5, vx * 0.3)) * (this.win ? 0.35 : 1); // at 100 PS as it always was, the strong ones see further
+    const tx = x + look + h * shape * 0.1, ty = Math.max(this.track?.grows ? -Infinity : h * 0.5 - 1.4, y + (two ? -1.1 : 0.5) + Math.max(-1.6, Math.min(1, vy * 0.1)) - Math.max(0, Math.min(4, (-vy - 9) * 0.35))); // falling: show what comes from below
     const aim = deep > 6 ? Math.max(y + 2.6 - h / 2, Math.min(ty, land - 1.6 + h / 2)) : ty;
-    const k = snap ? 1 : 1 - Math.exp(-dt * 6), ky = snap ? 1 : 1 - Math.exp(-dt * 5);
-    this.cam.x = mix(this.cam.x, tx, k); this.cam.y = mix(this.cam.y, aim, ky); this.cam.h = mix(this.cam.h, h, snap ? 1 : 1 - Math.exp(-dt * (h > this.cam.h + 2 ? 3.2 : 1.8)));
+    const c = this.cam; if (snap) { c.x = tx; c.y = aim; c.h = h; c.xv = c.yv = c.hv = 0; } else { spring(c, 'x', tx, 12, dt); spring(c, 'y', aim, 10, dt); spring(c, 'h', h, h > c.h + 2 ? 6.4 : 3.6, dt); }
   }
   confetti(x, y) {
-    const cols = ['#c5341f', '#e9b53c', '#93c4ad', '#22395c', CREAM];
-    for (let i = 0; i < 80; i++) { const a = Math.random() * TAU, s = Math.random(); this.bits.push({ x, y, vx: Math.cos(a) * 9 * s, vy: Math.abs(Math.sin(a)) * 12 * s, life: 0, max: 1.9, col: cols[i % 5], a }); }
+    const leaf = ['#e0b564', '#f6dfa4', '#a8742a']; // a few flakes of gold leaf
+    for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, s = Math.random(); this.bits.push({ x, y, vx: Math.cos(a) * 6 * s, vy: Math.abs(Math.sin(a)) * 8 * s, life: 0, max: 1.5, col: leaf[i % 3], a }); }
   }
 
   // f: { bikes: [{pose, look, alpha, rider, ghost, bow: how many turns, if it pulls the rainbow right now}], blocks, seesaws, debris, marks }
   draw(f, dt) {
     this.blank = false; if (dt) this.keepUp(); const real = this.cam, far = this.far; if (far) this.cam = this.glide(dt);
     const torn = this.track.here?.mode === 'riss'; if (torn !== this.torn) { this.torn = torn; this.cv.classList.toggle('torn', torn); } // the torn world: every colour turned around
-    const { c, track } = this, W = this.cv.width, H = this.cv.height, S = H / this.cam.h, night = !!GALLERY[this.world]?.night;
+    const win = this.win, D = this.dpr, ox = win ? Math.round(win.x * D) : 0, oy = win ? Math.round(win.y * D) : 0; // win: only this part of the screen shows the ride
+    const { c, track } = this, W = win ? Math.round(win.w * D) : this.cv.width, H = win ? Math.round(win.h * D) : this.cv.height, S = H / this.cam.h, night = !!GALLERY[this.world]?.night;
     const left = this.cam.x - W / S / 2, low = this.cam.y - this.cam.h / 2, right = left + W / S, seen = (x, by) => x > left - by && x < right + by;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true;
+    c.setTransform(1, 0, 0, 1, ox, oy); c.imageSmoothingEnabled = true; if (win) { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
     const o = this.old; if (o && (o.k -= dt / 0.9) <= 0) this.old = null; const was = this.old; // two paintings at once for a moment
-    this.painting(this.kit, this.world, this.hang, S); if (was) { c.globalAlpha = was.k * was.k * (3 - 2 * was.k); this.painting(was.kit, was.world, was.hang, S); c.globalAlpha = 1; }
-    c.setTransform(S, 0, 0, -S, -left * S, H + low * S);
-    if (low < 0 && !this.track.grows && (!far || far.d < 0.25)) { c.globalAlpha = far ? 1 - far.d * 4 : 1; this.edge(left, right, low); c.globalAlpha = 1; } // from far away nothing but the picture. the endless track leads down for ever, its painting has no lower edge
+    const me = f.bikes?.length ? f.bikes[f.bikes.length - 1].pose : null; this.painting(this, S, W, H, me && !f.marks ? me : null); if (was) { c.globalAlpha = was.k * was.k * (3 - 2 * was.k); this.painting(was, S, W, H); c.globalAlpha = 1; } else if (o) o.paint.end();
+    c.setTransform(S, 0, 0, -S, ox - left * S, oy + H + low * S);
+    if (low < 0 && !win && !this.track.grows && (!far || far.d < 0.25)) { c.globalAlpha = far ? 1 - far.d * 4 : 1; this.edge(left, right, low); c.globalAlpha = 1; } // from far away nothing but the picture. the endless track leads down for ever, its painting has no lower edge
     const kept = this.kept = S < this.res * 1.3 ? this.res : 0; // seen from very near, everything is drawn instead of copied
     if (track.finds) for (const q of track.finds) { const img = this.sky.get(q.id); if (img && seen(q.x, HALF[0])) { c.scale(1, -1); c.drawImage(img, q.x - HALF[0] * AWAY, -q.y - HALF[1] * AWAY, HALF[0] * 2 * AWAY, HALF[1] * 2 * AWAY); c.scale(1, -1); } }
     if (this.world !== WALL && !f.marks && !f.stroke && seen(track.end.x, 4) && !track.endless) this.frame(track.end.x, track.end.y, this.world, 'Ziel'); if (track.endless) for (const q of track.gates) if (seen(q.x, 4)) this.frame(q.x, q.y, q.world); // out of this painting, or into the next one
     if (f.flag && seen(f.flag, 2)) this.flag(f.flag);
     const own = f.bikes?.[f.bikes.length - 1]; if (own) { this.bow.follow(own.pose, dt, own.bow != null, own.bow); this.bow.draw(c, kept); } // behind the track, so that it never hides anything
     for (let i = this.puffs.length - 1; i >= 0; i--) { const q = this.puffs[i], k = (q.age += dt) / 0.7; if (k >= 1) { this.puffs.splice(i, 1); continue; } c.save(); c.translate(q.x, q.y); c.rotate(q.a); const s = 0.7 + 0.5 * Math.sqrt(k); c.scale(s, s); c.globalAlpha = Math.min(1, (1 - k) * 2); this.put('puff', [-1, -0.45, 0.35, 0.5], puff, CREAM); c.restore(); } // where the cannon fired
-    if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.cells.draw(c, left, low, S, W, H); c.restore(); }
+    if (kept && S > this.res * 0.45 && this.cells.lacks(left, low, right, low + H / S) < 3) { c.save(); c.setTransform(1, 0, 0, 1, ox, oy); this.cells.draw(c, left, low, S, W, H); c.restore(); }
     else if (far) this.outline(far.way, S); else { const g = within({ x0: left, y0: low, x1: right, y1: low + H / S }, this); if (g) paintTrack(c, g); }
     if (track.bars) for (const b of track.bars(left - 2, right + 2, f.t)) this.bar(b);
     for (const h of track.hearts) if (!h.got && seen(h.x, 1)) this.heart(h);
@@ -117,28 +121,38 @@ export class View {
     for (let i = this.bits.length - 1; i >= 0; i--) {
       const b = this.bits[i]; b.life += dt; if (b.life > b.max) { this.bits.splice(i, 1); continue; }
       b.vy -= 9 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.min(1, (1 - b.life / b.max) * 3); c.fillStyle = b.col;
-      c.save(); c.translate(b.x, b.y); c.rotate(b.a + b.life * 7); c.fillRect(-0.13, -0.07, 0.26, 0.14); c.restore();
+      c.save(); c.translate(b.x, b.y); c.rotate(b.a + b.life * 7); c.fillRect(-0.08, -0.05 * Math.abs(Math.cos(b.life * 6 + b.a)), 0.16, 0.1 * Math.abs(Math.cos(b.life * 6 + b.a))); c.restore();
     }
-    c.globalAlpha = 1; this.cam = real;
+    c.globalAlpha = 1; this.cam = real; if (win) c.restore();
   }
   smoke({ x, y, a }) { this.puffs.push({ x, y, a, age: 0 }); }
-  painting(kit, world, hang, S) { // fills the screen; wanders slowly from one part of the picture to another while the track goes by
-    const { c } = this, W = this.cv.width, H = this.cv.height;
-    if (world === WALL) { c.fillStyle = '#5a2422'; c.fillRect(0, 0, W, H); c.fillStyle = '#64302b'; const w = Math.round(H / 11); for (let x = Math.round(W / 2 % (w * 2)) - w * 2; x < W; x += w * 2) c.fillRect(x, 0, w, H); return; }
-    const g = GALLERY[world]; if (!kit.full) { c.fillStyle = g.tone; c.fillRect(0, 0, W, H); if (!kit.w) return; }
-    const s = Math.max(W / (g.part * kit.w), H / kit.h * 1.02), p = clamp((this.cam.x - hang.x) / hang.long, 0, 1), at = (a, b, n, d) => Math.round(clamp(d / 2 - mix(a, b, p) * n * s, d - n * s, 0));
-    const x = at(g.a[0], g.b[0], kit.w, W), y = Math.round(clamp(H / 2 - mix(g.a[1], g.b[1], p) * kit.h * s + (this.cam.y - hang.y) * S * 0.05, H - kit.h * s, 0));
-    for (const t of kit.tiles) { const a = Math.round(x + t.x * s), b = Math.round(y + t.y * s), r = Math.round(x + (t.x + t.w) * s), u = Math.round(y + (t.y + t.h) * s); if (r > 0 && a < W && u > 0 && b < H) c.drawImage(t.img, a, b, r - a, u - b); }
+  painting({ kit, world, hang, paint }, S, W, H, me) { // fills the screen; wanders slowly from one part of the picture to another while the track goes by. me: whoever rides, and by that paints it
+    const { c } = this;
+    if (world === WALL) { c.fillStyle = '#0b100e'; c.fillRect(0, 0, W, H); return; }
+    const g = GALLERY[world], n = kit.ground; if (!n || !kit.w) { c.fillStyle = '#131412'; c.fillRect(0, 0, W, H); } if (!kit.w && !n) return; const kw = kit.w || n.width * LESS, kh = kit.h || n.height * LESS;
+    const s = Math.max(W / (g.part * kw), H / kh * 1.02), p = clamp((this.cam.x - hang.x) / hang.long, 0, 1), at = (a, b, n, d) => Math.round(clamp(d / 2 - mix(a, b, p) * n * s, d - n * s, 0));
+    const x = at(g.a[0], g.b[0], kw, W), y = Math.round(clamp(H / 2 - mix(g.a[1], g.b[1], p) * kh * s + (this.cam.y - hang.y) * S * 0.05, H - kh * s, 0));
+    if (me && paint) { const px = W / 2 + (me.x + 1.3 - this.cam.x) * S, py = H / 2 - (me.y - this.cam.y) * S; paint.reach((px - x) / s, (py - y) / s, -x / s, -y / s, (W - x) / s, (H - y) / s, this.ready); }
+    if (n && !paint?.full) c.drawImage(n, x, y, n.width * LESS * s, n.height * LESS * s);
+    for (const t of kit.tiles) { const q = paint ? paint.look(t) : t.img; if (!q) continue; const a = Math.round(x + t.x * s), b = Math.round(y + t.y * s), r = Math.round(x + (t.x + t.w) * s), u = Math.round(y + (t.y + t.h) * s); if (r > 0 && a < W && u > 0 && b < H) c.drawImage(q, a, b, r - a, u - b); }
   }
-  edge(left, right, low) { // the lower edge of the frame: whoever falls, falls out of the picture onto it
-    const c = this.c, q = studio.piece('leiste'), h = 1.25, w = q.ready ? h * q.width / q.height : 0; c.fillStyle = '#2b1310'; c.fillRect(left, low - 1, right - left, 1 - low); if (!w) return;
-    c.scale(1, -1); for (let x = Math.floor(left / w) * w; x < right; x += w) c.drawImage(q, x, 0, w + 0.02, h); c.scale(1, -1); c.fillStyle = 'rgba(20,10,0,.35)'; c.fillRect(left, 0, right - left, 0.05);
+  stand({ pose, look, alpha, tall }) { // the garage: one vehicle on the stand, in the light
+    this.blank = false; const { c } = this, W = this.cv.width, H = this.cv.height, D = this.dpr, q = studio.piece('buehne'), floor = Math.round(H * 0.655), mid = Math.round(Math.max(W / 2, 250 * D + H * 0.38)), key = `${W} ${H} ${q.ready}`; /* mid: beside the text, also on a small phone */
+    if (this.stage?.key !== key) { const cv = document.createElement('canvas'), b = cv.getContext('2d'); cv.width = W; cv.height = H; cv.key = key; b.fillStyle = '#080c0a'; b.fillRect(0, 0, W, H); // kept ready, as it never changes
+      if (q.ready) { const k = Math.max(W / q.width, H / q.height), y = floor - 0.7366 * q.height * k; b.drawImage(q, mid - q.width * k / 2, y, q.width * k, q.height * k); for (const [a, e] of [[y + q.height * k, y + q.height * k - H * 0.14], [Math.max(0, y), Math.max(0, y) + H * 0.1]]) { const g = b.createLinearGradient(0, a, 0, e); g.addColorStop(0, '#080c0a'); g.addColorStop(1, 'rgba(8,12,10,0)'); b.fillStyle = g; b.fillRect(0, Math.min(a, e), W, Math.abs(e - a)); } } this.stage = cv; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.stage, 0, 0);
+    const S = Math.min(H * 0.38, (floor - 22 * D) / (tall + 0.06)); c.globalAlpha = alpha;
+    for (const [x, w, a] of [[pose.x, 1.15, 0.5], [pose.rear.x, 0.3, 0.75], [pose.front.x, 0.3, 0.75]]) { c.save(); c.translate(mid + x * S, floor + S * 0.012); c.scale(w * S, S * (w > 1 ? 0.13 : 0.045)); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(3,6,4,${a})`); g.addColorStop(0.5, `rgba(3,6,4,${a * 0.55})`); g.addColorStop(1, 'rgba(3,6,4,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); } // where it touches the ground
+    c.setTransform(S, 0, 0, -S, mid, floor); drawBike(c, pose, { ...look, res: Math.round(S), edge: null }); c.globalAlpha = 1;
+  }
+  edge(left, right, low) { // the sill of the picture: whoever falls, falls onto it
+    const c = this.c; c.fillStyle = '#0b100e'; c.fillRect(left, low - 1, right - left, 1 - low); c.fillStyle = '#7d5620'; c.fillRect(left, -0.07, right - left, 0.07); c.fillStyle = '#e8c573'; c.fillRect(left, -0.03, right - left, 0.03);
   }
   frame(x, y, world, plate) { // a real frame of the 17th century with a painting in it
     const c = this.c, f = studio.piece('rahmen'), q = studio.small(world), ok = f.ready && q.ready, w = 5.3, h = w * 734 / 900, k = w / 900; c.save(); c.translate(x, y - 0.5);
-    const go = c => { c.scale(1, -1); c.fillStyle = GALLERY[world].tone; c.fillRect(-w / 2 + 100 * k, -h + 100 * k, w - 200 * k, h - 200 * k);
-      if (q.ready) { const a = 684 / 515, r = q.width / q.height, sw = r > a ? q.height * a : q.width, sh = r > a ? q.height : q.width / a; c.drawImage(q, (q.width - sw) / 2, (q.height - sh) / 2, sw, sh, -w / 2 + 108 * k, -h + 107 * k, 687 * k, 518 * k); } if (f.ready) c.drawImage(f, -w / 2, -h, w, h); c.scale(1, -1);
-      if (plate) { part(c, box(-0.85, h - 0.32, 1.7, 0.62, 0.05), CREAM, { d1: 0.04 }); c.save(); c.translate(0, h - 0.015); c.scale(0.01, -0.01); c.fillStyle = INK; c.font = '38px "Bowlby One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(plate, 0, 2); c.restore(); } };
+    const go = c => { c.scale(1, -1); c.fillStyle = GALLERY[world].tone; c.fillRect(-w / 2 + 40 * k, -h + 40 * k, w - 80 * k, h - 80 * k);
+      if (q.ready) { const a = 808 / 642, r = q.width / q.height, sw = r > a ? q.height * a : q.width, sh = r > a ? q.height : q.width / a; c.drawImage(q, (q.width - sw) / 2, (q.height - sh) / 2, sw, sh, -w / 2 + 46 * k, -h + 46 * k, 808 * k, 642 * k); } if (f.ready) c.drawImage(f, -w / 2, -h, w, h); c.scale(1, -1);
+      if (plate) { part(c, box(-0.62, h - 0.2, 1.24, 0.44, 0.03), '#e0b564', { d1: 0.03 }); c.save(); c.translate(0, h + 0.03); c.scale(0.01, -0.01); c.fillStyle = '#1b1206'; c.font = '600 32px "Source Serif 4", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(plate, 0, 2); c.restore(); } };
     if (ok) this.put(`frame ${world} ${plate}`, [-w / 2 - 0.05, -0.05, w / 2 + 0.05, h + 0.4], go); else go(c); c.restore();
   }
   put(key, box, paint, edge) { this.kept ? stamp(this.c, `${key} ${this.kept}`, this.kept, box, paint, edge) : paint(this.c); } // a ready-made picture of a small thing
@@ -159,7 +173,7 @@ export class View {
     this.put(`block ${b.k} ${b.s} ${!!b.round}`, [-h - 0.06, -h - 0.06, h + 0.06, h + 0.06], c => {
       const col = ['#c5341f', '#e9b53c', '#22395c', '#4b8a4a'][b.k], r = h - 0.02;
       if (b.round) part(c, round(0, 0, r), col, { d1: 0.06, inside: c => { c.fillStyle = CREAM; c.fillRect(-h, -h * 0.34, b.s, h * 0.68); star(c, 0, 0, h * 0.34, col === '#e9b53c' ? '#c5341f' : col); } });
-      else part(c, box(-r, -r, r * 2, r * 2, 0.05), '#ecd2a0', { d1: 0.05, inside: c => { c.strokeStyle = col; c.lineWidth = h * 0.24; c.strokeRect(-h * 0.72, -h * 0.72, h * 1.44, h * 1.44); c.scale(h * 0.02, -h * 0.02); c.fillStyle = col; c.font = '48px "Bowlby One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ABCD'[b.k], 0, 3); } });
+      else part(c, box(-r, -r, r * 2, r * 2, 0.05), '#ecd2a0', { d1: 0.05, inside: c => { c.strokeStyle = col; c.lineWidth = h * 0.24; c.strokeRect(-h * 0.72, -h * 0.72, h * 1.44, h * 1.44); c.scale(h * 0.02, -h * 0.02); c.fillStyle = col; c.font = '700 54px "Source Serif 4", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ABCD'[b.k], 0, 3); } });
     }, CREAM); c.restore();
   }
   heart(h) { // one more life

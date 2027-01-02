@@ -16,7 +16,7 @@ const measure = () => { // runs in the page
     if (own) { let o = 1; for (let q = e; q; q = q.parentElement) o *= +getComputedStyle(q).opacity; if (o < 0.05) continue; const back = under(e), c = rgb(s.color), px = parseFloat(s.fontSize); out.sizes.add(Math.round(px)); if (px < 15 && !e.closest('.row')) out.small.push(`${e.textContent.trim().slice(0, 18)} ${px}`);
       if (back) { const mix = c.slice(0, 3).map((v, i) => v * o + back[i] * (1 - o)), [x, y] = [lum(mix), lum(back)].sort((a, b) => b - a), k = (x + 0.05) / (y + 0.05); if (k < (off ? 3 : 7)) out.low.push(`${e.textContent.trim().slice(0, 22)} ${k.toFixed(1)}`); }
       if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && (s.overflow !== 'visible' || e.matches('button'))) out.cut.push(e.textContent.trim().slice(0, 24)); }
-    if (e.matches('button,a,input') && s.pointerEvents !== 'none') { if (Math.min(r.width, r.height) < 44) out.targets.push(`${(e.textContent.trim() || e.id || e.className).slice(0, 18)} ${r.width.toFixed(0)}x${r.height.toFixed(0)}`); if (e.matches('.ticket') && lum(rgb(s.backgroundColor)) < 0.8) out.yellow++; if (r.left < 40) out.edges.add(Math.round(r.left)); }
+    if (e.matches('button,a,input') && s.pointerEvents !== 'none') { if (Math.min(r.width, r.height) < 44) out.targets.push(`${(e.textContent.trim() || e.id || e.className).slice(0, 18)} ${r.width.toFixed(0)}x${r.height.toFixed(0)}`); if (e.matches('.main') && lum(rgb(s.backgroundColor)) < 0.8) out.yellow++; if (r.left < 40) out.edges.add(Math.round(r.left)); }
   }
   return { ...out, sizes: [...out.sizes].sort((a, b) => a - b), edges: [...out.edges].sort((a, b) => a - b) };
 };

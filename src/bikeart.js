@@ -3,22 +3,25 @@ import { bikeById } from './bikes.js';
 import { TOYS, lookOf } from './toys.js';
 import { INK, WHEELS, HEADS, GOLD, tone, part, rod, stroke, guard, rider as person, farLeg, SKIN } from './tin.js';
 
+import { CREAM } from './gallery.js';
 const TAU = Math.PI * 2;
 export const shade = (hex, k) => tone(hex, k);
 // Finished pictures, drawn once and then only copied: riding must not paint a hundred shapes per frame.
 const kept = new Map();
 export const forget = () => kept.clear();
-const EDGE = 0.034; // a thin contour, so that the vehicle stands out in every world
-export function contour(cv, res, col) { // the same picture with a line of this colour all around it
+const EDGE = 0.013; // a hair of lamplight all around, and a soft dark air behind it: so the vehicle stands out before a bright picture and a dark one
+export function contour(cv, res, col, open = 0) { // the same picture with a line of this colour all around it. open: how far from the middle a wheel stays without one, or its spokes would drown in light
   const flat = document.createElement('canvas'), out = document.createElement('canvas'), k = flat.getContext('2d'), o = out.getContext('2d'); flat.width = out.width = cv.width; flat.height = out.height = cv.height;
   k.drawImage(cv, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, cv.width, cv.height);
-  for (let i = 0; i < 16; i++) o.drawImage(flat, Math.cos(i / 16 * TAU) * EDGE * res, Math.sin(i / 16 * TAU) * EDGE * res); o.drawImage(cv, 0, 0); return out;
+  o.shadowColor = 'rgba(8,6,4,.5)'; o.shadowBlur = 0.09 * res; o.drawImage(cv, 0, 0); o.shadowColor = 'transparent';
+  o.globalAlpha = col === CREAM ? 0.3 : 1; for (let i = 0; i < 16; i++) o.drawImage(flat, Math.cos(i / 16 * TAU) * EDGE * res, Math.sin(i / 16 * TAU) * EDGE * res); o.globalAlpha = 1;
+  if (open) { o.globalCompositeOperation = 'destination-out'; o.beginPath(); o.arc(cv.width / 2, cv.height / 2, open * res, 0, TAU); o.fill(); o.globalCompositeOperation = 'source-over'; } o.drawImage(cv, 0, 0); return out;
 }
-export function stamp(c, key, res, [x0, y0, x1, y1], paint, edge) {
+export function stamp(c, key, res, [x0, y0, x1, y1], paint, edge, open) {
   let p = kept.get(key);
   if (!p) {
     const cv = document.createElement('canvas'), k = cv.getContext('2d'); cv.width = Math.ceil((x1 - x0) * res); cv.height = Math.ceil((y1 - y0) * res);
-    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = edge ? contour(cv, res, edge) : cv; if (kept.size > 240) kept.delete(kept.keys().next().value); kept.set(key, p);
+    k.setTransform(res, 0, 0, -res, -x0 * res, y1 * res); paint(k); p = edge ? contour(cv, res, edge, open) : cv; if (kept.size > 240) kept.delete(kept.keys().next().value); kept.set(key, p);
   }
   c.save(); c.scale(1, -1); c.drawImage(p, x0, -y1, p.width / res, p.height / res); c.restore();
 }
@@ -57,7 +60,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
 
   const R = spec.r + 0.08, turn = c => WHEELS[toy.wheel](c, spec.r, L.rim, L.tyre, L.wall);
   const s = pose.sunk, up = s && Math.atan2(s.n.y, s.n.x) - pose.a, flat = s && s.d * FLAT / spec.r;
-  for (const w of [r, f]) { c.save(); c.translate(w.x, w.y); if (s && s.on & (w === r ? 1 : 2)) { c.rotate(up); c.scale(1 - flat, 1 + flat / 2); c.rotate(-up); } c.rotate(w.a); if (res) stamp(c, `wheel ${toy.wheel} ${spec.r} ${L.rim} ${L.tyre} ${L.wall} ${res} ${edge}`, res, [-R, -R, R, R], turn, edge); else turn(c); c.restore(); }
+  for (const w of [r, f]) { c.save(); c.translate(w.x, w.y); if (s && s.on & (w === r ? 1 : 2)) { c.rotate(up); c.scale(1 - flat, 1 + flat / 2); c.rotate(-up); } c.rotate(w.a); if (res) stamp(c, `wheel ${toy.wheel} ${spec.r} ${L.rim} ${L.tyre} ${L.wall} ${res} ${edge}`, res, [-R, -R, R, R], turn, edge, spec.r * 0.8); else turn(c); c.restore(); }
   if (toy.coils) for (const [w, s] of [[r, -0.34], [f, 0.34]]) coil(c, res, s, -0.12, w.x, w.y, L.coil);
   for (const [which, from, to, wide] of toy.guards?.({ L }) || []) { const w = which === 'r' ? r : f, B = spec.r + 0.2, go = c => guard(c, spec.r, from, to, id === 'roller' || id === 'krebs' ? L.a : id === 'blitz' ? L.b : id === 'brocken' || id === 'retro' || id === 'chopper' || id === 'super' ? L.a : L.b === INK ? L.a : L.b, L.c, wide); c.save(); c.translate(w.x, w.y); res ? stamp(c, `guard ${tag} ${which}`, res, [-B, -0.1, B, B], go) : go(c); c.restore(); }
 

@@ -1,7 +1,7 @@
-// The kit all vehicles are made with: old tin toys. Flat printed colours, one dark key line, light along the upper edge,
-// shade along the lower one, gold lines. Metres, y up.
+// The kit all vehicles are made with: old tin toys under the lamp of a museum. Every part is round: lit from above, shaded below, with one
+// narrow gleam, and its outline is a thin line in a dark shade of its own colour. Metres, y up.
 const TAU = Math.PI * 2;
-export const INK = '#1e1712', TIN = '#cfccc0', GOLD = '#dba53a', CREAM = '#f5e8c8', SKIN = '#eebc93', LEATHER = '#6d4022', KEY = 0.032;
+export const INK = '#1e1712', TIN = '#cfccc0', GOLD = '#dba53a', CREAM = '#f5e8c8', SKIN = '#eebc93', LEATHER = '#6d4022', KEY = 0.012;
 
 export function tone(hex, k) { // k < 0 darker, k > 0 lighter; light is warm like old paper, shade is warm like old varnish
   const n = parseInt(hex.length < 5 ? hex.replace(/[^#]/g, '$&$&').slice(1) : hex.slice(1), 16), to = k < 0 ? [24, 14, 12] : [255, 246, 220], a = Math.abs(k);
@@ -15,20 +15,28 @@ export const poly = (...l) => { const p = new Path2D(); l.forEach((q, i) => i ? 
 
 export function flat(c, d, col) { c.fillStyle = col; c.fill(P(d)); }
 export function stroke(c, d, col, w = 0.02, cap = 'round') { c.strokeStyle = col; c.lineWidth = w; c.lineCap = cap; c.lineJoin = 'round'; c.stroke(P(d)); }
-function rim(c, d, dx, dy, col) { // the part of the shape that its moved copy leaves open
-  const p = new Path2D(P(d)); p.addPath(P(d), new DOMMatrix([1, 0, 0, 1, dx, dy])); c.save(); c.clip(P(d)); c.fillStyle = col; c.fill(p, 'evenodd'); c.restore();
+const FAR = 60; // metres: what throws the soft light and shade stands outside of the picture
+function soft(c, d, dy, blur, col) { // light or shade that runs inward from the edge. dy < 0: from below. Down is down on the screen, however the part is turned
+  const m = c.getTransform(), k = Math.hypot(m.a, m.b), q = new Path2D(); q.rect(-9 + FAR, -9, 18, 18); q.addPath(P(d), new DOMMatrix([1, 0, 0, 1, FAR, 0]));
+  c.shadowColor = col; c.shadowBlur = blur * k; c.shadowOffsetX = -FAR * m.a; c.shadowOffsetY = -FAR * m.b + dy * k; c.fillStyle = '#000'; c.fill(q, 'evenodd'); c.shadowColor = 'transparent';
 }
+const edgeOf = new Map(), deep = col => { let q = edgeOf.get(col); if (!q) edgeOf.set(col, q = col[0] === '#' ? tone(col, -0.78) : INK); return q; };
 // a pressed and printed part; inside: what is printed on it
 export function part(c, d, col, { inside, light = 0.42, dark = -0.3, d1 = 0.045, key = KEY } = {}) {
-  flat(c, d, col); if (inside) { c.save(); c.clip(P(d)); inside(c); c.restore(); }
-  if (dark) rim(c, d, -0.012, d1, tone(col, dark)); if (light) rim(c, d, 0.012, -d1 * 0.8, tone(col, light)); if (key) stroke(c, d, INK, key);
+  flat(c, d, col); c.save(); c.clip(P(d)); if (inside) inside(c); const r = Math.max(0.02, d1);
+  if (dark) { soft(c, d, -r * 1.5, r * 3.2, 'rgba(20,9,6,.62)'); soft(c, d, 0, r * 1.1, 'rgba(20,9,6,.35)'); }
+  if (light) { soft(c, d, r * 0.9, r * 1.5, `rgba(255,244,220,${Math.min(0.8, light * 1.5)})`); soft(c, d, r * 0.28, r * 0.2, `rgba(255,251,240,${Math.min(0.75, light * 1.3)})`); }
+  c.restore(); if (key) stroke(c, d, deep(col), Math.min(key, KEY));
 }
 // tubes, rods, pipes: [x, y, x, y ...]
 export function rod(c, l, w, col, shine = 0.4) {
   const p = new Path2D(); for (let i = 0; i < l.length; i += 2) i ? p.lineTo(l[i], l[i + 1]) : p.moveTo(l[0], l[1]);
-  stroke(c, p, INK, w + KEY * 1.5); stroke(c, p, col, w); if (shine && w > 0.035) { c.save(); c.translate(0, w * 0.2); stroke(c, p, tone(col, shine), w * 0.28); c.restore(); }
+  tube(c, p, w, col, shine);
 }
-export function pipe(c, d, w, col, shine = 0.45) { stroke(c, d, INK, w + KEY * 1.5); stroke(c, d, col, w); c.save(); c.translate(0, w * 0.2); stroke(c, d, tone(col, shine), w * 0.26); c.restore(); }
+function tube(c, p, w, col, shine) { // round all along: dark below, its colour, light, a gleam
+  stroke(c, p, deep(col), w + KEY * 1.4); stroke(c, p, tone(col, -0.36), w); for (const [up, wide, q] of [[0.1, 0.72, col], ...shine && w > 0.03 ? [[0.17, 0.4, tone(col, shine * 0.55)], [0.23, 0.14, tone(col, Math.min(0.95, shine * 1.9))]] : []]) { c.save(); c.translate(0, w * up); stroke(c, p, q, w * wide); c.restore(); }
+}
+export function pipe(c, d, w, col, shine = 0.45) { tube(c, d, w, col, shine); }
 export function rivets(c, l, r = 0.014, col = INK) { c.fillStyle = col; for (const [x, y] of l) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }
 
 // a cylinder with cooling fins, standing at x, y, leaning by a
@@ -47,18 +55,18 @@ export function saddle(c, x, y, k = 1, col = LEATHER) { // a sprung bicycle sadd
   part(c, new Path2D(`M${x + 0.2 * k} ${y + 0.02} Q${x + 0.02 * k} ${y + 0.08} ${x - 0.16 * k} ${y + 0.1} Q${x - 0.29 * k} ${y + 0.12} ${x - 0.28 * k} ${y + 0.02} Q${x - 0.24 * k} ${y - 0.05} ${x - 0.08 * k} ${y - 0.02} L${x + 0.18 * k} ${y - 0.02} Z`), col, { d1: 0.03 });
 }
 export function guard(c, r, from, to, col, line = GOLD, w = 0.075, out = 0.045) { // around the origin, where the wheel is
-  const p = new Path2D(); p.arc(0, 0, r + out, from, to); stroke(c, p, INK, w + KEY * 1.5, 'butt'); stroke(c, p, col, w, 'butt'); const q = new Path2D(); q.arc(0, 0, r + out + w * 0.16, from + 0.06, to - 0.06); stroke(c, q, line, 0.016, 'butt');
+  const p = new Path2D(); p.arc(0, 0, r + out, from, to); stroke(c, p, deep(col), w + KEY * 1.4, 'butt'); stroke(c, p, col, w, 'butt'); const sh = new Path2D(); sh.arc(0, 0, r + out - w * 0.3, from, to); stroke(c, sh, tone(col, -0.34), w * 0.38, 'butt'); const li = new Path2D(); li.arc(0, 0, r + out + w * 0.27, Math.max(from, 0.5), Math.min(to, 2.5)); stroke(c, li, tone(col, 0.62), w * 0.13); const q = new Path2D(); q.arc(0, 0, r + out + w * 0.16, from + 0.06, to - 0.06); stroke(c, q, line, 0.016, 'butt');
 }
 export function number(c, x, y, r, n, plate = CREAM, ink = INK) {
-  part(c, round(x, y, r), plate, { light: 0, dark: -0.14, d1: 0.025 }); c.save(); c.translate(x, y - r * 0.03); c.scale(r / 0.2 * 0.01, -r / 0.2 * 0.01); c.fillStyle = ink; c.font = '25px "Bowlby One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 1); c.restore();
+  part(c, round(x, y, r), plate, { light: 0, dark: -0.14, d1: 0.025 }); c.save(); c.translate(x, y - r * 0.03); c.scale(r / 0.2 * 0.01, -r / 0.2 * 0.01); c.fillStyle = ink; c.font = '700 29px "Source Serif 4", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 1); c.restore();
 }
 export function star(c, x, y, r, col, a = Math.PI / 2, key = 0) { const l = []; for (let i = 0; i < 10; i++) { const t = a + i / 10 * TAU, k = i % 2 ? r * 0.42 : r; l.push([x + Math.cos(t) * k, y + Math.sin(t) * k]); } const p = poly(...l); flat(c, p, col); if (key) stroke(c, p, INK, key); }
 
 // ---- wheels, around the origin ----
 export const WHEELS = {
   wire(c, r, rim, tyre, wall) { // crossed spokes
-    hoop(c, r, 0.085, tyre, wall); stroke(c, round(0, 0, r - 0.1), rim, 0.034); const p = new Path2D(), k = r - 0.1; for (let i = 0; i < 10; i++) { const t = i / 10 * TAU, s = i % 2 ? 1.15 : -1.15; p.moveTo(Math.cos(t) * k, Math.sin(t) * k); p.lineTo(Math.cos(t + s) * 0.05, Math.sin(t + s) * 0.05); }
-    stroke(c, p, tone(rim, -0.1), 0.017, 'butt'); part(c, round(0, 0, 0.062), rim, { d1: 0.02, key: 0.02 });
+    hoop(c, r, 0.085, tyre, wall); stroke(c, round(0, 0, r - 0.1), tone(rim, -0.3), 0.034); stroke(c, round(0, 0, r - 0.095), rim, 0.02); const p = new Path2D(), k = r - 0.1; for (let i = 0; i < 20; i++) { const t = i / 20 * TAU, s = i % 2 ? 1.25 : -1.25; p.moveTo(Math.cos(t) * k, Math.sin(t) * k); p.lineTo(Math.cos(t + s) * 0.05, Math.sin(t + s) * 0.05); }
+    stroke(c, p, tone(rim, 0.1), 0.0095, 'butt'); part(c, round(0, 0, 0.055), rim, { d1: 0.02, key: 0.02 });
   },
   tin(c, r, rim, tyre, wall) { // a printed disc with round holes
     hoop(c, r, 0.095, tyre, wall); part(c, round(0, 0, r - 0.092), rim, { light: 0, dark: 0, key: 0.022 }); stroke(c, round(0, 0, r - 0.128), tone(rim, 0.45), 0.018); const n = r > 0.33 ? 6 : 5, k = (r - 0.09) * 0.58; for (let i = 0; i < n; i++) { const t = i / n * TAU; flat(c, round(Math.cos(t) * k, Math.sin(t) * k, (r - 0.09) * 0.2), tone(rim, -0.55)); }
@@ -86,7 +94,7 @@ export const WHEELS = {
     stroke(c, round(0, 0, r - 0.05), INK, 0.125); stroke(c, round(0, 0, r - 0.05), '#a9a89d', 0.08); const p = new Path2D(); for (let i = 0; i < 20; i++) { const t = i / 20 * TAU; p.moveTo(Math.cos(t) * (r - 0.095), Math.sin(t) * (r - 0.095)); p.lineTo(Math.cos(t + 0.16) * r, Math.sin(t + 0.16) * r); } stroke(c, p, INK, 0.018, 'butt'); part(c, round(0, 0, r - 0.11), rim, { light: 0, dark: 0, key: 0.022 }); stroke(c, round(0, 0, r - 0.17), tone(rim, -0.35), 0.016); for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + 0.4; flat(c, round(Math.cos(t) * 0.15, Math.sin(t) * 0.15, 0.03), INK); } flat(c, round(0, 0, 0.045), INK);
   },
 };
-function hoop(c, r, w, tyre = INK, wall) { stroke(c, round(0, 0, r - w / 2), tyre, w); if (tyre !== INK) { stroke(c, round(0, 0, r - 0.012), INK, 0.026); stroke(c, round(0, 0, r - w), INK, 0.018); } if (wall) stroke(c, round(0, 0, r - w * 0.66), wall, 0.034); }
+function hoop(c, r, w, tyre = INK, wall) { stroke(c, round(0, 0, r - w / 2), tyre, w); stroke(c, round(0, 0, r - w * 0.3), tone(tyre, 0.16), w * 0.16); stroke(c, round(0, 0, r - w * 0.98), 'rgba(0,0,0,.45)', w * 0.2); if (tyre !== INK) { stroke(c, round(0, 0, r - 0.012), INK, 0.026); stroke(c, round(0, 0, r - w), INK, 0.018); } if (wall) stroke(c, round(0, 0, r - w * 0.66), wall, 0.034); }
 
 // ---- riders: tin people, everyone somebody ----
 // two-bone reach from (x,y) to (u,v); side picks which way the joint bends

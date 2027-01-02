@@ -1,145 +1,151 @@
-/* The museum. Every look has one meaning: a yellow ticket starts the ride, a cream plate can be pressed, a dark plate only tells, a gilded frame holds a painting, striped paper is the wall. */
-:root{--ink:#1e1712;--yellow:#efb832;--cream:#fdf6e4;--wall:#5a2422;--stripe:#64302b;--red:#c5341f;--blue:#22395c;--soft:#57493a;--shade:rgba(20,10,0,.34);color-scheme:light}
+/* The museum at night. A dark wall, and light only where something hangs. Every look has one meaning: brass is the next step, glass can be pressed, plain type tells, a gilded frame holds a painting. */
+:root{--wall:#080c0a;--text:#f5eddd;--soft:#c2bbad;--brass:#e0b564;--on:#1b1206;--glass:#1d2421;--press:#2a332f;--line:rgba(245,237,221,.16);--sheet:#131917;--hud:rgba(16,22,19,.74);--rim:inset 0 0 0 1px rgba(245,237,221,.1);color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#2b1310}
-body{font:500 17px/1.3 "Barlow Semi Condensed",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--wall)}
+body{font:400 17px/1.3 "Source Serif 4",Georgia,serif;font-variant-numeric:lining-nums;color:var(--text);user-select:none;-webkit-user-select:none;touch-action:none;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;font-variant-numeric:inherit}button{cursor:pointer;border:0;background:none;padding:0}
 h1,h2,p,figure{margin:0}[hidden]{display:none!important}
-#stage{position:fixed;inset:0;overflow:hidden;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(10px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom))}
-#stage.turned{inset:auto;left:0;top:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--t:max(10px,env(safe-area-inset-right));--b:max(10px,env(safe-area-inset-left))}
+#stage{position:fixed;inset:0;overflow:hidden;container-type:size;--l:max(20px,env(safe-area-inset-left));--r:max(20px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom))}
+#stage.turned{inset:auto;left:0;top:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--l:max(20px,env(safe-area-inset-top));--r:max(20px,env(safe-area-inset-bottom));--t:max(12px,env(safe-area-inset-right));--b:max(14px,env(safe-area-inset-left))}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#view.torn{filter:invert(1) hue-rotate(155deg)}
 .screen{position:absolute;inset:0;display:none;padding:var(--t) var(--r) var(--b) var(--l);pointer-events:none}
 .screen>*{pointer-events:auto}
 body[data-screen=home] #home,body[data-screen=garage] #garage,body[data-screen=editor] #editor,body[data-screen=play] #play{display:block}
+body[data-screen=home] #home>*,body[data-screen=tracks] #tracks>*,body[data-screen=garage] #garage>:not(.shelf){animation:come .35s ease-out backwards}@keyframes come{from{opacity:0}}
 
-/* tickets start something: notches left and right, a line to tear along */
-.ticket{display:block;border:0;color:var(--ink);background:var(--cream);width:100%;min-height:54px;padding:9px 40px 9px 22px;font:400 26px/1.1 "Bowlby One",sans-serif;text-align:left;position:relative;filter:drop-shadow(0 2px 0 var(--shade));
- -webkit-mask:radial-gradient(circle 8px at 0 50%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,#0000 96%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 8px at 0 50%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,#0000 96%,#000) 100% 0/51% 100% no-repeat}
-.ticket::before{content:"";position:absolute;inset:4px;border:2px solid var(--ink);-webkit-mask:radial-gradient(circle 9px at -4px 50%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 9px at calc(100% + 4px) 50%,#0000 96%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 9px at -4px 50%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 9px at calc(100% + 4px) 50%,#0000 96%,#000) 100% 0/51% 100% no-repeat}
-.ticket::after{content:"";position:absolute;right:27px;top:6px;bottom:6px;border-right:2.5px dotted var(--ink)}
-.ticket.main{background:var(--yellow)}.ticket.small{width:auto;min-height:48px;padding:7px 38px 7px 18px;font-size:17px}
-/* plates lead somewhere or change something */
-.plate{color:var(--ink);border:0;border-radius:3px;background:var(--cream);min-height:48px;padding:6px 14px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink),0 2px 0 var(--shade)}
-.plate[aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3.5px var(--cream),0 2px 0 var(--shade)}
-.ticket:active,.round:active,.plate:active,.card:active,.track:active,.spot:active{transform:translateY(1px)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-.round{color:var(--ink);width:48px;height:48px;border-radius:50%;border:0;background:var(--cream);box-shadow:inset 0 0 0 2.5px var(--cream),inset 0 0 0 4px var(--ink),0 2px 0 var(--shade);display:grid;place-items:center;flex:none;padding:0}
-svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.round svg{width:22px;height:22px}
-.star{display:inline-block;width:1em;height:1em;background:var(--yellow);clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%);flex:none}
-.star.off{background:rgba(30,23,18,.2)}
+/* brass: the one next step of a page */
+.main{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:4px 30px 6px;border-radius:27px;background:var(--brass);color:var(--on);font-weight:600;font-size:20px;line-height:1.1;white-space:nowrap;transition:transform .16s cubic-bezier(.2,.8,.3,1),background .16s}
+/* glass: leads somewhere or changes something */
+.plate{min-height:48px;padding:4px 20px 6px;border-radius:24px;background:var(--glass);font-weight:600;white-space:nowrap;transition:transform .16s cubic-bezier(.2,.8,.3,1),background .16s}
+.plate[aria-pressed=true]{background:var(--text);color:var(--on)}
+.round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;transition:transform .16s cubic-bezier(.2,.8,.3,1),background .16s}
+.quiet{min-height:48px;padding:0 6px;display:flex;gap:7px;align-items:center;font-variant-numeric:lining-nums tabular-nums}
+:is(.main,.plate,.round,.card,.track,.spot,.swatch,.ways>button):active{transform:scale(.96)}.main:active{background:#cfa354}.plate:active,.round:active{background:var(--press)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.round svg{width:24px;height:24px}svg.play{width:21px;height:21px;fill:currentColor;flex:none;margin-left:-5px}
+.star{display:inline-block;width:1em;height:1em;background:var(--brass);clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%);flex:none}
+.star.off{background:rgba(245,237,221,.2)}
 /* the master time: stamped from sheet metal, every ray with a light and a dark side */
-.star.gold{--lit:#f0b93a;--dim:#8a4f0c;background:conic-gradient(from 0deg at 50% 52%,var(--dim) 36deg,var(--lit) 0 72deg,var(--dim) 0 108deg,var(--lit) 0 144deg,var(--dim) 0 180deg,var(--lit) 0 216deg,var(--dim) 0 252deg,var(--lit) 0 288deg,var(--dim) 0 324deg,var(--lit) 0)}
-header{display:flex;align-items:center;gap:12px}.gap{flex:1}
-h2{font:400 26px/1.05 "Bowlby One",sans-serif}
-.wall{background:repeating-linear-gradient(90deg,var(--wall) 0 34px,var(--stripe) 34px 68px)}
-/* a real frame of the 17th century */
-.framed{border:var(--f,16px) solid #8a5a1c;border-image:url(art/rahmen.webp) 108 107 110 109 round}
+.star.gold{--lit:#ffe2a0;--dim:#a06a1c;background:conic-gradient(from 0deg at 50% 52%,var(--dim) 36deg,var(--lit) 0 72deg,var(--dim) 0 108deg,var(--lit) 0 144deg,var(--dim) 0 180deg,var(--lit) 0 216deg,var(--dim) 0 252deg,var(--lit) 0 288deg,var(--dim) 0 324deg,var(--lit) 0)}
+header{display:flex;align-items:center;gap:10px}.gap{flex:1}
+h2{font-weight:600;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+.wall{background:var(--wall)}
 
-/* start */
-#home h1{font:400 clamp(46px,16vh,72px)/.95 "Bowlby One",sans-serif;color:var(--cream);letter-spacing:-.01em;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);padding-left:4px}
-/* riding: tickets to the right, where the thumb is. Pages: plates below. Rarely needed: in the corner above */
-.ways{position:absolute;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 6px);width:254px;display:grid;gap:9px}
-.ways .ticket{min-height:72px;padding:11px 40px 11px 24px}.ways .ticket b{display:block;font:400 26px/1 "Bowlby One",sans-serif}.ways .ticket span{display:block;font:600 17px/19px "Barlow Semi Condensed",sans-serif;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ways .plate{min-height:50px;font-size:17px;text-align:center}
-.corner{position:absolute;right:calc(var(--r) + 14px);top:var(--t);display:flex;gap:10px;align-items:center}.corner .plate{font-size:17px;display:flex;gap:7px;align-items:center}
+/* a gilded frame under its lamp; --w is how wide the picture in it is. The image also holds the light on the wall around it */
+.hang{position:absolute;width:var(--w);aspect-ratio:1.5;left:var(--x,0);top:var(--y,0)}
+.hang::after{content:"";position:absolute;left:-25.8%;top:-41.7%;width:151.6%;height:177.4%;background:url(art/wand.webp) center/100% 100%;pointer-events:none}
+.hang>canvas,.hang>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.lamp{position:absolute;inset:-1px;background:#050807;opacity:0;transition:opacity .5s}.lamp.out{opacity:1}
+#stage{--w:min(48cqw,104cqh);--x:calc(var(--l) + 2.6cqw);--y:calc((100cqh - var(--w)/1.5)*.47)}
 
-/* tracks: paintings on the wall, labels below */
-#tracks{flex-direction:column;gap:8px;overflow:hidden;color:var(--cream)}body[data-screen=tracks] #tracks{display:flex}
-#with{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;font-size:17px;flex:none}#with canvas{width:52px;height:38px;flex:none}
-.cards,.list,.shelf,.pieces{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;margin-inline:calc(var(--l)*-1) calc(var(--r)*-1);padding-inline:var(--l) var(--r);overscroll-behavior:contain}
+/* start: in the frame somebody rides, and by that the picture is painted */
+#room{position:absolute;inset:0;overflow:hidden;visibility:hidden;pointer-events:none}body[data-screen=home] #room{visibility:visible}
+#room .hang{box-shadow:0 0 0 300cqmax var(--wall)}
+/* into the picture: the frame comes nearer until it lies outside of the screen */
+body[data-screen=play] #room{transform-origin:calc(var(--x) + var(--w)/2) calc(var(--y) + var(--w)/3);animation:enter .6s cubic-bezier(.5,0,.3,1) both}@keyframes enter{0%{visibility:visible;transform:none}55%{opacity:1}100%{visibility:hidden;transform:scale(2.5);opacity:0}}
+.ways{position:absolute;left:calc(var(--x) + var(--w) + 6.5cqw);right:calc(var(--r) + 1cqw);bottom:calc(var(--b) + 3cqh);max-width:340px;display:grid}
+h1{font-weight:400;font-size:clamp(44px,17cqh,76px);line-height:1;letter-spacing:-.025em;margin:0 0 3.4cqh -3px}
+.ways>button:not(.main){display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-height:clamp(46px,13cqh,58px);padding:clamp(9px,3cqh,15px) 0 0;border-bottom:1px solid var(--line);text-align:left;transition:transform .16s}.ways b{font-weight:400;font-size:20px}.ways>button>span{color:var(--soft);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ways .main{justify-self:start;max-width:100%;margin-top:4.6cqh}.ways .main span{color:inherit;font-size:20px;padding-right:2px}
+.corner{position:absolute;right:calc(var(--r) - 8px);top:var(--t);display:flex;gap:4px;align-items:center}#total{font-weight:600;min-width:48px;justify-content:center}#total .star{width:15px;height:15px}
+
+/* tracks: paintings on the wall, lit is the one in the middle. What nobody has ridden yet is still dark in it */
+#tracks{--w:min(38cqw,80cqh);padding:0;overflow:hidden}body[data-screen=tracks] #tracks{display:block}
+#tracks header{position:absolute;left:calc(var(--l) - 8px);right:var(--r);top:var(--t);pointer-events:none}#tracks header>*{pointer-events:auto}#with{margin-left:auto}
+#tracks .round{background:var(--glass)}#with{display:flex;align-items:center;gap:8px;padding:0 18px 0 10px;flex:none}#with canvas{width:52px;height:38px;flex:none}
+.cards,.list,.shelf,.pieces{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain}
 .turned :is(.cards,.list,.shelf,.pieces),.turned dialog{touch-action:none}/* moved by slide.js */
-.cards::-webkit-scrollbar,.list::-webkit-scrollbar,.shelf::-webkit-scrollbar,.pieces::-webkit-scrollbar{display:none}
-.cards{gap:14px;padding-block:2px 4px}
-.card{flex:none;border:0;background:none;color:inherit;padding:0;width:clamp(148px,54vh,250px);display:grid;gap:6px;text-align:center}
-.card .framed{display:block;aspect-ratio:1.42;box-shadow:0 5px 9px rgba(0,0,0,.45)}.card img{width:100%;height:100%;object-fit:cover;display:block;background:#3a1a18}
-.card .own{display:grid;place-items:center;background:var(--blue);color:var(--cream)}.card .own svg{width:62%;height:auto}
-/* a plate of brass on the frame: here a race was won. Screwed on, lettered in the middle */
-.framed,#photo{position:relative}.framed.won::after,#photo.won::after{content:"Sieg";position:absolute;left:50%;translate:-50%;padding:1px 15px 2px;font:700 15px/1.1 "Barlow Semi Condensed",sans-serif;color:var(--ink);background:radial-gradient(circle 2px at 7px 50%,var(--ink) 96%,#0000),radial-gradient(circle 2px at calc(100% - 7px) 50%,var(--ink) 96%,#0000),#e2b050;border-radius:2px;box-shadow:0 0 0 1.5px var(--ink)}.framed.won::after{bottom:calc(var(--f,16px)*-1 - 1px)}#photo.won{display:grid;justify-items:center}#photo.won::after{position:relative;left:0;translate:none;grid-area:1/1;align-self:end;margin-bottom:5px}#photo.won canvas{grid-area:1/1}
-.plaque{width:1.15em;height:.68em;border-radius:1px;background:#e2b050;box-shadow:0 0 0 1.5px var(--ink);flex:none;margin:0 2px 0 0!important}
-.card .name{justify-self:center;display:flex;gap:9px;align-items:center;font-weight:700;font-size:17px;line-height:1;padding:5px 10px;background:var(--cream);color:var(--ink);border-radius:2px;white-space:nowrap}.card .name i{margin-right:-5px}
-.card.races{position:sticky;left:0;z-index:1;width:clamp(100px,34vh,150px);align-content:start}.card.races .framed{aspect-ratio:auto;height:calc(clamp(148px,54vh,250px)/1.42)}.card.races .own svg{width:80%}
-.card.races::before{content:"";position:absolute;inset:-2px -9px -4px calc(var(--l)*-1);z-index:-1;background:repeating-linear-gradient(90deg,var(--wall) 0 34px,var(--stripe) 34px 68px)}
-.card[aria-pressed=true] .name{background:var(--ink);color:var(--cream);box-shadow:0 0 0 1.5px var(--cream)}
-.list{flex:1;align-items:stretch;padding-bottom:3px}
-.track{flex:1 0 108px;max-width:220px;min-height:82px;max-height:28vh;border:0;border-radius:3px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade);padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:700;line-height:1.1}
-.track .row{display:flex;gap:4px;font-size:20px}.track[data-now]{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow),inset 0 0 0 3.5px var(--ink),0 3px 0 var(--shade)}.track[data-now] .star:not(.off):not(.gold){background:var(--ink)}.track[data-now] .star.gold{--lit:#fff8e2;--dim:#7a4508}
-.track.song .row{font-size:16px;font-weight:600;gap:6px;align-items:center;line-height:1}.track.song svg{width:20px;height:20px;flex:none}
-.track.shut{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.track.shut>*{opacity:.72}.track.plus{justify-content:center;align-items:center;text-align:center;font-weight:600}
+:is(.cards,.list,.shelf,.pieces)::-webkit-scrollbar{display:none}
+.cards{position:absolute;inset:0 0 auto;height:calc(100cqh - 132px);align-items:center;gap:calc(var(--w)*.3);padding:3cqh calc(50cqw - var(--w)/2) 0}.turned .cards{scroll-behavior:auto}
+.card{position:relative;flex:none;width:var(--w);aspect-ratio:1.5;transition:transform .25s cubic-bezier(.2,.8,.3,1),opacity .35s;opacity:.34;transform:scale(.86)}.card[aria-pressed=true]{opacity:1;transform:none}.races .card:not(.won){opacity:.16}.races .won{opacity:1}
+.card .hang{display:block;inset:0;width:auto;background:#0e1311}
+/* the part of a painting that is still to be ridden */
+.night{position:absolute;inset:0 0 0 var(--k,0%);background:rgba(10,13,11,.87);-webkit-mask:url(art/kante.webp) 0 0/auto 100% no-repeat,linear-gradient(#000,#000) calc(1px + var(--edge)) 0/100% 100% no-repeat;mask:url(art/kante.webp) 0 0/auto 100% no-repeat,linear-gradient(#000,#000) calc(var(--edge) - 1px) 0/100% 100% no-repeat;--edge:calc(var(--w)*.1667)}
+.night.all{-webkit-mask:none;mask:none}.night.none{display:none}
+.card .own{display:grid;place-items:center;background:#e9e1cf;color:#3b2f1f}.card .own svg{width:66%;height:auto;stroke-width:1.1}
+/* a plate of brass on the frame: here a race was won */
+.won>.hang::before,#photo.won::before{content:"Sieg";position:absolute;z-index:1;left:50%;bottom:-8.6%;translate:-50%;padding:0 12px 2px;font-weight:600;font-size:15px;line-height:1.25;color:var(--on);background:#d9ad5c;border-radius:2px}
+.plaque{width:1.15em;height:.68em;border-radius:1px;background:#d9ad5c;flex:none;display:inline-block;margin:0 5px 0 0}
+.below{position:absolute;left:0;right:0;bottom:var(--b);height:118px;display:flex;align-items:stretch}
+#which{width:clamp(150px,23cqw,230px);flex:none;padding:10px 12px 0 var(--l);display:grid;align-content:start;gap:3px}#which b{font-weight:600;font-size:20px;line-height:1.1}#which span{font-size:15px;line-height:1.25;color:var(--soft)}#which em{font-style:normal;font-size:15px;display:flex;align-items:center;gap:5px;color:var(--soft)}#which em:empty{display:none}#which .star{width:13px;height:13px}
+.list{flex:1;gap:2px;padding-right:var(--r)}
+.track{flex:1 0 104px;max-width:230px;padding:8px 9px 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;text-align:center;font-size:15px;line-height:1.15;transition:transform .16s,background .16s}.track:active{background:var(--glass)}
+.track .way{width:100%;height:30px;flex:none;color:var(--soft)}.track .way path{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}.track .n{font-weight:600;min-height:2.3em;display:grid;place-items:center;text-wrap:balance}.track .row{display:flex;gap:4px;font-size:13px;min-height:16px;align-items:center}
+.track[data-now]{color:var(--brass)}.track[data-now] .way{color:var(--brass)}
+.track.song{flex-basis:128px}.track.song .row{font-size:15px;color:var(--soft)}.track.song .way svg{height:25px;width:25px;stroke-width:1.6}
+.track.shut>*{opacity:.5}.track.big{flex:none;justify-content:center;align-self:center;align-items:flex-start;gap:3px;max-width:none;padding:11px 26px 13px;border-radius:24px;background:var(--glass);margin-right:8px;text-align:left}.track.big .n{font-size:20px;min-height:0;white-space:nowrap}.track.big .row{font-size:15px;color:var(--soft)}.track.big[data-now]{background:var(--brass)}.track.big[data-now] :is(.n,.row){color:var(--on)}.list>.plate{align-self:center;margin-right:8px;flex:none}
 
-/* garage: the toy cabinet */
-#garage{color:var(--cream)}#garage header,#bike-note,#traits{width:max-content;max-width:44%}#garage h2{font-size:26px}
-#bike-note{font-weight:600;margin-top:7px;text-wrap:balance}#traits{display:grid;grid-template-columns:auto auto;gap:4px 10px;align-items:center;margin-top:9px;background:var(--ink);border-radius:3px;padding:8px 12px;font-weight:600;font-size:17px}
-.bar{display:flex;gap:3px}.bar i{width:16px;height:8px;background:rgba(253,246,228,.24)}.bar i.on{background:var(--yellow)}
-#designs{position:absolute;right:var(--r);top:var(--t);display:grid;grid-template-columns:1fr 1fr;gap:7px}#designs button{border:0;padding:4px 6px 6px;display:block}#designs canvas{display:block;width:clamp(78px,24vh,102px);height:auto}
-.shelf{position:absolute;left:0;right:0;bottom:0;margin:0;padding-block:9px var(--b);background:#2b1310;box-shadow:0 -3px 0 #8a5a1c}
-.spot,#designs button{border-radius:3px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--ink)}
-.spot{flex:none;width:112px;border:0;padding:6px 6px 8px;font-weight:700;display:flex;flex-direction:column;align-items:center;position:relative;line-height:1.15}.spot canvas{width:100px;height:54px}
-.spot[aria-pressed=true],#designs [aria-pressed=true],.piece[aria-pressed=true],.tools .plate[aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3.5px var(--cream)}/* chosen looks the same everywhere */
-.spot.locked:not([aria-pressed=true]){background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4)}.spot.locked span,.spot.locked em{opacity:.75}.spot.locked canvas{filter:brightness(0) opacity(.4)}.spot.locked[aria-pressed=true] canvas{filter:brightness(0) invert(.9) opacity(.55)}.spot em{position:absolute;left:8px;top:7px;font-style:normal;font-size:17px;display:flex;gap:3px;align-items:center}
+/* garage: one toy on its stand, all the others in a row below */
+#garage header{display:block}#garage .back{margin-left:-12px}#garage h2{font-size:clamp(30px,10cqh,40px);font-weight:400}
+#bike-note{max-width:min(27cqw,250px);margin-top:2px;text-wrap:balance}#traits{display:grid;grid-template-columns:auto auto;gap:5px 14px;width:max-content;margin-top:12px;font-size:15px;align-items:center;color:var(--soft)}#traits>span{color:var(--text)}
+.bar{display:flex;gap:4px}.bar i{width:7px;height:7px;border-radius:50%;background:rgba(245,237,221,.22)}.bar i.on{background:var(--text)}
+#designs{position:absolute;right:calc(var(--r) - 4px);top:calc(var(--t) + 4cqh);display:grid;gap:2px;justify-items:center}
+.swatch{width:48px;height:48px;display:grid;place-items:center;transition:transform .16s}.swatch i{width:28px;height:28px;border-radius:50%;background:linear-gradient(125deg,var(--a) 50%,var(--b) 0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}.swatch[aria-pressed=true] i{outline:2px solid var(--brass);outline-offset:4px}
+.shelf{position:absolute;left:0;right:0;bottom:0;padding:0 var(--r) calc(var(--b) - 4px) var(--l);gap:2px}
+.spot{flex:none;width:78px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;position:relative;transition:transform .16s}.spot canvas{width:66px;height:42px;opacity:.78}.spot i.at{width:26px;height:2px;border-radius:1px;background:none;margin-bottom:11px}
+.spot[aria-pressed=true] canvas{opacity:1}.spot[aria-pressed=true] i.at{background:var(--brass)}.spot.locked canvas{opacity:.34}.spot em{font-style:normal;font-size:15px;line-height:13px;display:flex;gap:3px;align-items:center;color:#aaa495}.spot em .star{width:11px;height:11px;background:currentColor}.spot.locked[aria-pressed=true] em{color:var(--brass)}
 
 /* a race, before each track: the track above, two equal plates below */
-body[data-screen=pick] #pick{display:flex;flex-direction:column;justify-content:space-between}#pick p{background:var(--ink);color:var(--cream);border-radius:3px;box-shadow:0 0 0 1.5px var(--cream);padding:0 14px;min-height:48px;display:flex;align-items:center;gap:12px;font-weight:600;white-space:nowrap}
-#leg{font-weight:700}#stand{margin-left:auto}#stand:empty{display:none!important}#stand b{font-variant-numeric:tabular-nums;margin-left:3px}#stand .me{color:var(--yellow)}
-#offer{display:flex;gap:14px;justify-content:center}#offer .plate{width:min(47%,340px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;align-content:center;gap:2px 12px;text-align:left;white-space:normal;padding:10px 14px}#offer canvas{grid-row:1/3;width:clamp(96px,30vh,120px);height:auto;align-self:center}#offer b{font:400 20px/1.1 "Bowlby One",sans-serif;align-self:end}#offer span{line-height:1.2}#offer .plate:disabled{background:#c9b8a2;box-shadow:inset 0 0 0 2px #c9b8a2,inset 0 0 0 3.5px rgba(30,23,18,.4);cursor:default}#offer .plate:disabled canvas{opacity:.5}
-
-@media(max-width:700px){#pick header{gap:9px}#pick p{padding:0 10px;gap:9px}}
+body[data-screen=pick] #pick{display:flex;flex-direction:column;justify-content:space-between}#pick p{min-height:48px;display:flex;align-items:center;gap:10px;white-space:nowrap}#pick .round{margin-left:-8px}
+#leg{font-weight:600}#stand{margin-left:auto}#stand:empty{display:none!important}#stand b{font-weight:600;font-variant-numeric:lining-nums tabular-nums;margin-left:3px}#stand .me{color:var(--brass)}
+#offer{display:flex;gap:14px;justify-content:center}#offer .plate{width:min(47%,350px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;align-content:center;gap:2px 14px;text-align:left;white-space:normal;padding:12px 18px;border-radius:22px;background:rgba(29,36,33,.94)}#offer canvas{grid-row:1/3;width:clamp(96px,30cqh,120px);height:auto;align-self:center}#offer b{font-weight:600;font-size:20px;line-height:1.1;align-self:end}#offer span{line-height:1.25;font-size:15px}#offer .plate:disabled{cursor:default;opacity:.5}
+@container(max-width:700px){#pick header,#pick p{gap:8px}}
 
 /* editor */
-#map-name{border:0;border-radius:3px;min-height:48px;padding:4px 12px;font-weight:700;width:168px;background:var(--cream);box-shadow:0 2px 0 var(--shade);user-select:text;-webkit-user-select:text}
-#editor header{gap:9px}.tools{display:flex;gap:7px;margin-top:8px;width:max-content;background:var(--ink);border-radius:3px;padding:6px}.tools .plate{min-width:46px;display:grid;place-items:center;box-shadow:none}.tools svg{width:22px;height:22px}.tools b{color:var(--cream);align-self:center;padding:0 6px;font-weight:700}
-.pieces{position:absolute;left:0;right:0;bottom:0;margin:0;background:#2b1310;box-shadow:0 -3px 0 #8a5a1c;padding-block:8px var(--b)}
-.piece{flex:1 0 82px;max-width:116px;border:0;border-radius:3px;background:var(--cream);padding:8px 4px 6px;font-weight:600;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:3px}.piece svg{width:56px;height:30px;stroke-width:3}
+#map-name{border:0;border-radius:24px;min-height:48px;padding:2px 18px 4px;font-weight:600;width:168px;background:var(--glass);user-select:text;-webkit-user-select:text}
+#editor header{gap:9px}#editor .round{margin-left:-8px}#editor .plate{padding-inline:16px}#editor .main{min-height:48px;font-size:17px;padding-inline:22px}.tools{display:flex;gap:2px;margin-top:10px;width:max-content;background:var(--glass);border-radius:26px;padding:2px}.tools .plate{min-width:48px;padding:0;display:grid;place-items:center;background:none}.tools .plate[aria-pressed=true]{background:var(--text)}.tools svg{width:22px;height:22px}.tools b{align-self:center;padding:0 10px;font-weight:600}
+.pieces{position:absolute;left:0;right:0;bottom:0;padding:8px var(--r) var(--b) var(--l);background:var(--sheet);gap:4px}
+.piece{flex:1 0 80px;max-width:116px;border-radius:14px;padding:8px 4px 7px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:4px}.piece svg{width:56px;height:30px;stroke-width:1.9}.piece[aria-pressed=true]{background:var(--text);color:var(--on)}
 
-/* riding */
-#play .round{position:absolute;top:var(--t);left:var(--l)}#play #again{left:calc(var(--l) + 58px)}
-#clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--cream);border-radius:3px;box-shadow:0 0 0 1.5px var(--cream);padding:5px 15px 6px;text-align:center;min-width:118px;pointer-events:none;will-change:transform;contain:layout paint}/* a layer of its own: only this small plate is painted anew when the time runs */
-#aim .life{display:inline-block;width:17px;height:14px;margin:0 2px -1px;background:#e8573d;clip-path:path('M8.5 14 1.4 7.2A4.1 4.1 0 0 1 8.5 2.4 4.1 4.1 0 0 1 15.6 7.2Z')}#aim .life.off{background:rgba(253,246,228,.26)}#play.endless #again{display:none}
-#clock b{display:block;font-size:26px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}#aim{display:block;font-size:15px;font-weight:600;margin-top:3px;white-space:pre}
-/* what hangs here and what is being played: the caption below the picture. In the lower left lies only what one has passed already, and the pads stand above it */
-#label{position:absolute;left:var(--l);bottom:var(--b);max-width:calc(100% - var(--l) - var(--r));height:26px;display:flex;align-items:center;gap:7px;background:var(--ink);color:var(--cream);border-radius:3px;padding:0 11px;font-size:15px;white-space:nowrap;pointer-events:none;contain:layout paint}#label svg{width:16px;height:16px;margin-left:10px;flex:none}#label b{font-weight:700}
-#hint{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);background:var(--ink);color:var(--cream);box-shadow:0 0 0 1.5px var(--cream);border-radius:3px;padding:9px 16px;font-weight:600;text-align:center;pointer-events:none;width:max-content;max-width:88%;text-wrap:balance}#hint:empty{display:none}
-#pop{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 40px/1 "Bowlby One",sans-serif;color:var(--cream);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
-#pop.go{animation:pop .9s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{0%{opacity:0;transform:scale(.5) rotate(-5deg)}20%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+/* riding: nothing but small dark glass */
+#play .round,#clock,#label,#hint,#pad i{box-shadow:var(--rim)}
+#play .round{position:absolute;top:var(--t);left:calc(var(--l) - 4px);background:var(--hud)}#play #again{left:calc(var(--l) + 52px)}
+#clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--hud);border-radius:16px;padding:3px 18px 7px;text-align:center;min-width:124px;pointer-events:none;will-change:transform;contain:layout paint}/* a layer of its own: only this small plate is painted anew when the time runs */
+#aim .life{display:inline-block;width:17px;height:14px;margin:0 2px -1px;background:#e7674a;clip-path:path('M8.5 14 1.4 7.2A4.1 4.1 0 0 1 8.5 2.4 4.1 4.1 0 0 1 15.6 7.2Z')}#aim .life.off{background:rgba(245,237,221,.26)}#play.endless #again{display:none}
+#clock b{display:block;font-size:26px;line-height:1.15;font-weight:600;font-variant-numeric:lining-nums tabular-nums}#aim{display:block;font-size:15px;line-height:1.1;white-space:pre}
+/* what hangs here and what is being played: the label beside the picture. In the lower left lies only what one has passed already, and the pads stand above it */
+#label{position:absolute;left:var(--l);bottom:calc(var(--b) - 4px);max-width:calc(100% - var(--l) - var(--r));height:26px;display:flex;align-items:center;gap:7px;background:var(--hud);border-radius:13px;padding:0 12px 1px;font-size:15px;white-space:nowrap;pointer-events:none;contain:layout paint}#label svg{width:16px;height:16px;margin-left:9px;flex:none}#label b{font-weight:600}
+#hint{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);background:var(--hud);border-radius:22px;padding:9px 20px 11px;text-align:center;pointer-events:none;width:max-content;max-width:88%;text-wrap:balance}#hint:empty{display:none}#play.song #hint{bottom:18%}
+#pop{position:absolute;left:0;right:0;top:25%;text-align:center;font-weight:400;font-size:42px;line-height:1;letter-spacing:-.02em;text-shadow:0 1px 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.7);pointer-events:none;opacity:0}
+#pop.go{animation:pop 1.1s cubic-bezier(.2,.8,.3,1)}@keyframes pop{0%{opacity:0;transform:translateY(10px)}18%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
 #pad{display:none;position:absolute;inset:0;pointer-events:none}body[data-screen=play] #pad.on{display:block}
 #pad[hidden]{visibility:hidden}
-#pad i{position:absolute;bottom:calc(var(--b) + 34px);width:92px;height:62px;border-radius:3px;background:rgba(253,246,228,.72);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;text-align:center;line-height:1.05;padding:6px;transform:translateX(-50%);transition:opacity .25s}#pad i.down{background:var(--yellow)}
-#pad [data-z=back]{left:max(8%,60px)}#pad [data-z=front]{left:26%}#pad [data-z=brake]{left:70%}#pad [data-z=gas]{left:90%}
+#pad i{position:absolute;bottom:calc(var(--b) + 32px);width:92px;height:62px;border-radius:20px;background:var(--hud);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;text-align:center;line-height:1.05;padding:6px;transform:translateX(-50%);transition:opacity .25s,background .1s}#pad i.down{background:var(--brass);color:var(--on)}
+#pad [data-z=back]{left:max(8%,64px)}#pad [data-z=front]{left:26%}#pad [data-z=brake]{left:70%}#pad [data-z=gas]{left:90%}
 /* tilting: brake left, gas right, whole halves count; the plates fade once the ride starts */
-#pad.tilt :is([data-z=back],[data-z=front]){display:none}#pad.tilt [data-z=brake]{left:max(8%,60px)}#pad.tilt.away i{opacity:0}
+#pad.tilt :is([data-z=back],[data-z=front]){display:none}#pad.tilt [data-z=brake]{left:max(8%,64px)}#pad.tilt.away i{opacity:0}
 
-/* progress: the same bar everywhere */
-.bar-line{display:block;height:8px;border-radius:2px;background:rgba(30,23,18,.2);overflow:hidden}.bar-line i{display:block;height:100%;background:var(--yellow);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:2px;transform-origin:0 0}.bar-line.grow i{animation:grow .9s cubic-bezier(.2,.7,.2,1) backwards .25s}@keyframes grow{from{transform:scaleX(0)}}
-#way{display:none}#play:is(.endless,.song) #way{display:block;height:4px;margin-top:5px;background:linear-gradient(var(--yellow),var(--yellow)) 0 0/var(--k,0%) 100% no-repeat rgba(253,246,228,.24)}
-#facts{margin:2px 0;display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}#facts:empty,#reach:empty{display:none}#facts dt{font-size:15px;line-height:1.15}#facts dd{margin:0;font-weight:700;font-size:17px;line-height:1.15}#facts .new{color:var(--yellow)}#result.table #facts{grid-template-columns:1fr;gap:4px}#result.table #facts div{display:flex;justify-content:space-between;align-items:baseline}#result.table #facts dt{font-size:17px;font-weight:600}#result.table #facts dd{font-variant-numeric:tabular-nums}#reach{display:grid;gap:5px;font-weight:600}#reach .bar-line{background:rgba(253,246,228,.24)}
-.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:0 34px}.goal{align-content:start;display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-weight:600;padding:4px 0}.goal .bar-line{grid-column:1/-1}.goal small{grid-column:1/-1;font-size:15px}
-.told{display:grid;grid-template-columns:1fr 1fr;gap:2px 34px}.told h3{margin:0 0 3px;font-size:17px}.told p{display:flex;justify-content:space-between;gap:10px;font-weight:500;padding:2px 0}.told b{font-variant-numeric:tabular-nums}@media(max-width:560px){#stage:not(.turned) :is(.told,.goals,.pair){grid-template-columns:1fr}#stage:not(.turned) .found{grid-template-columns:repeat(5,1fr)}}
-.met{display:flex;justify-content:space-between;font-weight:600;margin-top:16px}.found{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:6px}.found div{text-align:center;font-weight:600;font-size:15px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}.found canvas{display:block;width:100%}.found .no canvas{filter:brightness(0);opacity:.2}
+/* progress: the same line everywhere */
+.bar-line{display:block;height:4px;border-radius:2px;background:rgba(245,237,221,.18);overflow:hidden}.bar-line i{display:block;height:100%;background:var(--brass);border-radius:2px;transform-origin:0 0}.bar-line.grow i{animation:grow .9s cubic-bezier(.2,.7,.2,1) backwards .25s}@keyframes grow{from{transform:scaleX(0)}}
+#way{display:none}#play:is(.endless,.song) #way{display:block;height:3px;border-radius:2px;margin-top:5px;background:linear-gradient(var(--brass),var(--brass)) 0 0/var(--k,0%) 100% no-repeat rgba(245,237,221,.22)}
+#facts{margin:4px 0;display:grid;grid-template-columns:1fr 1fr;gap:7px 16px}#facts:empty,#reach:empty{display:none}#facts dt{font-size:15px;line-height:1.15;color:var(--soft)}#facts dd{margin:0;font-weight:600;line-height:1.2}#facts .new :is(dt,dd){color:var(--brass)}#result.table #facts{grid-template-columns:1fr;gap:0}#result.table #facts div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding:4px 0 5px}#result.table .sum{gap:2px}#result.table #final{font-size:44px}#result.table .on{margin-top:12px}#result.table #facts dt{font-size:17px;color:inherit}#result.table #facts dd{font-variant-numeric:lining-nums tabular-nums}#reach{display:grid;gap:7px;margin-top:4px}#reach span{font-size:15px;color:var(--soft)}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:0 34px}.goal{align-content:start;display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:4px 0}.goal b{font-weight:600}.goal .bar-line{grid-column:1/-1}.goal small{grid-column:1/-1;font-size:15px;color:var(--soft)}
+.told{display:grid;grid-template-columns:1fr 1fr;gap:2px 40px}.told h3{margin:0 0 3px;font-size:17px;font-weight:600}.told p{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}.told p:last-child{border:0}.told b{font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+.met{display:flex;justify-content:space-between;margin-top:20px}.met b{font-weight:600}.found{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:6px}.found div{text-align:center;font-size:15px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}.found canvas{display:block;width:100%}.found .no canvas{filter:brightness(0) invert(1);opacity:.13}
 
-/* result: the ride hangs on the wall */
-#result{align-items:center;justify-content:center;gap:clamp(20px,5vw,60px)}body[data-screen=result] #result{display:flex}
-#result::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--wall) 0 34px,var(--stripe) 34px 68px);z-index:-1}#result{z-index:0}
-#photo{--f:clamp(20px,6.5vh,32px);width:min(47%,460px);text-align:center;animation:drop .45s cubic-bezier(.2,1.3,.4,1)}#photo canvas{width:100%;display:block;border:var(--f) solid #8a5a1c;border-image:url(art/rahmen.webp) 108 107 110 109 round;box-shadow:0 7px 14px rgba(0,0,0,.5)}
-@keyframes drop{from{transform:translateY(-70%) rotate(9deg);opacity:0}}
-#strip{display:inline-grid;margin-top:10px;background:var(--cream);border-radius:2px;padding:6px 14px 7px;font-size:15px;line-height:1.2;font-variant-numeric:tabular-nums}#strip b{font-size:17px}
-.sum{width:min(42%,272px);color:var(--cream);display:grid;gap:8px}#next.long{font-size:20px;padding-inline:18px 34px}#won{display:flex;gap:7px;font-size:46px;line-height:1}#won:empty{display:none}#won .star.off{background:rgba(253,246,228,.22)}#won .star.hit{animation:hit .42s cubic-bezier(.2,1.8,.4,1) backwards}
-@keyframes hit{from{transform:scale(2.6) rotate(-50deg);opacity:0}}
-#final{font:400 40px/1 "Bowlby One",sans-serif}#mark{font-weight:700;color:var(--yellow);font-size:17px}#mark:empty,#next-aim:empty{display:none}#next-aim{font-weight:600}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.two .plate{width:100%}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:flash .5s ease-out}@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+/* result: one steps back, and the finished picture hangs on the wall */
+#result{background:var(--wall)}body[data-screen=result] #result{display:block}
+#photo{z-index:0;animation:back .75s cubic-bezier(.16,.8,.24,1)}@keyframes back{from{transform:scale(2.3)}}
+#strip{position:absolute;z-index:1;left:0;right:0;top:calc(100% + 9.5%);text-align:center;font-size:15px;color:var(--soft);white-space:nowrap}#strip b{font-weight:600;color:var(--text);margin-right:8px}
+.sum{position:absolute;left:calc(var(--x) + var(--w) + 6.5cqw);right:calc(var(--r) + 1cqw);top:0;bottom:calc(var(--b) + 3cqh);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;max-width:360px;animation:come .4s ease-out .5s backwards}.sum .on{display:flex;flex-wrap:wrap;gap:10px;margin-top:3.4cqh}.sum .on .main{flex:1 0 100%;order:-1}.sum .on .plate{flex:1;padding-inline:12px}
+#won{display:flex;gap:9px;font-size:30px;line-height:1;margin-bottom:2px}#won:empty{display:none}#won .star.hit{animation:hit .5s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes hit{from{transform:scale(1.9);opacity:0}}
+#final{font-weight:400;font-size:clamp(44px,15cqh,64px);line-height:1;letter-spacing:-.025em;font-variant-numeric:lining-nums tabular-nums;margin-left:-2px}#mark{color:var(--brass);font-weight:600}#mark:empty,#next-aim:empty{display:none}#next-aim{color:var(--soft)}
 
 /* windows: back is always at the top left, as on every page */
-dialog{position:absolute;inset:0;margin:auto;border:0;border-radius:3px;padding:12px 16px 14px;width:min(580px,92%);max-height:96%;overflow:auto;color:var(--ink);background:var(--cream);height:max-content;box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 5.5px var(--ink),0 8px 30px rgba(0,0,0,.5)}
-dialog.wide{width:min(800px,96%)}dialog:focus{outline:none}dialog::backdrop{background:none}dialog>header{margin-bottom:8px;gap:10px}dialog h2{font-size:26px}dialog .round{box-shadow:inset 0 0 0 2px var(--ink);background:none}
-.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 0;font-weight:600}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}.set div:not(.pair){display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-dialog .note{font-size:15px;line-height:1.25;align-self:center;text-wrap:balance}dialog .plate{box-shadow:inset 0 0 0 1.5px var(--ink)}dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
-dialog.pause{width:min(340px,92%);border:22px solid #8a5a1c;border-image:url(art/rahmen.webp) 108 107 110 109 round;border-radius:0;padding:14px 16px 16px;box-shadow:0 8px 30px rgba(0,0,0,.55)}dialog.pause header{justify-content:center}dialog.pause h2{font-size:26px}
-dialog .menu{display:grid;grid-template-columns:1fr 1fr;gap:9px}dialog .menu .ticket{grid-column:1/-1}dialog .menu .plate{min-height:54px;padding-inline:6px}
-dialog input{width:100%;border:0;border-radius:3px;min-height:48px;padding:4px 12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:600;user-select:text;-webkit-user-select:text;margin-top:4px}
-.credits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px;margin:2px 0 8px}.credits a{color:inherit;font-size:15px;line-height:1.2;text-decoration:none;display:grid;gap:4px;align-content:start}.credits b{font-size:15px}.credits img{width:100%;aspect-ratio:1.42;object-fit:cover;--f:9px}.credits a b{text-decoration:underline;text-underline-offset:2px}
-#toast{position:absolute;left:50%;top:calc(var(--t,0px) + 12px);z-index:9;transform:translate(-50%,-12px);background:var(--ink);color:var(--cream);font-weight:600;border-radius:3px;padding:9px 16px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%;text-align:center;box-shadow:0 0 0 1.5px var(--cream)}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act{display:flex;gap:12px;align-items:center;padding-block:5px}#toast.act.on{pointer-events:auto}#toast .plate{color:var(--ink)}
-@media(max-height:340px){#bike-note{margin-top:2px;line-height:1.15}#traits{gap:0 10px;margin-top:5px;padding:5px 10px;font-size:15px}}
-@media(max-height:330px){.piece svg{height:22px}.card{width:140px}.track{min-height:92px}dialog .menu .plate{min-height:48px}}
-@media(max-aspect-ratio:1/1){#stage:not(.turned) #result{flex-direction:column}#photo{width:min(80%,430px)}.sum{width:min(80%,300px)}#garage header,#bike-note,#traits{max-width:60%}#editor header{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
-@media(max-width:800px){#label span{display:none}}
-@media(max-width:700px){dialog .set .plate{min-width:44px}#stage:not(.turned) .plate{padding-inline:8px}#stage:not(.turned) .track{padding-inline:9px}}
+dialog{position:absolute;inset:0;margin:auto;border:0;border-radius:26px;padding:12px 22px 18px;width:min(580px,92cqw);max-height:96cqh;overflow:auto;color:var(--text);background:var(--sheet);height:max-content;scrollbar-width:none;box-shadow:0 0 0 1px rgba(245,237,221,.07),0 20px 70px rgba(0,0,0,.6)}dialog[open]{animation:rise .28s cubic-bezier(.2,.8,.3,1)}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+dialog.wide{width:min(800px,96cqw)}dialog:focus{outline:none}dialog::backdrop{background:rgba(4,6,5,.5)}dialog>header{margin:0 0 6px -12px;gap:4px}dialog .round:active{background:var(--glass)}
+dialog .main{min-height:48px;font-size:17px;padding-inline:24px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0}.set div:not(.pair){display:flex;gap:0;background:var(--glass);border-radius:24px}.set .plate{background:none;padding-inline:17px}.set .plate[aria-pressed=true]{background:var(--text);color:var(--on)}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
+dialog .note{font-size:15px;line-height:1.3;align-self:center;text-wrap:balance;color:var(--soft)}dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+dialog.pause{width:min(400px,92cqw);padding:16px 22px 20px}dialog.pause header{justify-content:center;margin:0 0 10px}
+dialog .menu{display:grid;grid-template-columns:1fr 1fr;gap:9px}dialog .menu .main{grid-column:1/-1;min-height:54px;font-size:20px}dialog .menu .plate{padding-inline:6px}dialog .menu .plate:nth-child(even):last-child{grid-column:1/-1}
+dialog input{width:100%;border:0;border-radius:16px;min-height:48px;padding:4px 16px;background:var(--glass);user-select:text;-webkit-user-select:text;margin-top:4px}
+.credits{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 18px;margin:2px 0 8px}.credits a{color:inherit;font-size:15px;line-height:1.25;text-decoration:none;display:grid;gap:5px;align-content:start}.credits b{font-weight:600;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:3px}.credits span{color:var(--soft)}.credits img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:3px}
+#toast{position:absolute;left:50%;top:calc(var(--t,0px) + 8px);z-index:9;transform:translate(-50%,-12px);background:var(--text);color:var(--on);font-weight:600;border-radius:24px;padding:10px 22px 12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act{display:flex;gap:14px;align-items:center;padding:4px 5px 4px 22px}#toast.act.on{pointer-events:auto}#toast .plate{color:var(--text)}
+
+@container(max-height:350px){h1{margin-bottom:2px}.ways .main{min-height:48px;margin-top:12px}#traits{margin-top:6px;gap:1px 14px}#bike-note{line-height:1.2}.below{height:106px}.cards{height:calc(100cqh - 118px)}.spot{height:62px}.sum{gap:4px}.sum .on .main{min-height:48px}.piece svg{height:22px}}
+@container(max-width:700px){#with canvas{display:none}#with{padding-left:18px}#label span{display:none}dialog .set .plate{min-width:44px;padding-inline:12px}.ways,.sum{left:calc(var(--x) + var(--w) + 5.4cqw)}.sum .on .plate{padding-inline:4px;font-size:15px}}
+@container(max-width:800px){#label span{display:none}}
+@container(max-aspect-ratio:1/1){#stage{--w:74cqw}.ways,.sum{left:var(--l);top:auto}#stage{--y:12cqh}.told,.goals,dialog .pair{grid-template-columns:1fr}.found{grid-template-columns:repeat(5,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}

@@ -10,8 +10,7 @@
     "build:pages": "node tools/build.mjs --pages"
   },
   "dependencies": {
-    "@fontsource/barlow-semi-condensed": "^5.3.1",
-    "@fontsource/bowlby-one": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^6.0.3",
     "planck": "^1.4.2"
   },
   "devDependencies": {
