@@ -88,7 +88,7 @@ h1{font-weight:400;font-size:clamp(44px,17cqh,76px);line-height:1;letter-spacing
 /* a race, before each track: the track above, two equal plates below */
 body[data-screen=pick] #pick{display:flex;flex-direction:column;justify-content:space-between}#pick p{min-height:48px;display:flex;align-items:center;gap:10px;white-space:nowrap}#pick .round{margin-left:-8px}
 #leg{font-weight:600}#stand{margin-left:auto}#stand:empty{display:none!important}#stand b{font-weight:600;font-variant-numeric:lining-nums tabular-nums;margin-left:3px}#stand .me{color:var(--brass)}
-#offer{display:flex;gap:14px;justify-content:center}#offer .plate{width:min(47%,350px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;align-content:center;gap:2px 14px;text-align:left;white-space:normal;padding:12px 18px;border-radius:22px;background:rgba(29,36,33,.94)}#offer canvas{grid-row:1/3;width:clamp(96px,30cqh,120px);height:auto;align-self:center}#offer b{font-weight:600;font-size:20px;line-height:1.1;align-self:end}#offer span{line-height:1.25;font-size:15px}#offer .plate:disabled{cursor:default;opacity:.5}
+#offer{display:flex;gap:14px;justify-content:center}#offer .plate{width:min(47%,350px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;gap:3px 14px;text-align:left;white-space:normal;padding:12px 18px;border-radius:22px;background:rgba(29,36,33,.94)}#offer canvas{grid-row:1/3;width:clamp(96px,30cqh,120px);height:auto;align-self:center}#offer b{font-weight:600;font-size:20px;line-height:1.1;align-self:end}#offer span{line-height:1.25;font-size:15px;font-weight:400;color:var(--soft)}#offer .plate:disabled{cursor:default;opacity:.5}
 @container(max-width:700px){#pick header,#pick p{gap:8px}}
 
 /* editor */

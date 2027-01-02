@@ -27,8 +27,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| Drei Stufen: 100, 300 und einmal 350 PS, seit Ende Dezember 2026 nur noch vier Fahrzeuge über 100 | Wunsch des Nutzers. Vorher hatte fast jedes Fahrzeug sein eigenes Tempo (20 verschiedene), danach hatten elf mehr als 100 PS. Stark sind jetzt nur Blitz, Ninja, Rakete und Super, die übrigen unterscheiden sich durch ihre Fähigkeit. |
-| Mondauto steigt mit 58 % der Schwerkraft und fällt normal, Brocken hat einen längeren Radstand | Das langsame Herabschweben kostete nur Zeit: Es war 3 % langsamer als der Flitzer, jetzt ist es etwa 3 % schneller, fliegt weiter (25 statt 22 m vom selben Absprung) und kommt trotzdem herunter. Der Brocken stieg mit 100 PS allein durch Gas auf. |
+| Von 23 auf 14 Fahrzeuge (Januar 2027): Holzbock, Retro, Roller, Akrobat, Krebs, Chopper, Mondauto, Brocken und Ninja sind weg | Der Nutzer fand die Garage zu voll und die Fahrzeuge zu ähnlich. Gemessen: Bei gleichen Eingaben lagen Holzbock, Akrobat und Chopper nach anderthalb Sekunden höchstens 10 cm neben dem Flitzer, Retro 15, Roller 30, Mondauto und Krebs 50, Brocken 60. Den Ninja gab es als Super noch einmal, den Akrobaten als BMX. Bei 13 der 23 lag die Zeit höchstens 3 % neben der des Flitzers. Wer sie hatte, verliert nichts: Zeiten, Sterne und Fahrten zählen weiter (`PAST`). |
+| Freischalten bis 320 von 390 Sternen neu verteilt | Mit 14 statt 23 Belohnungen liegen sie weiter auseinander. Keine kostet mehr als vorher, darum geht nichts wieder zu. |
+| Drei Stufen: 100, 300 und einmal 350 PS | Wunsch des Nutzers. Vorher hatte fast jedes Fahrzeug sein eigenes Tempo (20 verschiedene), danach hatten elf mehr als 100 PS. Stark sind nur Blitz, Rakete und Super, die übrigen unterscheiden sich durch ihre Fähigkeit. |
 | Sprungfeder behält beim Hochspringen den Schwung der Landung | Sie verlor ihn als Einzige und war 12 % langsamer als der Flitzer, jetzt sind es 9 %. Wer ständig springt, bleibt langsamer, darum gibt es sie schon mit 4 Sternen. Erst ab hartem Aufprall zu springen half nicht und nahm ihr das Nachfedern. |
 | Bestzeiten langsamer gewordener Fahrzeuge beginnen neu | Sie wären kaum noch zu schlagen gewesen. Sterne bleiben. |
 | Ziele: 60 Strecken, deren Form gleich geblieben ist, haben kein strengeres Ziel als vor dem Umbau | nachgerechnet beim Neulernen. Umgebaute Strecken haben neue Ziele. |
@@ -53,6 +54,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
+| Die Gemälde hängen nach gemessener Schwierigkeit (`HANGING`, Januar 2027) | Bisher hingen sie in der Reihenfolge, in der sie dazukamen. Ein lernender Testfahrer stürzte im achten Gemälde (Mondnacht) auf 82 von 100 Fahrten, im dreizehnten (Toteninsel) auf 11. Jetzt geht es von leicht nach schwer, und dazwischen kommt regelmäßig eins, in dem Lehnen nötig ist. Die Nummern der Welten sind gleich geblieben, daran hängen Spielstände und Codes. |
+| Fünf Strecken, auf denen Gas allein nicht reicht: „Komposition“ nach Kandinskys „Komposition 8“ (`lean.js`) | Der Nutzer fand das Spiel etwas langweilig. Gemessen mit dem Flitzer: In 13 von 25 Gemälden kam man auf mindestens vier der fünf Strecken allein mit Gas ins Ziel, in vier davon auf allen. Dort entscheidet das Können nur über die Zeit. Die neuen fragen je eine Sache: Nase heben, Nase senken, rechtzeitig loslassen, zuletzt alles nacheinander. Mit dem Flitzer kommt niemand nur mit Gas an (Test). Den letzten Entwurf schaffte der Testfahrer mit menschlicher Hand in 2 von 40 Versuchen, darum wurde er entschärft (9 von 40). |
 | 36 ältere Strecken neu gebaut (`ways.js`) | Der Nutzer wollte auch die alten gründlich angepasst. Es waren die, auf denen ein geübter Testfahrer am häufigsten stürzte oder die am meisten holperten. Auf 31 davon gemessen: 42 % Stürze vorher, 29 % nachher, Stöße 4,3 und 3,0 je 100 m, etwas schneller. Jede hat jetzt eine Idee statt vieler kleiner Hindernisse. |
 | Zwei Welten mit kurzen Strecken (`short.js`) | Wunsch des Nutzers, „kurz und gemischt“. Ein Fehler kostet wenig, man probiert es gleich nochmal. Eine gute Fahrt dauert 8 bis 14 Sekunden. Die ersten Entwürfe waren nach 5 bis 7 vorbei, das war zu kurz für eine Idee und ihre Steigerung. |
 | Überblick über die ganze Strecke vor dem Start | Man sieht, was kommt, und stürzt nicht blind. Kein neuer Knopf, und wer Gas gibt, ist sofort unterwegs. |
@@ -133,9 +136,11 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 |---|---|
-| „Museum“ mit echten Gemälden | Der alte Look wirkte künstlich und ohne Charakter. Davor gab es Plakate mit Papierkorn und ausgeschnittene Landschaften. |
-| Dunst über den Gemälden, Kontur um alles Berührbare | Strecke und Fahrzeug gingen sonst im Bild unter. |
-| Gegner aus hellem Papier mit dunklem Rand | Auf manchen Gemälden war er kaum zu sehen und mit dem eigenen Fahrzeug zu verwechseln. |
+| „Nachts im Museum“ (Januar 2027) | Der Nutzer wollte ein Aussehen auf dem Niveau der besten Spiele für das iPhone, edel und ruhig. Drei Richtungen waren als bewegte Entwürfe zu sehen: die Sammlung (dunkle Wand, Goldrahmen), ein helles Atelier und das unfertige Bild. Gewählt wurde die Sammlung als Rahmen mit dem unfertigen Bild als Idee. Vorher waren es cremefarbene Schilder, eine gelbe Fahrkarte und eine rote Tapete: viele Teile, die alle gleich laut waren. |
+| Das Gemälde entsteht beim Fahren | Es gibt dem Fahren einen Sinn, den man sieht, und macht den Weg voraus ruhig: Dort ist das Bild dunkel, und die Schiene ist die hellste Linie. Kein neuer Knopf, keine neue Regel. |
+| Nicht in 3D | gefragt und geprüft: Es würde Akku und Ladezeit kosten, brächte beim Fahren von der Seite nichts und gefährdete ein Fahrgefühl, das stimmt. Nur Rahmen, Wand und Podest sind einmal im 3D-Programm gerechnete Bilder. |
+| „Museum“ mit echten Gemälden | Der Look davor wirkte künstlich und ohne Charakter. Ganz früher gab es Plakate mit Papierkorn und ausgeschnittene Landschaften. |
+| Gegner ohne Lack, hell mit dunklem Rand | Auf manchen Gemälden war er kaum zu sehen und mit dem eigenen Fahrzeug zu verwechseln. |
 | Orchester, zu jedem Gemälde ein Stück | Der Nutzer mag es sehr. Die alten Songs bleiben unter „Modern“. |
 | Motor rau, aber nicht laut | mehrmals nachgestellt |
 | „Gefallener Engel“ (Cabanel), „Toledo“ (El Greco), „Stierkampf“ (Goya) | Der Nutzer hat sich den Engel mit der Träne gewünscht, dazu ein, zwei andere und drei berühmte Stücke. Jede Strecke nimmt eine Form aus dem Bild auf: Flügel und Federn, Dächer und Stadtmauer, Hörner und rotes Tuch. Vom Engel ist der obere Teil zu sehen, damit das Auge in der Mitte liegt. |
@@ -161,6 +166,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Gefüllter Boden statt Linie | Geist-Fahrzeuge passen dann nicht |
 | Selbst gemalte oder erzeugte Landschaften | wirkten künstlich |
 | Meerjungfrau, Teppich, Phönix, Drache, Autos mit Gesicht | gebaut und wieder herausgenommen: die Garage war voll genug |
+| Holzbock, Retro, Roller, Akrobat, Krebs, Chopper, Mondauto, Brocken, Ninja | fuhren fast wie ein anderes, siehe „Fahrzeuge und Ziele“ |
 | Taschenuhr mit Hase (Zeit läuft in der Luft langsamer), Falke (stürzt hinab) als Fahrzeuge | gebaut und gemessen: Der Hase kam weder öfter an noch früher, der Falke war nur an einzelnen Hängen schneller (im Mittel 3 %) |
 | Platz auf jeder Strecke | gebaut und herausgenommen: Das Spiel wurde zu voll. Der „Große Preis“ ging damals mit, das spätere „Rennen“ ist etwas anderes und ausdrücklich gewünscht |
 | Irrgarten mit Schlüsseln und Toren, Tricks als Lehrgang | angefangen und auf Wunsch gestoppt, aus demselben Grund |

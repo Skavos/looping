@@ -1,62 +1,80 @@
-# Gestaltung: „Museum“
+# Gestaltung: „Nachts im Museum“
 
-Ein Museum um 1900. An der Wand hängen echte Gemälde, und Blechspielzeug fährt auf einer Goldleiste mitten durch sie hindurch. Jedes Ding hat genau eine Bedeutung. Neues zuerst hier einordnen. `node tools/look.mjs` misst die Seiten im Browser.
+Ein Museum bei Nacht. Die Wand ist dunkel, Licht fällt nur auf das, was hängt. Die Gemälde sind erst untermalt, und wo man fährt, kommt die Farbe dazu. Jedes Ding hat genau eine Bedeutung. Neues zuerst hier einordnen. `node tools/look.mjs` misst die Seiten im Browser.
 
-**Warum so:** Nichts daran ist ausgedacht oder erzeugt. Die Gemälde sind echt und frei nutzbar, der Rahmen hängt im Metropolitan Museum, die Fahrzeuge folgen echtem Blechspielzeug, die Musik ist „Bilder einer Ausstellung“. Das gibt Charakter und passt zum Spiel: Das Tor zur nächsten Welt ist ein Bilderrahmen, das Zielfoto hängt selbst im Rahmen.
+**Warum so:** Die Gemälde sind echt und frei nutzbar, die Fahrzeuge folgen echtem Blechspielzeug, die Musik ist „Bilder einer Ausstellung“. Das gibt Charakter und passt zum Spiel: Das Tor zur nächsten Welt ist ein Bilderrahmen, und was man geschafft hat, sieht man am Gemälde selbst statt an einer Liste.
+
+**Was „wie Apple“ hier heißt:** nicht nachbauen, sondern weglassen. Eine Farbe für den nächsten Schritt, eine Schrift in zwei Stärken, der Inhalt ist größer als die Bedienung, jede Berührung antwortet sofort, jeder Übergang zeigt, wohin es geht: Beim Start fährt man in das Bild hinein, am Ende tritt man einen Schritt zurück, und es hängt an der Wand.
 
 ## Jedes Aussehen hat eine Bedeutung
 
 | Ding | Aussehen | Bedeutung |
 |---|---|---|
-| Fahrkarte | gelb, breit, Kerben, dicke Schrift | die eine Hauptaktion der Seite. Creme nur „Endlos“, die zweite Art zu fahren |
-| Schild | creme, dünne Linie innen | kann man drücken |
-| Schild, dunkel | dunkel, helle Linie innen | gewählt, überall gleich: Welt, Einstellung, Fahrzeug, Design, Größe |
-| Blaues Bild mit Podest | heller Umriss, wie „Eigene“ | kein Gemälde, sondern etwas Eigenes: das Rennen |
-| Messingschild „Sieg“ am Rahmen | flach, dunkler Rand, zwei Schrauben | in diesem Gemälde hat man das Finale eines Rennens gewonnen. Klein und ohne Schrift: wie viele es sind |
+| Messing, gefüllt | rund, dunkle Schrift | die eine Hauptaktion der Seite |
+| Glas | dunkelgrün, heller als die Wand | kann man drücken |
+| Creme, gefüllt | dunkle Schrift | gewählt: Einstellung, Größe im Editor, „Rennen“ |
+| Zeile mit feiner Linie | Wort links, Angabe rechts | führt zu einer Seite, nur auf dem Start |
+| Feiner Strich aus Messing | unter dem Fahrzeug, Ring um das Design | in der Garage gewählt |
+| Halb durchsichtig | blasse Schrift, in der Garage als Schatten mit Sternenzahl | noch gesperrt |
+| Schrift ohne Fläche | creme oder grau | sagt nur etwas |
+| Dunkles Glas beim Fahren | oben Mitte, unten links | Zeit, Hinweis, Bildunterschrift. Man sieht das Bild hindurch |
+| Goldrahmen mit Lampe | Holz und Blattgold | ein Gemälde: Welt, Ziel, Tor, Ergebnis |
+| Dunkles Gemälde | nur untermalt, in einem Ton | hier war man noch nicht |
+| Farbe mit Pinselkante | das echte Gemälde | so weit ist man gekommen, beim Fahren und in der Galerie |
+| Leere Leinwand mit einer Linie | | die eigenen Strecken |
+| Messingschild „Sieg“ am Rahmen | klein | in diesem Gemälde hat man das Finale eines Rennens gewonnen |
 | Goldene Stufen im Bild | drei Stufen, darauf die ersten drei | Ende eines Rennens |
-| Schild, verblasst | graubraun, blass | noch gesperrt: Strecke oder Fahrzeug |
-| Dunkle Tafel ohne Linie innen | dunkel, helle Schrift | sagt nur etwas: Zeit, Werte, Hinweis |
-| Goldene Sterne | gefaltetes Messing, halb hell, halb dunkel | die Meisterzeit ist geschafft, sonst sind Sterne glatt und gelb |
-| Dunkle Zeile unten links | eine Zeile, klein, beim Fahren | Bildunterschrift: welches Gemälde, welches Stück. Steht dort, wo im Museum das Schild hängt |
-| Note | vor dem Namen eines Stücks | hier geht es um die Musik: Karte „Zur Musik“, Bildunterschrift |
-| Goldrahmen | Foto eines echten Rahmens | ein Gemälde: Welt, Ziel, Tor, Zielfoto. Auch die Pause: Das Bild steht still |
-| Goldleiste | gold, dunkle Kontur | hier fährt man |
-| Kurze Goldleiste, einzeln | gold mit cremefarbenem Rand, leuchtet beim Treffen auf und gibt kurz nach | ein Ton, nur „Zur Musik“ |
-| Leiste in Regenbogenfarben | sechs Streifen, dunkle Kontur | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
-| Goldleiste, die spitz zuläuft | gewöhnliche Strecke, nur spitz: Der Fahrer darf nicht darauf fallen |
-| Goldleiste als Kreis | gewöhnliche Strecke, nur rund: Man rollt darauf und daran vorbei |
+| Goldene Sterne | gefaltetes Messing, halb hell, halb dunkel | die Meisterzeit ist geschafft, sonst sind Sterne glatt |
+| Note | vor dem Namen eines Stücks | hier geht es um die Musik |
+| Messingschiene | hellste Linie im Bild | hier fährt man |
+| Kurze Schiene, einzeln | leuchtet beim Treffen auf und gibt kurz nach | ein Ton, nur „Zur Musik“ |
+| Schiene in Regenbogenfarben | sechs Streifen | hier fährt man, und es ist besonders schwer: nur im Gemälde „Regenbogen“ |
+| Schiene, die spitz zuläuft | gewöhnliche Strecke, nur spitz | der Fahrer darf nicht darauf fallen |
+| Schiene als Kreis | gewöhnliche Strecke, nur rund | man rollt darauf und daran vorbei |
 | Goldener Bogen oben und unten | offener Kreis in der Luft | hier hindurch springen, der untere Bogen trägt auch |
-| Dünne Goldlinie über dem ganzen Bild | die Strecke von weit weg | Überblick vor dem Start |
+| Dünne Linie über dem ganzen Bild | die Strecke von weit weg | Überblick vor dem Start |
+| Helles Fahrzeug ohne Lack | dunkler Rand | ein Gegner |
 | Reifen unten platt | für einen Augenblick | hart gelandet |
-| Regenbogen | Papierband in sechs Farben, cremefarbene Kante | Das Einhorn fliegt. Länger heißt schneller, breiter heißt: Salto geschafft, das gibt beim Landen Schwung |
+| Regenbogen | Papierband in sechs Farben | Das Einhorn fliegt. Länger heißt schneller, breiter heißt: Salto geschafft, das gibt beim Landen Schwung |
 | Kleine runde Rauchwolke | Blech in Creme und Gelb | Die Kanone hat hier geschossen, für diesen Sprung ist der Schuss weg |
-| Gestreifte rote Wand | Tapete | ein Raum zwischen den Bildern: Menüs |
 
 | Farbe | Bedeutung |
 |---|---|
-| Gelb | der nächste Schritt, Sterne, Rekorde |
-| Creme mit dunkler Schrift | zum Drücken oder Lesen |
-| Dunkel | gewählt oder nur Auskunft |
-| Kräftige Blechfarben mit cremefarbener Kante | bewegt sich: Fahrzeuge, Klötze, Bälle, Wippen, Fundstücke |
+| Messing | der nächste Schritt, Sterne, Rekorde, die Strecke |
+| Creme | Schrift, und gefüllt: gewählt |
+| Grau | Angaben, die man nur bei Bedarf liest |
+| Lackfarben | bewegt sich: Fahrzeuge, Klötze, Bälle, Fundstücke |
+| Rot | nur die Herzen in Endlos |
 
 ## CRAP
-- **Kontrast:** Drei Textgrößen: 15 für Einzelheiten, 17 für alles, 26 für Überschriften und Hauptaktionen. Größer nur der Name des Spiels, die Zeit am Ende und kurze Rufe. Text mindestens 7:1, Gesperrtes mindestens 3:1. Strecke und Fahrzeug müssen auch in Graustufen vor jedem Gemälde gut zu sehen sein.
-- **Wiederholung:** die Tabellen oben. Zurück ist immer der runde Knopf oben links, Einstellungen immer die beiden Regler.
-- **Ausrichtung:** eine linke Kante je Seite, Zahlen rechts.
+- **Kontrast:** Größen mit fester Aufgabe: 15 für Einzelheiten, 17 für alles, 20 für Namen, 26 für Überschriften. Größer nur der Name des Spiels, der Name des Fahrzeugs und die Zeit am Ende. Zwei Stärken: 600 für Namen und Knöpfe, 400 für den Rest. Text mindestens 7:1, Gesperrtes mindestens 3:1. Strecke und Fahrzeug müssen auch in Graustufen vor jedem Gemälde gut zu sehen sein, vor dem gemalten wie vor dem dunklen.
+- **Wiederholung:** die Tabellen oben. Zurück ist immer der Pfeil oben links, Einstellungen immer die beiden Regler.
+- **Ausrichtung:** eine linke Kante je Seite, Zahlen rechts. Ziffern stehen in gleich breiten Spalten, damit eine laufende Zeit nicht zittert.
 - **Nähe:** Der Name hängt am Bild, der Wert an der Zeile. Zwischen Gruppen mindestens doppelt so viel Abstand wie darin.
+
+## Bewegung
+| Wann | Was | Dauer |
+|---|---|---|
+| Berührung | der Knopf gibt nach, schon beim Aufsetzen des Fingers (`press.js`) | sofort |
+| Seite öffnen | erscheint, nichts fliegt herein | 0,35 s |
+| Losfahren | man geht in den Rahmen hinein, danach kommen die Anzeigen | 0,6 s |
+| Ankommen | man tritt zurück, das Bild hängt an der Wand | 0,75 s |
+| Fahrzeug wechseln | das neue rollt herein und federt nicht nach | etwa 0,5 s |
+
+Wer im Handy „Bewegung reduzieren“ eingestellt hat, sieht die Seiten gleich an ihrem Platz.
 
 ## SEEV
 Der Blick geht dorthin, wo etwas auffällt, wo der Weg kurz ist, wo man etwas erwartet und wo es sich lohnt.
 
 | Beim Fahren | Wert | Wie oft Neues | Darum |
 |---|---|---|---|
-| Strecke voraus | hoch | immer | hellste durchgehende Linie im Bild, dunkle Kontur, die Kamera schaut voraus |
-| Eigenes Fahrzeug, Lage | hoch | immer | kräftige Farben, cremefarbene Kante, links der Mitte, damit rechts Platz zum Schauen ist |
+| Strecke voraus | hoch | immer | hellste durchgehende Linie im Bild, vor dem noch dunklen Gemälde, die Kamera schaut voraus |
+| Eigenes Fahrzeug, Lage | hoch | immer | Lackfarben, feiner dunkler Rand, links der Mitte, damit rechts Platz zum Schauen ist |
 | Spitzen, Kreise | hoch | selten | so hell und so umrandet wie jede Strecke, die Form allein sagt es |
 | Zeit, Meter, Leben | mittel | oft | eine dunkle Tafel oben in der Mitte, groß genug für einen Seitenblick |
 | Pause, Neustart | gering | nie | klein, in der Ecke, trotzdem 48 hoch |
 | Bildunterschrift | gering | selten | eine schmale Zeile ganz unten links, über der niemand fährt |
-| Gemälde | keiner | nie | mit seiner mittleren Farbe überzogen (Dunst), steht fast still |
+| Gemälde | keiner | nie | voraus dunkel untermalt, die Farbe liegt hinter einem, steht fast still |
 
 Beim Fahren bewegt sich nichts, was nichts bedeutet.
 
@@ -67,12 +85,12 @@ Der Platz ändert sich nie von selbst. Wie oft etwas gebraucht wird, ist geschä
 |---|---|---|
 | Gas, Bremse | ständig | ganze rechte und linke Hälfte |
 | Neustart, Weiter, Nochmal | 100 | Neustart oben links, Weiter rechts beim Daumen |
-| Fahren, Endlos | 20 | rechts unten, die größten Flächen |
-| Strecken, Garage | 10 | direkt darunter |
+| Fahren | 20 | rechts unten, die einzige gefüllte Fläche, mit dem Namen der nächsten Strecke |
+| Endlos, Strecken, Garage | 15 | drei Zeilen direkt darüber |
 | Pause | 5 | oben links |
 | Fortschritt, Einstellungen | 1 | oben rechts, klein |
 | Zur Musik | 2 | Strecken, letzte Karte jedes Gemäldes |
-| Rennen | 5 | Strecken, erstes Bild, bleibt beim Rollen links stehen |
+| Rennen | 5 | Strecken, oben links neben dem Pfeil, immer zu sehen |
 | Editor | 1 | Strecken, letztes Bild „Eigene“ |
 | Rekorde | selten | in Fortschritt |
 | Gegner, Motor, Bilder und Musik, Spielstand | selten | Einstellungen, „Mehr“ |
@@ -110,7 +128,7 @@ Vorbilder der beiden neuesten: das [Pferd auf Rädern](https://extrart.de/index.
 
 ## Worauf es sich stützt
 - **Blick:** [SEEV, Wickens 2009](https://corescholar.libraries.wright.edu/isap_2009/47): Auffälligkeit, Aufwand, Erwartung und Wert lenken den Blick.
-- **Hintergrund:** Ein unruhiger Hintergrund erschwert das Finden, deshalb der Dunst über den Gemälden. [Wie man Verwirrung im Bild vermeidet](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game), [Lesbarkeit in Sable](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability).
+- **Hintergrund:** Ein unruhiger Hintergrund erschwert das Finden, deshalb ist das Gemälde dort dunkel und ruhig, wohin man schaut. [Wie man Verwirrung im Bild vermeidet](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game), [Lesbarkeit in Sable](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability).
 - **Aufgeräumt:** Seltenes auf eine zweite Seite zu legen, macht die erste leichter zu lernen und schneller, wenn vorn wirklich das Häufige steht ([Nielsen Norman Group](https://www.nngroup.com/articles/progressive-disclosure/)). Alto’s Adventure beginnt mit einem Tipp irgendwo auf den Bildschirm ([Besprechung](http://modelviewcouture.com/post/altos-adventure/)), an [Trials Rising](https://opencritic.com/game/7093/trials-rising/reviews) wurden die Strecken gelobt und Menüs und Währungen bemängelt. Alle drei nur als Auszug aus der Suche gelesen, Meinungen und Erfahrung, keine Versuche.
 - **Wieder spielen wollen:** Selbst wählen und spürbar besser werden sagt voraus, ob man weiterspielen möchte ([Ryan, Rigby, Przybylski 2006](https://link.springer.com/content/pdf/10.1007%2Fs11031-006-9051-8.pdf), vier Befragungen). Deshalb Sterne und Bestweiten statt täglicher Belohnungen.
 - **Effekte:** [Kao 2020](https://www.x-mol.com/paper/1307980428882448384): Zu viele und zu wenige Effekte machen ein Spiel schlechter, mittlere am besten. Deshalb Konfetti und Blitz nur im Ziel, sonst Ruhe.
