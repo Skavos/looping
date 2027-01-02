@@ -129,5 +129,5 @@ export const PAIRS = {
   komposition2: { flitzer: [42, 100], libelle: [50, 113], bmx: [50, 100], geist: [42, 100], buggy: [33, 97], frosch: [42, 100], einhorn: [50, 97], magnet: [33, 96], hexe: [42, 90], blitz: [50, 100], super: [25, 102], kanone: [50, 100], rakete: [25, 90] },
   komposition3: { geist: [0, 90], buggy: [17, 90], hexe: [67, 90] },
   komposition4: { geist: [25, 90], buggy: [50, 90], super: [58, 100] },
-  komposition5: { geist: [42, 100], buggy: [50, 100], super: [25, 90] },
+  komposition5: { geist: [42, 91], buggy: [33, 91], magnet: [67, 95], super: [25, 90], rakete: [67, 90] },
 };

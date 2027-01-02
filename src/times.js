@@ -129,5 +129,5 @@ export const TIMES = {
   komposition2: [14.1, 16.6, 13.7],
   komposition3: [13.4, 15.8, 10.8],
   komposition4: [10.7, 12.6, 9.8],
-  komposition5: [18.9, 23.8, 14.4],
+  komposition5: [14.6, 17.3, 14.2],
 };

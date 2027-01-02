@@ -129,5 +129,5 @@ export const GOALS = { blitz: {
   komposition2: [10.9, 12.8, 10.6],
   komposition3: [12.5, 15.8, 9.6],
   komposition4: [10.5, 12.4, 8.5],
-  komposition5: [13.8, 17.4, 10.5],
+  komposition5: [12.8, 15.7, 9.9],
 } };

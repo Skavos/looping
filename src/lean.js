@@ -19,5 +19,5 @@ export const kreise = () => { // over the first, below the next two, between the
   t.kick(34, 8); t.peg(6, -0.6, 1.5); t.peg(7.4, 7.2, 2.2); return t.gap(13, -1, -32).straight(4).to(0, 9).straight(16).finish();
 };
 export const kontrapunkt = () => { // all of it, one after the other
-  const t = T(13).straight(12); cone(t, 50, 2, 6, 48, 4.4).straight(10); line(t, 5.8, 42, 2.2, 3).straight(8); arch(t, 46, 1.2, 4.8, 2.4, 2.8).straight(14).kick(30, 8); t.peg(6.4, -0.1, 1.5); return t.gap(12, -0.8, -28).straight(4).to(0, 9).straight(20).finish();
+  const t = T(13).straight(12); cone(t, 50, 2, 6, 48, 4.4).straight(10); line(t, 5.8, 42, 2.2, 3).straight(8); arch(t, 44, 1, 5.2, 2, 3.5).straight(14).kick(30, 8); t.peg(6, -0.6, 1.5); return t.gap(11, -0.8, -28).straight(4).to(0, 9).straight(20).finish();
 };
