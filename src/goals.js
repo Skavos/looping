@@ -125,4 +125,9 @@ export const GOALS = { blitz: {
   stier3: [11.7, 13.8, 8.9],
   stier4: [10.2, 12.0, 9.1],
   stier5: [19.6, 24.7, 15.0],
+  komposition1: [8.8, 10.6, 8.5],
+  komposition2: [10.9, 12.8, 10.6],
+  komposition3: [12.5, 15.8, 9.6],
+  komposition4: [10.5, 12.4, 8.5],
+  komposition5: [13.8, 17.4, 10.5],
 } };

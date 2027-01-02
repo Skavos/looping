@@ -5,6 +5,7 @@ import * as B from './bow.js';
 import * as W from './ways.js';
 import * as K from './short.js';
 import * as O from './opus.js';
+import * as L from './lean.js';
 
 export const WORLDS = [
   { id: 'canyon', name: 'Canyon' },
@@ -32,11 +33,14 @@ export const WORLDS = [
   { id: 'engel', name: 'Gefallener Engel' },
   { id: 'toledo', name: 'Toledo' },
   { id: 'stier', name: 'Stierkampf' },
+  { id: 'komposition', name: 'Komposition' },
 ];
 
 const T = h => new Track(h);
 
 // rev: the shape changed, so old times no longer count (store.js). Five tracks per world; new worlds only at the end, own tracks remember their number. Heights are metres in toy scale, one bike is about two long.
+// The order in which the paintings hang, numbers of WORLDS: from easy to hard by how often a learner falls (measured, tools/hang.mjs), and every third or fourth is one where gas alone is not enough. The numbers themselves never change, best times and codes hang on them.
+export const HANGING = [0, 12, 2, 5, 13, 15, 24, 9, 20, 17, 1, 6, 11, 3, 23, 4, 21, 14, 22, 10, 25, 8, 7, 18, 16, 19];
 export const LEVELS = [
   { world: 0, name: 'Anrollen', rev: 1, build: W.anrollen },
   { world: 0, name: 'Erster Looping', rev: 1, build: () => T(5).straight(12).slope(-2.4, 25).straight(5).loop(2.7).straight(9)
@@ -177,6 +181,8 @@ export const LEVELS = [
   ...[['Flügel', O.fluegel], ['Federn', O.federn], ['Absturz', O.absturz], ['Himmelsleiter', O.himmelsleiter], ['Tränen', O.traenen]].map(([name, build]) => ({ world: 22, name, build })),
   ...[['Stadtmauer', O.stadtmauer], ['Steile Gassen', O.gassen], ['Bergkönig', O.bergkoenig], ['Tiefe Schlucht', O.schlucht], ['Wolkenbruch', O.wolkenbruch]].map(([name, build]) => ({ world: 23, name, build })),
   ...[['Rotes Tuch', O.rotestuch], ['Hörner', O.hoerner], ['Arena', O.arena], ['Ansturm', O.ansturm, 1], ['Toreador', O.toreador]].map(([name, build, rev]) => ({ world: 24, name, build, rev })),
+  // here one has to lean and to let go: with the Flitzer gas alone ends on each (lean.js)
+  ...[['Steigende Linie', L.linie], ['Spitze Winkel', L.winkel], ['Halbkreise', L.halbkreise], ['Kreise', L.kreise], ['Kontrapunkt', L.kontrapunkt]].map(([name, build]) => ({ world: 25, name, build })),
 ];
 
 const cache = new Map();

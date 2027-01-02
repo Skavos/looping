@@ -1,7 +1,7 @@
 // A race: five tracks from five paintings, drawn anew every time. On each one picks one of two vehicles and has three tries, the best time counts. Three rivals ride the same vehicle; the places bring points, in the finale twice as many.
 // The rivals ride the recorded ride of the Flitzer or the Blitz, faster or slower. How fast follows the goals of the track and how the vehicle does there (pairs.js), a little also the last five races.
 import { LEVELS, WORLDS } from './levels.js';
-import { BIKES, bikeById, leadOf } from './bikes.js';
+import { BIKES, PAST, bikeById, leadOf } from './bikes.js';
 import { goalsOf } from './records.js';
 import { PAIRS } from './pairs.js';
 import { RATE } from './store.js';
@@ -62,8 +62,14 @@ const time = t => t >= 0 && t < 1e4, plan = p => Array.isArray(p) && p[0] > 0 &&
 const good = c => Array.isArray(c.mine) && c.mine.length <= LEGS && c.mine.every(time) && [c.rode, c.runs].every(l => Array.isArray(l) && l.every(q => typeof q === 'string')) && c.rode.length === c.mine.length;
 export const goodRace = c => !!c && Array.isArray(c.legs) && c.legs.length === LEGS && c.legs.every(l => LEVELS.some(q => q.id === l?.id && q.rev === l.v) && Array.isArray(l.bikes) && l.bikes.length && l.bikes.every(b => BIKES.some(q => q.id === b)))
   && Array.isArray(c.field) && c.field.length === 3 && c.field.every(f => Array.isArray(f) && f.length === LEGS && f.every((l, n) => Array.isArray(l) && l.length === c.legs[n].bikes.length && l.every(plan))) && good(c) && (!c.was || good(c.was)) && (!c.now || !over(c) && c.legs[c.mine.length].bikes.includes(c.now.bike) && c.now.used >= 0 && c.now.used < TRIES && time(c.now.t) && typeof c.now.run === 'string');
+// A race that waits with a vehicle that left the garage since goes on with its successor
+function swapped(c) {
+  if (!c?.legs?.some?.(l => l?.bikes?.some?.(b => PAST[b]))) return c; const now = b => bikeById(b).id, two = l => l.bikes.map(now), keep = l => two(l).map((b, i, all) => all.indexOf(b) === i);
+  return { ...c, legs: c.legs.map(l => ({ ...l, bikes: two(l).filter((b, i) => keep(l)[i]) })), field: c.field?.map(f => f.map((q, n) => q.filter((_, i) => keep(c.legs[n])[i]))), rode: c.rode?.map(now), ...c.now && { now: { ...c.now, bike: now(c.now.bike) } }, ...c.was && { was: { ...c.was, rode: c.was.rode?.map(now) } } };
+}
 // The first races gave one vehicle and let the clock run on after a fall: one that still waits goes on by the new rules
 export function newer(c) {
+  c = swapped(c);
   try { if (!c?.legs?.[0]?.bike) return c; const rode = q => ({ mine: q.mine, runs: q.runs, rode: c.legs.slice(0, q.mine.length).map(l => l.bike) }); return { seed: c.seed, legs: c.legs.map(({ bike, ...l }) => ({ ...l, bikes: [bike] })), field: c.field.map(f => f.map(([t, , lost = 0]) => [[cent(t + lost)]])), ...rode(c), now: null, ...c.was && { was: rode(c.was) } }; } catch { return null; }
 }
 

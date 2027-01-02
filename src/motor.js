@@ -1,6 +1,6 @@
 // The engine: a real one, recorded at four speeds (CC0, see README). While it revs, one recording blends into the next.
 const TURNS = [8.2, 13.1, 18.5, 26.2], LONG = 2, EDGE = 0.1, IDLE = 9, FULL = 34; // turns a second in each recording; each is a loop of two seconds with a bit more on both sides
-const SIZE = { roller: 1.2, akrobat: 1.12, krebs: 1.06, feder: 1.08, frosch: 1.1, ninja: 1.1, blitz: 1.06, super: 1.08, retro: 0.9, buggy: 0.84, chopper: 0.78, brocken: 0.72, mond: 0.86, holz: 0.94 }; // small engines turn faster
+const SIZE = { feder: 1.08, frosch: 1.1, blitz: 1.06, super: 1.08, buggy: 0.84 }; // small engines turn faster
 const UP = [0.24, 0.45, 0.7, 9]; // four gears: it climbs, shifts, climbs again
 let sample = null;
 const load = ac => sample ||= fetch('motor.ogg').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { sample = null; return null; });

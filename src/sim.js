@@ -125,10 +125,7 @@ export class Sim {
   collect() { // what the frame or the rider touches is taken
     const q = this.bike.getWorldPoint(v(0, 0.35)); for (const h of this.track.hearts) if (!h.got && Math.abs(q.x - h.x) < 1.3 && Math.hypot(q.x - h.x, q.y - h.y) < 0.8) { h.got = true; this.events.push({ type: 'heart' }); }
   }
-  pull(g) { this.world.setGravity(v(0, -(this.g = g))); this.lighten(); }
-  lighten() { // in space it would never come down again
-    this.light = this.spec.light ? Math.min(1, Math.max(this.spec.light, 4.6 / this.g)) : 1; if (this.spec.light) for (const b of this.bodies) b.setGravityScale(this.light);
-  }
+  pull(g) { this.world.setGravity(v(0, -(this.g = g))); }
 
   buildBike(w, start) {
     const { r, ax, ay, hz, damp, grip } = this.spec;
@@ -150,7 +147,6 @@ export class Sim {
     this.mode = this.bodies.map(() => ({ up: true, side: 0, loop: null }));
     this.mass = this.bodies.reduce((m, b) => m + b.getMass(), 0);
     this.high = this.bodies.reduce((y, b) => y + b.getMass() * (b.getWorldCenter().y - start.y - 0.02), 0) / this.mass; // where its weight is, above the ground
-    this.lighten();
     const c = this.middle(), own = this.bike.getLocalCenter(); this.inertia = this.bodies.reduce((i, b) => { const q = b.getWorldCenter(); return i + b.getMass() * ((q.x - c.x) ** 2 + (q.y - c.y) ** 2); }, this.bike.getInertia() - this.bike.getMass() * (own.x ** 2 + own.y ** 2)); // the whole bike around its own weight, the wheels turn freely: so every vehicle follows the phone in just the same way
   }
 
@@ -246,7 +242,7 @@ export class Sim {
     }
     const I = this.inertia, push = Math.abs(lean);
     if (g) { // on the ground leaning shifts the weight: far enough and a wheel comes up, gas helps the front one; the quicker it tips the less it is pushed, so a wheelie can be balanced
-      this.bike.applyTorque((-lean * (1.5 - 0.5 * push) * (lean < 0 ? BACK : FORTH) - omega * CALM * Math.min(1, push * 3)) * (this.spec.lift || 1) * m * this.g * this.light * this.spec.ax, true);
+      this.bike.applyTorque((-lean * (1.5 - 0.5 * push) * (lean < 0 ? BACK : FORTH) - omega * CALM * Math.min(1, push * 3)) * m * this.g * this.spec.ax, true);
     } else if (this.spec.cage && this.onRoof()) this.bike.applyTorque(clamp((-lean * spin / PACE - omega) / 1.4) * I * 40, true); // rolls itself back onto its wheels
     else { // in the air the phone alone says how fast it turns: half the tilt is half as fast, whatever gas and brake do to the wheels. Just off the ground it begins to turn more softly, or every bump would throw it about, but it stops at once: whoever lets go does not tip over
       if (this.aloft > this.tips) this.tip = 0; const back = this.jRear.getMotorTorque(1 / DT) + this.jFront.getMotorTorque(1 / DT);
@@ -279,10 +275,9 @@ export class Sim {
       }
       this.braked = brake > 0;
     }
-    if (this.spec.light) { const k = g ? this.light : this.light + (1 - this.light) * Math.max(0, Math.min(1, -this.bike.getLinearVelocity().y / 2)); for (const b of this.bodies) b.setGravityScale(k); } // it rises like on the moon and comes down like everywhere: floating down only cost time
     if (this.spec.glide) for (const b of this.bodies) b.setGravityScale(!g && gas && this.bike.getLinearVelocity().y < 1 ? this.spec.glide : 1);
     // Engine and brakes tip the bike by what the tyres bring to the ground: much with good grip, hardly anything on ice. Alone they never flip it, not even on a slope, that takes leaning as well.
-    const W = m * this.g * this.light;
+    const W = m * this.g;
     if (gas && g & 1) { // leaning back takes the safety off: then the engine keeps lifting however high the nose is already
       const q = this.poise(this.rear), f = Math.min(this.drag, m * pull * gas), free = Math.max(0, -lean), up = q ? q.n.y : 1, high = q ? this.high * free + q.high * (1 - free) : this.high, off = q ? this.spec.ax * free + Math.max(0, q.off) * (1 - free) : this.spec.ax;
       this.bike.applyTorque(-Math.max(f * (r * 0.45 + Math.max(0, -this.spec.ay - 0.32)), f * high - 0.72 * W * Math.max(0, up) * off), true);
@@ -319,7 +314,7 @@ export class Sim {
     }
     if (this.glow > 0) this.carry(brake);
     const q = this.swing; if (!q || brake || (this.grounded < 3 && q.wait > 0 ? !q.wait-- : !q.left--)) { this.swing = null; return; } // until the second wheel is down as well; whoever brakes wants to be slower
-    const n = this.normal(); if (!n) return; const dx = n.y * q.way, dy = -n.x * q.way; q.v -= this.g * this.light * dy * DT; // uphill it gets slower as always
+    const n = this.normal(); if (!n) return; const dx = n.y * q.way, dy = -n.x * q.way; q.v -= this.g * dy * DT; // uphill it gets slower as always
     const lack = q.v - (u.x * dx + u.y * dy); if (lack <= 0) return; const d = lack / Math.min(6, q.left + 1); // over a few steps, no jerk
     for (const b of this.bodies) { const w = b.getLinearVelocity(); b.setLinearVelocity(v(w.x + dx * d, w.y + dy * d)); if (b !== this.bike && -b.getAngularVelocity() * q.way * this.spec.r < q.v) b.setAngularVelocity(b.getAngularVelocity() - q.way * d / this.spec.r); } // the wheels roll along, they do not spin
   }
@@ -327,7 +322,7 @@ export class Sim {
   // Coming down fast on one wheel the bike hops: the wheel gives in for a moment, then it goes up and tips level on the way, so that both wheels meet the ground next. Slowly, or on both wheels, it stays down however deep it fell. The swing of the landing stays. Springs swallow the blow, and the magnet holds on.
   bounce(n, came) {
     const hard = -(came.x * n.x + came.y * n.y), a = this.bike.getAngle() - Math.atan2(-n.x, n.y), tilt = Math.atan2(Math.sin(a), Math.cos(a)), steep = Math.abs(tilt), pace = Math.abs(came.x * n.y - came.y * n.x), part = (x, from, to) => Math.max(0, Math.min(1, (x - from) / (to - from))); if (this.spec.hz || this.spec.magnet || hard < HOP.touch || pace < HOP.from || steep < 0.17 || steep > 1.6 || n.y < 0.8) return; // against a wall and on steep ground it only stops
-    const k = part(pace, HOP.from, HOP.full) * part(hard, HOP.touch, HOP.firm) * part(steep, 0.17, 0.45), up = HOP.up * k, long = 2 * up / this.g / this.light, w = Math.max(-HOP.most, Math.min(HOP.most, -tilt / (long + HOP.hold * PACE))) * k, run = this.swing.v * this.swing.way, p = this.normal(this.rear) ? this.rear.getPosition() : this.front.getPosition();
+    const k = part(pace, HOP.from, HOP.full) * part(hard, HOP.touch, HOP.firm) * part(steep, 0.17, 0.45), up = HOP.up * k, long = 2 * up / this.g, w = Math.max(-HOP.most, Math.min(HOP.most, -tilt / (long + HOP.hold * PACE))) * k, run = this.swing.v * this.swing.way, p = this.normal(this.rear) ? this.rear.getPosition() : this.front.getPosition();
     for (const b of this.bodies) { const c = b.getWorldCenter(); b.setLinearVelocity(v(n.y * run - w * (c.y - p.y), -n.x * run + w * (c.x - p.x))); } this.bike.setAngularVelocity(w); this.leap = { n, up, w, long, left: HOP.hold }; // turning around the wheel that is down
   }
   spring() { // and up it goes, unless the other wheel is down by now

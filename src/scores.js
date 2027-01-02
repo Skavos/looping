@@ -3,7 +3,7 @@
 export const SCORE = {
   halle: 'promenade', canyon: 'tor', dschungel: 'gnom', antarktis: 'wanderung', hoehle: 'katakomben', all: 'air', zimmer: 'kueken', kueche: 'markt', nacht: 'schloss', neon: 'plauderei', jahrmarkt: 'figaro',
   wasser: 'sinfonie', wolken: 'sinfonie-zwei', spuk: 'schatten', zucker: 'ochsenkarren', bau: 'huette', suedsee: 'figaro-zwei', block: 'tuilerien', flipper: 'tor-finale', tafel: 'schloss-zwei',
-  regenbogen: 'wassermusik', bergsee: 'hoerner', lagune: 'floeten', engel: 'mondschein', toledo: 'bergkoenig', stier: 'carmen',
+  regenbogen: 'wassermusik', bergsee: 'hoerner', lagune: 'floeten', engel: 'mondschein', toledo: 'bergkoenig', stier: 'carmen', komposition: 'scherzo',
 };
 // What they are called and who wrote them, for the label beside the painting. Those by Mussorgsky are from "Pictures at an Exhibition"; long ones are cut into two parts.
 export const TITLE = Object.fromEntries(Object.entries({
@@ -16,6 +16,7 @@ export const TITLE = Object.fromEntries(Object.entries({
   'Ludwig van Beethoven': { mondschein: 'Mondscheinsonate' },
   'Edvard Grieg': { bergkoenig: 'In der Halle des Bergkönigs' },
   'Georges Bizet': { carmen: 'Vorspiel zu Carmen' },
+  'Alexander Borodin': { scherzo: 'Scherzo' },
   'Alexander Nakarada': { chronos: 'Chronos', fireworks: 'Fireworks', favorite: 'Favorite' },
   'vitalezzz': { 'specular-city': 'Specular City' },
   'MintoDog': { 'trance-adventure': 'Trance Adventure' },
@@ -24,7 +25,7 @@ export const TITLE = Object.fromEntries(Object.entries({
 // How long they are, in seconds: in Endlos a painting ends together with its piece. A short one is played twice before the next painting comes.
 export const LENGTH = {
   promenade: 100.5, tor: 132.7, gnom: 162.4, wanderung: 99.1, katakomben: 113.2, air: 177.2, kueken: 78.9, markt: 99.9, schloss: 143.6, plauderei: 129.1, figaro: 107.7, sinfonie: 116.4, 'sinfonie-zwei': 242.1, schatten: 111.2,
-  ochsenkarren: 139.4, huette: 212, 'figaro-zwei': 133.2, tuilerien: 94.1, 'tor-finale': 196.6, 'schloss-zwei': 141.7, wassermusik: 107.3, hoerner: 92.3, floeten: 259.5, mondschein: 288.9, bergkoenig: 153.5, carmen: 124.7,
+  ochsenkarren: 139.4, huette: 212, 'figaro-zwei': 133.2, tuilerien: 94.1, 'tor-finale': 196.6, 'schloss-zwei': 141.7, wassermusik: 107.3, hoerner: 92.3, floeten: 259.5, mondschein: 288.9, bergkoenig: 153.5, carmen: 124.7, scherzo: 114.7,
 };
 
 // Three signs for every point: time since the last one (0.05 s), pitch in semitones above the lowest, and how hard the beat is (0 to 7) times 8 plus how loud the music is there (0 to 7).
@@ -50,6 +51,7 @@ const NOTES = {
   schloss: 'AAALHYRH59HjKHkLbsba1KYrPa0IAlJa9KacJDcjAzIDcKa0LasNYrRajLDqRDhQAaUY05YzNbjLY2dYoJHoITzIW0cW8JWqNTjKU0MRrMTkKMsUM0QMiKAjIO1RR2KPtPP3YPuIAlIblJatKMsIakIdsKY1NYsJfscf1wftRfkTijKAr9AwJAZQY0TYrhY0Pb0Ia2NU2JYkWYpLTolW+bb1KdsMWzLWsMWuOZtRYqJAzIYsNY1IW0LUqJRqNT2OPuQOtYRkJPsKPtUPtLMsbMwQMYKAwSAxMA8KZsPi0LijIAjKgr0gyJUiIUrJekRetPZ2TZkJAiJAyMA0IA0VAqIYpQWrMiiKWpKUxMUqNa2VavTPlNOkJb0NRsJP0QPzTPjbMgNgzIZsIgtJitJdsPgtKg1JZ1LitJdjTgsIUsJgkLetJe1NZ1JitLitLZtJisMU0QU0JisVi1WfrLYqRUiKAyJAiJdrRPtTO1URtKP1VP3LPuKAlLPrLYiQaxeYhOfiVfsVfkKa9Lf0Xf1IisTijIAjQA0KYu1Y2IbuOa1JUcJYsUYhKfh',
   "sinfonie-zwei": 'Bb5NAIMc7OdxOUQRjYQgZYKjhS5NNqIL7KVbIMsMUtYUtLKkHKkRWkUTrKWrSSzPSZKIZJUpKPkJj+LjuSQkJQkJZ1aguKSmMS3SS3USlJjtMj1JfdJQ0SX2SX+MV1SV9MXuSe+HOmLQ2XjuYj2SjlQVtRVtOP1LXtMXtLc1aW+IjmIfuJS3MfnISvJSmJf2Se2MepJAYJfgMfwPVoOVgKfohfpYh0SgdSQsIhcbhzMYydYaJdyMSxNV5LVxRjQISwMSwNSoMjqSb+aj1ZitIAdKitYg+PVdMflIAcNdzMb8TXhJjZPjqXhyYfzIejWekKQdLQ1LXlkQzSMzJVrIMzgLtJScTPrXTrMLjIT8PPknSrJhrJSjMTiKOaJXjOXkUSiLXbKQ+MLmMQ-fQmLL1RLkZXhYXwMHYIR4bLyLXiJRzLRsTRiJjbMj0XM+IYmQT+jR+MQ+LjuMa2XZ-LTvJTeJNmMT2ICmKCuLV+eWtQVlHd1TT1LQ1MR9SduRftLTuNTuMQ1Md+JhuJAuJjeKXWKXmLQtLVtML9XT-NTfLX2ZVlKc1LT+OQtKStMj1IPlhZmSQ+MQuMW2PWuJQ+YX2JPmOf1MW1MX+KPlIelMTtLQzJXqPAQgX5JXrLKjLViMViML0NSlVSpPPtTQtIVkNTjQV7LQ8JScIhtNXlKXtIVtKJjIJiMasLesIXiKegNY9KY2RWtYRsXR0JjrTjrLRrWRiJdySd0Md1Re1PetKT+ZglJR1LQ2MQvLT-MT+NT2pSdLA9MJ8ML1RO1KO9PV9KV9LT7JYZKXwPPgJVYIQoVcoNXhIAiRARIXhLYpRAZLXbLc3bcuNjmLf3dcYMMxKQpOhpPhaLArMTaoc-kcuLX2PjdKTjJejLX9PPlLT9MQ9NT9KSlNKlLWlMT1NQlKR+OS+bU2KVuNirMjhaXhbXpQcoQdxJdiJVxoVZIAhIXivXtMA1IAVJXlMQ1VbdVb0KAQTT8PX7',
   sinfonie: 'AAAUYwPfoSfgIPgLAgRgyQUqJd0LR1URsMazQXsJfzQTkKa9IpsJjsRTjMa0JdsJXrsfbkXjLh+MTmMY2LTlMY+ST1QT0YfhOf6OfpKPgLYxVRyMnqJUibUrKrbNrqLWsLb-MbnLi3JieLauOn+Mf+id1Mb1Li2Mb2XY+YY3NV2KY2OhlKiuLg+Mq2LeuMi2Ld2MbmLhuLitNA6VAQMWyOViKgiJgiIbbNb0OfzYY9TXtbRsXb9JbtNieQisJgjJUjLUsJb9OddIrjIdiPr9VilNAlTetpesiekLb8Yb-ObnIr3NruIfmKAeOWlJH9JAVJVtXZ+KZ9MY9bk8QiqJdxRTgYn5InZJirKIiOIRJnxNniQAhHWaKr+er2MruMnuIrlPnxMWZJbqPbZJrxMryQPiJiZRgYQr+MjfNjnJYeJreKn2NpmJdsKrrOi9Pa1LTtNk1Lb+JdmURldk9Nn+Mi9Mb9NmtMDtQAc',
+  scherzo: 'AXAPQgeRxQXiIR7HQ8QO8HN7QeyHj7Id7Pe8QosMqTSR0IQ8MeVKN8PS0felPNjNUcKA9dAtYS7MNqNNbJbkZdcKUcld1UUtSl0KccKc0KVsMmkKmzWjrIqrOjtIl-Mp9LkrIbsPW9HD9XS6ISgWl7JS4hqAWT7UTjKqqKfiMhaPTrWTkHA2PA+PA9RVSMO8IT9IbcWb0JfkrIdPa+Pa+Pd1ITsKaaMA7IU8PljPqyPWSJdjMdsKUcKdVJB+PB+PA8PW6IW5Oj7QojVj7IZjOcbXNUPW1QW8XU1IR8HT8PW7INrWi6Pn6QdzPb8Pi9Pe0HS7PTzIS6Pc6PbpILgPWpPO6PW5Pk6Ja5PXpPQxPV6Pa6PazUZsKUsIXsHq1Pqsmq0Iq1Pq9Pq2Pq3Iq2Po+Hc+LAWMTlPPjIU7Ij8Hg8PVsIf8eX9KPdUj2Pc2MdkSA8PA7Pc7Xg7KXiZPj',
   "tor-finale": 'Ta4mawUagLWYLfgmboSbhgdolWyKfiLgpLiqUirRgyNg6MiyLgyTkpOkpJlyPl6Ngiyk52fhRbpXdhIaoKboVbwQaoVawyayJTipT6IMTgTyJTTNATKALLYTRYzUT8gTbNYcQAlJAdIT0TfkMTjITzJYkKA0LAkIT9JT1hTsLftJAtOAsKbkPf0PfjJMjMA0TAtIYmKVuKYuQX2aXtMT1KTtJflPftITtJatSatIT2LTmKauIauLTtOTtIqmJquLTmLh+Tc2JqlJf9MXtIc9Sh0Ta-WauNTtUV3Ka3LcuKTmOasITqkTsKT9bT9Jamca2ja2la2dAdPamyalxam7a+QTfXTdRh3chlKqlJj+UqdQX2Na+Xa-Ra2Lj2JTmaflIalYa-MamLj2PXuKamva-OamITuSTdMqVTT9PQVKklMouKm+JamQa-HklLaaMAhQAhIhhVay0arLmzKbrObsLTtUTuKSuKS2JR2ZR3ZR+TR8ZV1IV1OT1QVtsTsLV9KftNV1Jh1Ih1sh2Vf+JXdnX+PacPPsLTbNR0fXlLTlLXsYT+JLcvS9NSSUa+JTewTdKS-JaWoaTOX-WXkIq1Oq2LqeKhmRheJau0YkKkcWY-PamhaVMTn5T-pTTILTNaUHTUZTrKqjJjcNqkRq0Pq1',
   tor: 'DMk+MTYT+TJ1VM-VM+WR3LMf0MrJJTNR3JMfgM-yMvYFWKMufMLOJ-WJuUM+VM+iKVLTtUR9ORVJKdTR+ORlJKsMJrLCaiCkIMlMMmKJeRR+UQ+VM+gJiKCiUCTlMVcA-KReYReLT3RMdXM+WJ1KJuJT+KMmPTdOA+NMeMM1oMmJTWJA+WMuTM2SM+KMkMRYvAYeBgIKgKKhJNpJBhKKyMGqJKqOKgOBorB5VLyNLpJNpZNiJSqKLafP6ILqcLiIQiWPiLLaKSpNSoIGgLGgKPwIP5LNyWL6SLpKKxzDpjKpMAxJMpLMgIAgOAhIOZgMbJT+KTmTMuMM3eMmVFmIMlMM1KEtKMmMM-SMuzMeIO+UT2SMmnM+PHmSRlQRlJMmJTmOTcIMkIJ9UJtPMuXM-SM2PFeJMmJMmJCdIOlUC1KMtKMtMOtIJtKT+eTlIM9MMs',
   tuilerien: 'DR4LOYLR4WR5uRpSR6VR0OOcIa0La1LT8LCbPaTIOjNWlaHbKTiKOifU5KOaIU8WU1LCWcarQRavR5KOpKR7UQzORlIa9JasKNaJRhOJyIJzTLzNKzOJsKFkKKsIBkQJ1QKtIFkMQlLJ0ILkJJ0IJ0IQkIJtHJ2NLsOK1KJ1dKtPStIGlTRrPSrMUjQJjLS7NLjIRyUM9LCuYCnIUvICfKD+WHiSAqLCqIa7fYjLFhTF5KCpIRSpRqTNhVR4uH8NF+fM3POncOmRK2MM9fFsMA8LAkKRdMRuIM2cM2KR2IFmKF2NM2NQ2OR2kTbIA0gAdJT1PFeVauJatOWlIFkMFrSHaJAyTHpIA4yHz',

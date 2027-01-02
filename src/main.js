@@ -5,7 +5,7 @@ import { GALLERY, smallOf } from './gallery.js';
 import { drawBike, restPose, forget } from './bikeart.js';
 import { BIKES, LEADS, bikeById, leadOf, powerOf } from './bikes.js';
 import { LOOKS, lookOf } from './toys.js';
-import { LEVELS, WORLDS, PIECES, pieceName, trackOf, buildOwn, drawn, encode, decode, guessPar, gravityOf } from './levels.js';
+import { LEVELS, WORLDS, HANGING, PIECES, pieceName, trackOf, buildOwn, drawn, encode, decode, guessPar, gravityOf } from './levels.js';
 import { Track } from './track.js';
 import { Endless, EDITION } from './endless.js';
 import { Concert } from './concert.js';
@@ -91,7 +91,7 @@ function show(name) {
 // ---------- start screen: a recorded ride through the worlds ----------
 const poseOf = (q, spec) => { const [x, y, a] = q, c = Math.cos(a), s = Math.sin(a), w = d => ({ x: x + c * d - s * spec.ay, y: y + s * d + c * spec.ay, a: -x / spec.r }); return { x, y, a, rear: w(-spec.ax), front: w(spec.ax) }; };
 const demo = {
-  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95, 100, 105, 110, 116, 120],
+  i: 0, t: 0, warm: 150, run: null, list: [1, 5, 12, 17, 21, 26, 33, 39, 43, 47, 52, 59, 60, 65, 72, 78, 81, 86, 90, 95, 100, 105, 110, 116, 120, 128],
   start() { this.i = this.list[lastWorld()]; this.load(); },
   load() { this.world = LEVELS[this.i].world; this.run = loose(RUNS[LEVELS[this.i].id][1]); this.t = 0; view.load(trackOf(this.i), this.world); this.snap = true; LAMP.classList.remove('out'); ahead(); },
   frame(dt) {
@@ -113,7 +113,8 @@ function drawHome() {
   const i = nextTrack(); $('go-where').textContent = LEVELS[i].name; $('go').setAttribute('aria-label', `Fahren, ${WORLDS[LEVELS[i].world].name}, ${LEVELS[i].name}`);
   if (!waiting?.def || waiting.ride !== wait || !wait && (waiting.def.track.ghost !== ghostly() || waiting.def.track.pace !== bikeById(store.bike).top || waiting.def.track.head !== headStart(store.bike))) waiting = { ride: wait, def: wait ? goOn(wait) : endlessDef() };
 }
-const nextTrack = () => { const n = LEVELS.length, l = Math.min(store.last, n - 1), after = open => { for (let k = l; k < l + n; k++) if (open(LEVELS[k % n].id)) return k % n; return -1; }, fresh = after(id => !store.best[id]); if (fresh >= l) return fresh; if (fresh >= 0) return l; const short = after(id => (bestOf(store.bike, id)?.s || 0) < 3); return short < 0 ? l : short; }; // whoever knows them all goes on where this vehicle still lacks a star
+const LINE = HANGING.flatMap(w => LEVELS.flatMap((l, i) => l.world === w ? [i] : [])); // all tracks as they hang on the wall
+const nextTrack = () => { const n = LINE.length, l = LINE.indexOf(Math.min(store.last, n - 1)), after = open => { for (let k = l; k < l + n; k++) if (open(LEVELS[LINE[k % n]].id)) return k % n; return -1; }, fresh = after(id => !store.best[id]), short = fresh < 0 ? after(id => (bestOf(store.bike, id)?.s || 0) < 3) : -1; return LINE[fresh >= 0 ? fresh : short < 0 ? l : short]; }; // whoever knows them all goes on where this vehicle still lacks a star
 
 // ---------- riding ----------
 let race = null;
@@ -406,14 +407,15 @@ function openTracks(w = lastWorld()) {
     cardsReady = true; $('races').onclick = () => { snd.play.tap(); world = world === CUP ? nearest() : CUP; fillTracks(); };
     [...WORLDS, { name: 'Eigene' }].forEach((q, i) => {
       const b = el('button', 'card', i < OWN ? `<span class="hang"><img src="${smallOf(i)}" alt="" loading="lazy" decoding="async"><i class="night"></i></span>` : '<span class="hang own"><svg viewBox="0 0 100 48"><path d="M4 36h30c26 0 26-28 10-28s-16 28 10 28h42"/></svg></span>'); b.setAttribute('aria-label', q.name);
-      b.onclick = () => { snd.play.tap(); pickWorld(i); middle(i, true); }; box.append(b);
+      b.style.order = ROW.indexOf(i); b.onclick = () => { snd.play.tap(); pickWorld(i); middle(i, true); }; box.append(b);
     });
     box.addEventListener('scroll', () => { if (screenNow !== 'tracks') return; const i = nearest(); if (i !== world && box.aim == null && world !== CUP) light(i); clearTimeout(resting); resting = setTimeout(() => { box.aim = null; const i = nearest(); if (world !== CUP) { pickWorld(i); if (input.turned) middle(i, true); } }, 110); }); // whatever comes to rest in the middle is lit, and its tracks stand below
   }
   fillTracks(); middle(world === CUP ? lastWorld() : world);
 }
-const middle = (i, glide) => { const b = $('cards'), c = b.children[i], x = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; if (Math.abs(b.scrollLeft - x) < 2) return; if (glide) b.aim = i; const step = b.children[1].offsetLeft - b.children[0].offsetLeft; if (glide && Math.abs(b.scrollLeft - x) > step * 3) b.scrollTo({ left: x - Math.sign(x - b.scrollLeft) * step * 2, behavior: 'instant' }); b.scrollTo({ left: x, behavior: glide && !calm() ? 'smooth' : 'instant' }); };
-const nearest = () => { const b = $('cards'), c = b.children, step = c[1].offsetLeft - c[0].offsetLeft; return Math.max(0, Math.min(OWN, Math.round(b.scrollLeft / step))); };
+const middle = (i, glide) => { const b = $('cards'), c = b.children[i], x = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; if (Math.abs(b.scrollLeft - x) < 2) return; if (glide) b.aim = i; const step = b.children[ROW[1]].offsetLeft - b.children[ROW[0]].offsetLeft; if (glide && Math.abs(b.scrollLeft - x) > step * 3) b.scrollTo({ left: x - Math.sign(x - b.scrollLeft) * step * 2, behavior: 'instant' }); b.scrollTo({ left: x, behavior: glide && !calm() ? 'smooth' : 'instant' }); };
+const ROW = [...HANGING, OWN]; // one's own tracks at the end
+const nearest = () => { const b = $('cards'), c = b.children, step = c[ROW[1]].offsetLeft - c[ROW[0]].offsetLeft; return ROW[Math.max(0, Math.min(OWN, Math.round(b.scrollLeft / step)))]; }; // the one in the middle, by its number
 const light = i => [...$('cards').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
 const pickWorld = i => { if (i === world) return; world = i; fillTracks(); snd.nextSong(WORLDS[i]?.id); };
 const ways = {}, wayOf = i => ways[i] ||= (() => { // the whole track, as small as a signature

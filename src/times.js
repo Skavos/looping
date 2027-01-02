@@ -125,4 +125,9 @@ export const TIMES = {
   stier3: [12.6, 14.8, 12.2],
   stier4: [10.2, 12.0, 9.5],
   stier5: [21.0, 26.4, 16.0],
+  komposition1: [14.2, 16.7, 13.4],
+  komposition2: [14.1, 16.6, 13.7],
+  komposition3: [13.4, 15.8, 10.8],
+  komposition4: [10.7, 12.6, 9.8],
+  komposition5: [18.9, 23.8, 14.4],
 };

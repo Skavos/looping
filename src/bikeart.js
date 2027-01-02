@@ -50,8 +50,6 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   for (const k of ['boots', 'gloves', 'skin', 'sleeve']) if (L[k]) man[k] = L[k]; else if (k !== 'skin') delete man[k];
   if (L.shirt) man.shirt = c => { for (let i = -2; i < 9; i++) stroke(c, new Path2D(`M-.9 ${0.34 + i * 0.075} L.5 ${0.42 + i * 0.075}`), L.shirt, 0.028, 'butt'); };
   if (toy.cape) man.behind = c => part(c, new Path2D(`M${neck[0] + 0.02} ${neck[1] + 0.03} Q${neck[0] - 0.3} ${neck[1] - 0.02} ${neck[0] - 0.62} ${neck[1] - 0.16} Q${neck[0] - 0.84} ${neck[1] - 0.24} ${neck[0] - 0.98} ${neck[1] - 0.12} Q${neck[0] - 0.94} ${neck[1] - 0.36} ${neck[0] - 0.76} ${neck[1] - 0.46} Q${neck[0] - 0.46} ${neck[1] - 0.44} ${neck[0] - 0.16} ${neck[1] - 0.3} Z`), L.capecol || L.suit, { d1: 0.04 });
-  if (toy.pack) man.behind = c => part(c, new Path2D('M-.56 .36 L-.5 .8 Q-.48 .84 -.4 .83 L-.24 .8 L-.32 .34 Z'), tone(L.suit, -0.18), { d1: 0.03 });
-  if (toy.sword) man.behind = c => { rod(c, [-0.62, 0.98, -0.02, 0.5], 0.045, L.two || GOLD); rod(c, [-0.76, 1.09, -0.62, 0.98], 0.04, '#cfccc0'); };
 
   // where wheel and frame can move against each other, only the parts between them are stretched
   const under = c => { const at = stiff ? { r: home[0], f: home[1] } : { r, f }; if (toy.far) toy.far(c, { L, night, ...at }); if (rider && seat.foot && !seat.sits) farLeg(c, man); };
@@ -62,7 +60,7 @@ export function drawBike(c, pose, { bike, design, rider = true, night = false, r
   const s = pose.sunk, up = s && Math.atan2(s.n.y, s.n.x) - pose.a, flat = s && s.d * FLAT / spec.r;
   for (const w of [r, f]) { c.save(); c.translate(w.x, w.y); if (s && s.on & (w === r ? 1 : 2)) { c.rotate(up); c.scale(1 - flat, 1 + flat / 2); c.rotate(-up); } c.rotate(w.a); if (res) stamp(c, `wheel ${toy.wheel} ${spec.r} ${L.rim} ${L.tyre} ${L.wall} ${res} ${edge}`, res, [-R, -R, R, R], turn, edge, spec.r * 0.8); else turn(c); c.restore(); }
   if (toy.coils) for (const [w, s] of [[r, -0.34], [f, 0.34]]) coil(c, res, s, -0.12, w.x, w.y, L.coil);
-  for (const [which, from, to, wide] of toy.guards?.({ L }) || []) { const w = which === 'r' ? r : f, B = spec.r + 0.2, go = c => guard(c, spec.r, from, to, id === 'roller' || id === 'krebs' ? L.a : id === 'blitz' ? L.b : id === 'brocken' || id === 'retro' || id === 'chopper' || id === 'super' ? L.a : L.b === INK ? L.a : L.b, L.c, wide); c.save(); c.translate(w.x, w.y); res ? stamp(c, `guard ${tag} ${which}`, res, [-B, -0.1, B, B], go) : go(c); c.restore(); }
+  for (const [which, from, to, wide] of toy.guards?.({ L }) || []) { const w = which === 'r' ? r : f, B = spec.r + 0.2, go = c => guard(c, spec.r, from, to, id === 'blitz' ? L.b : id === 'super' ? L.a : L.b === INK ? L.a : L.b, L.c, wide); c.save(); c.translate(w.x, w.y); res ? stamp(c, `guard ${tag} ${which}`, res, [-B, -0.1, B, B], go) : go(c); c.restore(); }
 
   const frame = c => {
     const k = { L, night, r: home[0], f: home[1] }; toy.near?.(c, k);

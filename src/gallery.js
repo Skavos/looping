@@ -29,6 +29,7 @@ export const GALLERY = [
   pic('engel', '#8d8581', [0.4, 0.4], [0.62, 0.36], 0.76, ['Alexandre Cabanel', 'Der gefallene Engel', '1847', 'Musée Fabre, Montpellier', 'https://archive.org/details/alexandre-cabanel-lucifer']),
   pic('toledo', '#39453d', [0.4, 0.36], [0.62, 0.4], 0.8, met(436575, 'El Greco', 'Ansicht von Toledo', 'um 1600'), true),
   pic('stier', '#917e5c', [0.36, 0.5], [0.64, 0.5], 0.7, met(436554, 'Francisco de Goya', 'Stierkampf in geteilter Arena', '1816')),
+  pic('komposition', '#b8ab99', [0.34, 0.45], [0.66, 0.5], 0.7, ['Wassily Kandinsky', 'Komposition 8', '1923', 'Solomon R. Guggenheim Museum, New York, Foto: Xyxyzyz', 'https://commons.wikimedia.org/wiki/File:Kandinsky_-_Composition_8,_July_1923.jpg']),
 ];
 export const CREAM = '#fdf6e4'; // the pale edge around everything that moves
 export const fileOf = world => `art/${GALLERY[world].id}.webp`, smallOf = world => `art/klein/${GALLERY[world].id}.webp`;
