@@ -14,13 +14,13 @@ body[data-screen=home] #home,body[data-screen=garage] #garage,body[data-screen=e
 body[data-screen=home] #home>*,body[data-screen=tracks] #tracks>*,body[data-screen=garage] #garage>:not(.shelf){animation:come .35s ease-out backwards}@keyframes come{from{opacity:0}}
 
 /* brass: the one next step of a page */
-.main{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:4px 30px 6px;border-radius:27px;background:var(--brass);color:var(--on);font-weight:600;font-size:20px;line-height:1.1;white-space:nowrap;transition:transform .16s cubic-bezier(.2,.8,.3,1),background .16s}
+.main{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:4px 30px 6px;border-radius:27px;background:var(--brass);color:var(--on);font-weight:600;font-size:20px;line-height:1.1;white-space:nowrap;transition:transform .22s cubic-bezier(.2,.9,.3,1),background .16s}[data-down]{transition-duration:.06s!important}
 /* glass: leads somewhere or changes something */
 .plate{min-height:48px;padding:4px 20px 6px;border-radius:24px;background:var(--glass);font-weight:600;white-space:nowrap;transition:transform .16s cubic-bezier(.2,.8,.3,1),background .16s}
 .plate[aria-pressed=true]{background:var(--text);color:var(--on)}
 .round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;transition:transform .16s cubic-bezier(.2,.8,.3,1),background .16s}
 .quiet{min-height:48px;padding:0 6px;display:flex;gap:7px;align-items:center;font-variant-numeric:lining-nums tabular-nums}
-:is(.main,.plate,.round,.card,.track,.spot,.swatch,.ways>button):active{transform:scale(.96)}.main:active{background:#cfa354}.plate:active,.round:active{background:var(--press)}
+:is(.main,.plate,.round,.card,.track,.spot,.swatch,.ways>button)[data-down]{transform:scale(.96)}.main[data-down]{background:#cfa354}.plate[data-down],.round[data-down]{background:var(--press)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.round svg{width:24px;height:24px}svg.play{width:21px;height:21px;fill:currentColor;flex:none;margin-left:-5px}
 .star{display:inline-block;width:1em;height:1em;background:var(--brass);clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 74%,20% 94%,29% 59%,2% 37%,37% 35%);flex:none}
@@ -69,7 +69,7 @@ h1{font-weight:400;font-size:clamp(44px,17cqh,76px);line-height:1;letter-spacing
 .below{position:absolute;left:0;right:0;bottom:var(--b);height:118px;display:flex;align-items:stretch}
 #which{width:clamp(150px,23cqw,230px);flex:none;padding:10px 12px 0 var(--l);display:grid;align-content:start;gap:3px}#which b{font-weight:600;font-size:20px;line-height:1.1}#which span{font-size:15px;line-height:1.25;color:var(--soft)}#which em{font-style:normal;font-size:15px;display:flex;align-items:center;gap:5px;color:var(--soft)}#which em:empty{display:none}#which .star{width:13px;height:13px}
 .list{flex:1;gap:2px;padding-right:var(--r)}
-.track{flex:1 0 104px;max-width:230px;padding:8px 9px 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;text-align:center;font-size:15px;line-height:1.15;transition:transform .16s,background .16s}.track:active{background:var(--glass)}
+.track{flex:1 0 104px;max-width:230px;padding:8px 9px 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;text-align:center;font-size:15px;line-height:1.15;transition:transform .16s,background .16s}.track[data-down]{background:var(--glass)}
 .track .way{width:100%;height:30px;flex:none;color:var(--soft)}.track .way path{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}.track .n{font-weight:600;min-height:2.3em;display:grid;place-items:center;text-wrap:balance}.track .row{display:flex;gap:4px;font-size:13px;min-height:16px;align-items:center}
 .track[data-now]{color:var(--brass)}.track[data-now] .way{color:var(--brass)}
 .track.song{flex-basis:128px}.track.song .row{font-size:15px;color:var(--soft)}.track.song .way svg{height:25px;width:25px;stroke-width:1.6}
@@ -98,7 +98,7 @@ body[data-screen=pick] #pick{display:flex;flex-direction:column;justify-content:
 .piece{flex:1 0 80px;max-width:116px;border-radius:14px;padding:8px 4px 7px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:4px}.piece svg{width:56px;height:30px;stroke-width:1.9}.piece[aria-pressed=true]{background:var(--text);color:var(--on)}
 
 /* riding: nothing but small dark glass */
-#play .round,#clock,#label,#hint,#pad i{box-shadow:var(--rim)}
+#play .round,#clock,#label,#hint,#pad i{box-shadow:var(--rim)}body[data-screen=play]:has(.enter) :is(#play>*,#pad i){animation:come .3s ease-out .4s backwards}/* not before one is inside the picture */
 #play .round{position:absolute;top:var(--t);left:calc(var(--l) - 4px);background:var(--hud)}#play #again{left:calc(var(--l) + 52px)}
 #clock{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);background:var(--hud);border-radius:16px;padding:3px 18px 7px;text-align:center;min-width:124px;pointer-events:none;will-change:transform;contain:layout paint}/* a layer of its own: only this small plate is painted anew when the time runs */
 #aim .life{display:inline-block;width:17px;height:14px;margin:0 2px -1px;background:#e7674a;clip-path:path('M8.5 14 1.4 7.2A4.1 4.1 0 0 1 8.5 2.4 4.1 4.1 0 0 1 15.6 7.2Z')}#aim .life.off{background:rgba(245,237,221,.26)}#play.endless #again{display:none}
@@ -134,7 +134,7 @@ body[data-screen=pick] #pick{display:flex;flex-direction:column;justify-content:
 
 /* windows: back is always at the top left, as on every page */
 dialog{position:absolute;inset:0;margin:auto;border:0;border-radius:26px;padding:12px 22px 18px;width:min(580px,92cqw);max-height:96cqh;overflow:auto;color:var(--text);background:var(--sheet);height:max-content;scrollbar-width:none;box-shadow:0 0 0 1px rgba(245,237,221,.07),0 20px 70px rgba(0,0,0,.6)}dialog[open]{animation:rise .28s cubic-bezier(.2,.8,.3,1)}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
-dialog.wide{width:min(800px,96cqw)}dialog:focus{outline:none}dialog::backdrop{background:rgba(4,6,5,.5)}dialog>header{margin:0 0 6px -12px;gap:4px}dialog .round:active{background:var(--glass)}
+dialog.wide{width:min(800px,96cqw)}dialog:focus{outline:none}dialog::backdrop{background:rgba(4,6,5,.5)}dialog>header{margin:0 0 6px -12px;gap:4px}dialog .round[data-down]{background:var(--glass)}
 dialog .main{min-height:48px;font-size:17px;padding-inline:24px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0}.set div:not(.pair){display:flex;gap:0;background:var(--glass);border-radius:24px}.set .plate{background:none;padding-inline:17px}.set .plate[aria-pressed=true]{background:var(--text);color:var(--on)}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
 dialog .note{font-size:15px;line-height:1.3;align-self:center;text-wrap:balance;color:var(--soft)}dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}

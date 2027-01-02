@@ -23,6 +23,7 @@ import { cloudLine, cloudNow, startCloud } from './cloud.js';
 import { input, listen, read, release, usesTilt, watchTilt, askForMotion, pressed } from './input.js';
 import * as snd from './sound.js';
 import { slide } from './slide.js';
+import { press } from './press.js';
 
 const $ = id => document.getElementById(id), told = {}, say = (id, text) => { if (told[id] !== text) $(id).textContent = told[id] = text; }, // the clock is only touched when it changes
   stage = $('stage'), canvas = $('view');
@@ -470,7 +471,7 @@ function fillGarage() {
 }
 function garageFrame(dt) { // the chosen one rolls onto the stand, from the side it stood on in the row, and stops there
   const s = bikeById(room.pick), w = 11; if (calm()) room.off = room.v = 0; else { const e = Math.exp(-w * dt), q = room.v + w * room.off; room.v = (room.v - w * q * dt) * e; room.off = (room.off + q * dt) * e; }
-  view.stand({ pose: restPose(s.id, room.off, 0, -room.off / s.r), look: look(s.id), alpha: Math.max(0, 1 - Math.abs(room.off) / 0.8), tall: s.r - s.ay + (s.high || s.head[1] + 0.24) + (s.hz ? 0.16 : 0) });
+  view.stand({ pose: restPose(s.id, room.off, 0, -room.off / s.r), look: look(s.id), alpha: Math.max(0, 1 - Math.abs(room.off) / 0.8), tall: s.r - s.ay + (s.high || s.head[1] + 0.24) + (s.hz ? 0.16 : 0) + (s.glide ? 0.2 : 0) });
 }
 
 // ---------- editor ----------
@@ -533,7 +534,7 @@ function ask(title, fill, back, arrow = true) {
 $('dialog').tabIndex = -1;
 const goBack = () => { const d = $('dialog'); d.back ? d.back() : d.close(); };
 const place = d => { input.turned ? d.show() : d.showModal(); d.scrollTop = 0; (d.querySelector('.menu .main') || d).focus({ preventScroll: true }); };
-for (const id of ['cards', 'list', 'shelf', 'pieces', 'dialog']) slide($(id), () => input.turned);
+press(stage, '.cards,.list,.shelf,.pieces,.credits'); for (const id of ['cards', 'list', 'shelf', 'pieces', 'dialog']) slide($(id), () => input.turned);
 $('dialog').addEventListener('cancel', e => { e.preventDefault(); goBack(); });
 $('dialog').addEventListener('close', () => { if (race?.halt === true) race.halt = race.sim.state === 'run' ? 1.8 : false; }); // three, two, one
 $('dialog').addEventListener('click', e => { const d = e.currentTarget; if (e.target === d && d.className !== 'pause') { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) goBack(); } }); // beside the pause menu nothing happens: nobody wants to be thrown back into the ride
@@ -649,7 +650,7 @@ let last = performance.now(), wasTilt = false, still = 0; // still: how long the
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  if (screenNow === 'play' || screenNow === 'result') { if (race) ride(dt); }
+  if (screenNow === 'play') { if (race) ride(dt); } else if (screenNow === 'result' || screenNow === 'tracks') view.keepUp(); // the canvas is hidden there, but what comes next is made ready
   else if (screenNow === 'home' && $('dialog').open) { if (view.blank) demo.frame(0); }
   else if (screenNow === 'pick') { if ((still += dt) < 4 || view.blank || !view.kit?.full) view.draw({ bikes: [] }, dt); } else if (screenNow === 'garage') garageFrame(dt); else if (screenNow === 'editor') editorFrame(dt); else if (screenNow === 'home') demo.frame(dt);
   if (usesTilt() !== wasTilt) { wasTilt = usesTilt(); drawPad(); if (!wasTilt && input.silent && store.control === 'neigen') toast(input.silent); if (screenNow === 'play' && race?.sim.state === 'ready' && !race.def.show) $('hint').textContent = hintText(); }
