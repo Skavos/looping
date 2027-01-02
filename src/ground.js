@@ -40,10 +40,11 @@ export class Paint {
     if (all && !at.length) this.left = 0;
   }
   touch(x, y, size, turn, which) { // the painting, cut out by the brush
-    const n = Math.ceil(size * 1.3), x0 = Math.round(x - n / 2), y0 = Math.round(y - n / 2); if (!loaded || loaded.width < n) loaded = sheet(n, n); const q = loaded.getContext('2d');
-    for (const t of this.kit.tiles) { const a = Math.max(t.x, x0), b = Math.max(t.y, y0), w = Math.min(t.x + t.w, x0 + n) - a, h = Math.min(t.y + t.h, y0 + n) - b; if (w < 1 || h < 1) continue;
-      q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, n, n); q.translate(n / 2, n / 2); q.rotate(turn); q.scale(1.28, 0.92); q.drawImage(brushes()[which], -size / 2, -size / 2, size, size); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(t.img, a - t.x, b - t.y, w, h, a - x0, b - y0, w, h);
-      this.part(t).drawImage(loaded, a - x0, b - y0, w, h, a - t.x, b - t.y, w, h); }
+    const n = Math.ceil(size * 1.3), x0 = Math.round(x - n / 2), y0 = Math.round(y - n / 2); if (!loaded || loaded.width < n) loaded = sheet(n, n); const q = loaded.getContext('2d'), on = [];
+    for (const t of this.kit.tiles) { const a = Math.max(t.x, x0), b = Math.max(t.y, y0), w = Math.min(t.x + t.w, x0 + n) - a, h = Math.min(t.y + t.h, y0 + n) - b; if (w >= 1 && h >= 1) on.push([t, a, b, w, h]); } if (!on.length) return;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, loaded.width, loaded.height); q.translate(n / 2, n / 2); q.rotate(turn); q.scale(1.28, 0.92); q.drawImage(brushes()[which], -size / 2, -size / 2, size, size); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop';
+    for (const [t, a, b, w, h] of on) q.drawImage(t.img, a - t.x, b - t.y, w, h, a - x0, b - y0, w, h);
+    for (const [t, a, b, w, h] of on) this.part(t).drawImage(loaded, a - x0, b - y0, w, h, a - t.x, b - t.y, w, h);
   }
   part(t) { // a square that is being painted: first its ground
     let c = this.parts.get(t); if (c) return c; const cv = sheet(t.w, t.h), g = this.kit.ground; c = cv.getContext('2d', { alpha: false }); c.imageSmoothingQuality = 'high'; if (g) c.drawImage(g, t.x / LESS, t.y / LESS, t.w / LESS, t.h / LESS, 0, 0, t.w, t.h); this.parts.set(t, c); return c;

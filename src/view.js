@@ -133,8 +133,9 @@ export class View {
     const s = Math.max(W / (g.part * kw), H / kh * 1.02), p = clamp((this.cam.x - hang.x) / hang.long, 0, 1), at = (a, b, n, d) => Math.round(clamp(d / 2 - mix(a, b, p) * n * s, d - n * s, 0));
     const x = at(g.a[0], g.b[0], kw, W), y = Math.round(clamp(H / 2 - mix(g.a[1], g.b[1], p) * kh * s + (this.cam.y - hang.y) * S * 0.05, H - kh * s, 0));
     if (me && paint) { const px = W / 2 + (me.x + 1.3 - this.cam.x) * S, py = H / 2 - (me.y - this.cam.y) * S; paint.reach((px - x) / s, (py - y) / s, -x / s, -y / s, (W - x) / s, (H - y) / s, this.ready); }
-    if (n && !paint?.full) c.drawImage(n, x, y, n.width * LESS * s, n.height * LESS * s);
-    for (const t of kit.tiles) { const q = paint ? paint.look(t) : t.img; if (!q) continue; const a = Math.round(x + t.x * s), b = Math.round(y + t.y * s), r = Math.round(x + (t.x + t.w) * s), u = Math.round(y + (t.y + t.h) * s); if (r > 0 && a < W && u > 0 && b < H) c.drawImage(q, a, b, r - a, u - b); }
+    if (n && !kit.full) c.drawImage(n, x, y, n.width * LESS * s, n.height * LESS * s);
+    for (const t of kit.tiles) { const a = Math.round(x + t.x * s), b = Math.round(y + t.y * s), r = Math.round(x + (t.x + t.w) * s), u = Math.round(y + (t.y + t.h) * s); if (r <= 0 || a >= W || u <= 0 || b >= H) continue;
+      const q = paint ? paint.look(t) : t.img; if (q) c.drawImage(q, a, b, r - a, u - b); else if (n && kit.full) c.drawImage(n, t.x / LESS, t.y / LESS, t.w / LESS, t.h / LESS, a, b, r - a, u - b); } // every place is filled once, not first with the ground and then with the painting
   }
   stand({ pose, look, alpha, tall }) { // the garage: one vehicle on the stand, in the light
     this.blank = false; const { c } = this, W = this.cv.width, H = this.cv.height, D = this.dpr, q = studio.piece('buehne'), floor = Math.round(H * 0.655), mid = Math.round(Math.max(W / 2, 250 * D + H * 0.38)), key = `${W} ${H} ${q.ready}`; /* mid: beside the text, also on a small phone */
